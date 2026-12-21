@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[47,48)"
+license="MIT"
+[[mods]]
+modId="autoplayer"
+version="0.1.0"
+displayName="Auto Player"
+description="Local single-player telemetry and bounded Baritone controls."
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.autoplayer]]
+modId="forge"
+mandatory=true
+versionRange="[47,48)"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.autoplayer]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.autoplayer]]
+modId="baritoe"
+mandatory=true
+versionRange="[1.10.5,1.11)"
+ordering="AFTER"
+side="CLIENT"

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Player · Field console</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand"><img width="32" height="34" src="/icon.svg" alt="">Auto Player</div>
+  <span class="strap">Field console</span><span class="spacer"></span>
+  <span class="tag" id="link">Connecting</span>
+  <button class="stop" id="stop" disabled title="Cancel Baritone (F8 in Minecraft)">■ &nbsp; Stop <kbd>F8</kbd></button>
+</div></header>
+<main class="wrap">
+<div class="heading row"><div><div class="cap">GregTech Community Pack Modern</div>
+<h1 id="dimension">Waiting for world</h1></div><div class="spacer"></div>
+<div class="clock"><strong id="clock">—</strong><span id="mode">Single-player</span></div></div>
+<div id="message" role="status">Connecting to the local Forge bridge…</div>
+<div class="grid">
+ <section class="map">
+  <div class="row"><h2>Movement trail</h2><span class="spacer"></span><span class="mono" id="xyz">X — &nbsp; Y — &nbsp; Z —</span></div>
+  <div id="plot"><canvas id="trail" aria-label="Recent horizontal player movement, north up"></canvas>
+    <div id="empty">Join a single-player world to begin</div>
+    <span class="axis">N ↑</span><span class="scale">1 square = 8 blocks</span></div>
+  <div class="vitals">
+   <div><span>Health</span><strong id="hp">—</strong><progress id="health" max="20" value="0"></progress></div>
+   <div><span>Food</span><strong id="hunger">—</strong><progress id="food" max="20" value="0"></progress></div>
+   <div><span>Armor</span><strong id="defense">—</strong><progress id="armor" max="20" value="0"></progress></div>
+  </div>
+ </section>
+ <section class="control">
+  <div class="row"><h2>Baritone</h2><span class="spacer"></span><span id="bot" class="tag">Standby</span></div>
+  <p id="task">No active task</p>
+  <div class="tabs"><button id="walk" aria-pressed="true">Walk</button><button id="mine" aria-pressed="false">Mine</button></div>
+  <form id="command">
+   <div id="walkFields">
+   <div class="inputs">
+    <label>X<input id="x" required type="number" step="1" placeholder="—"></label>
+    <label>Y<input id="y" required type="number" step="1" placeholder="—"></label>
+    <label>Z<input id="z" required type="number" step="1" placeholder="—"></label>
+   </div>
+   <p>Click the grid to set X and Z. Check the standing height before sending. Walking allows no digging or placing.</p></div>
+   <div id="mineFields" hidden>
+    <div class="inputs"><label>Block ID<input id="block" placeholder="minecraft:oak_log" disabled required></label>
+    <label>Blocks<input id="count" type="number" min="1" max="64" value="1" disabled required></label></div>
+    <p>Mining can break other blocks en route. After the target breaks, Baritone tries to collect nearby drops. Check Activity for inventory gains.</p></div>
+   <button class="primary" id="submit" disabled>Walk to position</button>
+  </form>
+  <p id="feedback" role="status"></p>
+  <div class="focus"><div class="cap">Crosshair</div><strong id="focus">No block targeted</strong>
+  <button class="text" id="useBlock" hidden>Use as mining target ↗</button></div>
+ </section>
+ <section><div class="row"><h2>Inventory</h2><span class="spacer"></span><span id="slots" class="mono"></span></div>
+ <div id="items" class="items"></div></section>
+ <section><div class="row"><h2>Activity</h2><span class="spacer"></span><span class="cap">Local time</span></div>
+ <ol id="events"></ol></section>
+</div>
+<footer><span id="versions"></span><span>Local bridge · 127.0.0.1</span></footer>
+</main>
+</body></html>

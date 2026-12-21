@@ -1,0 +1,40 @@
+import java.nio.file.Files
+
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.36'
+}
+
+group = 'dev.autoplayer'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+}
+
+def baritone = file('.deps/baritone-api-forge-1.10.5.jar')
+def baritoneHash = '6767478e2dd51c6ef278dcf76aabc78f238bc545e8806f82db718b9225ced45e'
+def getBaritone = tasks.register('getBaritone') {
+    outputs.file(baritone)
+    outputs.upToDateWhen { false }
+    doLast {
+        if (!baritone.exists()) {
+            baritone.parentFile.mkdirs()
+            def uri = new URI("https://github.com/cabaletta/baritone/releases/download/v1.10.5/${baritone.name}")
+            def tmp = new File(baritone.parent, baritone.name + '.tmp')
+            uri.toURL().withInputStream { stream -> tmp.withOutputStream { it << stream } }
+            if (tmp.bytes.digest('SHA-256') != baritoneHash) throw new GradleException('Baritone checksum mismatch')
+            Files.move(tmp.toPath(), baritone.toPath())
+        }
+        if (baritone.bytes.digest('SHA-256') != baritoneHash) throw new GradleException('Wrong Baritone artifact')
+    }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    compileOnly files(baritone).builtBy(getBaritone)
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+jar.finalizedBy 'reobfJar'
