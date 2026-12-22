@@ -28,6 +28,7 @@ final class BridgeServer implements AutoCloseable {
         return t;
     });
     private volatile String snapshot = "{\"status\":\"starting\"}";
+    volatile byte[] catalog;
     private final String host;
 
     BridgeServer(int port) throws IOException {
@@ -62,6 +63,13 @@ final class BridgeServer implements AutoCloseable {
                 if (path.equals("/api/state")) {
                     headers.set("X-Auto-Player", token);
                     send(ex,200,"application/json",snapshot);
+                } else if (path.equals("/api/recipes")) {
+                    byte[] bytes = catalog;
+                    if (bytes == null) { error(ex,503,"Waiting for a private world and recipe scan"); return; }
+                    headers.set("Content-Type","application/json");
+                    headers.set("Content-Encoding","gzip");
+                    ex.sendResponseHeaders(200, bytes.length);
+                    ex.getResponseBody().write(bytes);
                 } else if (FILES.containsKey(path)) {
                     try (InputStream in = BridgeServer.class.getResourceAsStream("/web/"+FILES.get(path))) {
                         if (in == null) { error(ex,500,"Dashboard asset missing"); return; }

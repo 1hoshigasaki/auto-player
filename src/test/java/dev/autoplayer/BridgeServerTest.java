@@ -61,6 +61,11 @@ public class BridgeServerTest {
         }
     }
     @Test public void commandValidation() {
+        for (var op : new String[]{"prospect","yard"}) {
+            String cmd="{\"action\":\""+op+"\",\"session\":\"abc\"";
+            assertEquals(op,Command.parse(cmd+"}").action());
+            assertThrows(IllegalArgumentException.class,() -> Command.parse(cmd+",\"x\":500}"));
+        }
         assertEquals("gtceu:tin_ore",Command.parse(MINE).block());
         for (String bad : new String[]{WALK.replace("64","1.5"),WALK.replace("15","\"15\""),
                 WALK.replace("15","30000000"), MINE.replace("2}","0}"), MINE.replace("2}","65}"),
@@ -68,5 +73,89 @@ public class BridgeServerTest {
                 "null","[]","{}"}) {
             assertThrows(IllegalArgumentException.class,() -> Command.parse(bad));
         }
+    }
+    @Test public void buildingValidation() {
+        String at = WALK.replace("}",",\"count\":16}"), side = WALK.replace("}",",\"side\":\"west\"}");
+        for (var op : new String[]{"platform","gaps","circuit"}) assertEquals(16,Command.parse(at.replace("walk",op)).count());
+        for (var op : new String[]{"connect","output_items","output_fluids"}) {
+            assertEquals("west",Command.parse(side.replace("walk",op)).side());
+            assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("walk",op)));
+        }
+        assertEquals(63,Command.parse("{\"action\":\"climb\",\"session\":\"a\",\"y\":63}").y());
+        assertEquals(9,Command.parse("{\"action\":\"plot\",\"session\":\"a\",\"count\":9}").count());
+        assertEquals(0,Command.parse(at.replace("walk","circuit").replace("16","0")).count());
+        for (String bad : new String[]{at.replace("walk","platform").replace("16","0"),at.replace("walk","circuit").replace("16","33"),
+                at.replace("walk","trash")})
+            assertThrows(IllegalArgumentException.class,() -> Command.parse(bad));
+    }
+    @Test public void floorStaysAboveGroundAndWater() {
+        var tops=new int[7][7];
+        var wet=new boolean[7][7];
+        for (var row : tops) java.util.Arrays.fill(row,64);
+        assertEquals(new Terrain.Levelling(65,25,0,25),Terrain.level(tops,wet,1,1,5));
+        tops[2][2]=66;
+        assertNull("No way up",Terrain.level(tops,wet,1,1,5));
+        tops[0][3]=66;
+        assertEquals(67,Terrain.level(tops,wet,1,1,5).y());
+        tops[2][2]=64;
+        tops[0][3]=65;
+        wet[2][2]=true;  // The surface is at 65, so the floor is at 66.
+        assertEquals(66,Terrain.level(tops,wet,1,1,5).y());
+        wet[0][3]=true;
+        assertNull("Only water beside it",Terrain.level(tops,wet,1,1,5));
+        wet[2][2]=false;
+        tops[4][4]=50;
+        assertNull("Too steep",Terrain.level(tops,wet,1,1,5));
+        tops[4][4]=Terrain.NONE;
+        assertNull("Somebody built here",Terrain.level(tops,wet,1,1,5));
+    }
+    @Test public void stopRequestWorksOnce() throws Exception {
+        var folder=java.nio.file.Files.createTempDirectory("quit");
+        var file=folder.resolve("stop.request");
+        java.nio.file.Files.createFile(file);
+        var quit=new Quit(folder);
+        assertFalse("Leftover removed",java.nio.file.Files.exists(file));
+        for (int i=0;i<40;i++) assertFalse(quit.requested());
+        java.nio.file.Files.createFile(file);
+        int seen=0;
+        for (int i=0;i<60;i++) if (quit.requested()) seen++;
+        assertEquals(1,seen);
+        java.nio.file.Files.delete(folder);
+    }
+    @Test public void trashListIsNarrow() {
+        for (String ok : new String[]{"minecraft:cobblestone","minecraft:gravel","gtceu:marble_cobblestone","gtceu:tiny_stone_dust"})
+            assertTrue(ok,Plant.disposable(ok));
+        for (String bad : new String[]{"minecraft:diamond","gtceu:raw_tin","gtceu:tin_dust","gtceu:lv_macerator","minecraft:oak_log",
+                "gtceu:iron_mining_hammer","gtceu:firebricks","minecraft:chest"}) assertFalse(bad,Plant.disposable(bad));
+    }
+    @Test public void workshopValidation() {
+        assertEquals("survey",Command.parse("{\"action\":\"survey\",\"session\":\"a\"}").action());
+        assertEquals("bucket",Command.parse("{\"action\":\"bucket\",\"session\":\"a\"}").action());
+        for (String action : new String[]{"lava","gate"})
+            assertEquals(action,Command.parse("{\"action\":\""+action+"\",\"session\":\"a\"}").action());
+        for (String action : new String[]{"cast","ignite"})
+            assertEquals(-7,Command.parse("{\"action\":\""+action+"\",\"session\":\"a\",\"x\":1,\"y\":64,\"z\":-7}").z());
+        assertEquals("claim",Command.parse("{\"action\":\"claim\",\"session\":\"a\"}").action());
+        assertEquals(15,Command.parse(WALK.replace("walk","shaft")).x());
+        assertEquals(-5,Command.parse("{\"action\":\"trek\",\"session\":\"a\",\"x\":-5,\"z\":7}").x());
+        assertEquals("minecraft:clay",Command.parse("{\"action\":\"scoop\",\"session\":\"a\",\"block\":\"minecraft:clay\",\"count\":16}").block());
+        assertEquals("dive",Command.parse(WALK.replace("walk","dive")).action());
+        assertThrows(IllegalArgumentException.class,
+                () -> Command.parse("{\"action\":\"claim\",\"session\":\"a\",\"item\":\"minecraft:dirt\"}"));
+        assertEquals(20,Command.parse("{\"action\":\"discard\",\"session\":\"a\",\"item\":\"minecraft:dirt\",\"count\":20}").count());
+        String scout = "{\"action\":\"scout\",\"session\":\"a\",\"x\":40,\"z\":-9}";
+        assertEquals(-9,Command.parse(scout).z());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(scout.replace("40","1.5")));
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(WALK.replace("walk","scout")));
+        String craft = MINE.replace("mine","craft").replace("block","recipe").replace(",\"count\":2","");
+        assertEquals("gtceu:tin_ore",Command.parse(craft).block());
+        assertEquals("return",Command.parse(WALK.replace("walk","return")).action());
+        String fields = WALK.replace("walk","insert").replace("}",
+                ",\"item\":\"minecraft:stone\",\"side\":\"north\",\"count\":3}");
+        assertEquals("north",Command.parse(fields).side());
+        assertEquals(3,Command.parse(fields.replace("insert","ae_request")).count());
+        for (String bad : new String[]{fields.replace("north","arbitrary"),fields.replace("3}","0}"),
+                fields.replace("minecraft:stone","/give"),fields.replace("insert","inspect"),craft.replace("recipe","item")})
+            assertThrows(IllegalArgumentException.class,() -> Command.parse(bad));
     }
 }

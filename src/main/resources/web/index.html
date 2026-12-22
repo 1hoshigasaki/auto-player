@@ -58,6 +58,27 @@
  <div id="items" class="items"></div></section>
  <section><div class="row"><h2>Activity</h2><span class="spacer"></span><span class="cap">Local time</span></div>
  <ol id="events"></ol></section>
+ <section class="workshop">
+  <div class="row"><h2>Workshop</h2><span class="spacer"></span><span class="mono" id="catalog"></span></div>
+  <form id="operate">
+   <div class="inputs">
+    <label>Action<select id="operation">
+     <option value="inspect">Inspect machine</option><option value="survey">Survey ores</option><option value="craft">Craft once</option>
+     <option value="equip">Equip</option><option value="build">Place nearby</option>
+     <option value="insert">Insert items</option><option value="extract">Extract items</option>
+     <option value="fill">Fill machine</option><option value="drain">Drain machine</option>
+     <option value="ae_info">AE2 status</option><option value="ae_store">ME store</option>
+     <option value="ae_take">ME withdraw</option><option value="ae_request">ME order</option>
+    </select></label>
+    <label id="location">Nearby block<select id="near"></select></label>
+    <label id="face">Port<select id="side"><option>up</option><option>down</option><option>north</option><option>south</option><option>east</option><option>west</option></select></label>
+    <label id="identifier"><span id="kind">Item ID</span><input id="target" placeholder="minecraft:oak_log" required></label>
+    <label id="amount">Count<input id="qty" type="number" min="1" max="64" value="1" required></label>
+    <button class="primary" id="apply" disabled>Run once</button>
+   </div>
+  </form>
+  <p id="help"></p><pre id="receipt" hidden></pre>
+ </section>
 </div>
 <footer><span id="versions"></span><span>Local bridge · 127.0.0.1</span></footer>
 </main>

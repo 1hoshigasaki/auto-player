@@ -103,8 +103,10 @@ function lists(s) {
 
 function controls() {
   el('stop').disabled = !token || !state.session;
-  el('submit').disabled = !token || sending || state.status !== 'ready' ||
+  el('submit').disabled = !token || sending || state.busy || state.status !== 'ready' ||
     !state.session || state.baritone?.active || state.baritone?.state !== 'Idle';
+  el('apply').disabled = el('submit').disabled || state.mode !== 'survival' ||
+    (!el('location').hidden && !el('near').value);
 }
 function render(s) {
   if (state.session !== s.session) {
@@ -150,6 +152,7 @@ function render(s) {
   label('versions', Object.entries(s.versions || {}).map(([id, v]) =>
     (id === 'baritoe' ? 'Baritone' : id) + ' ' + v).join('  ·  '));
   lists(s);
+  workshop(s);
   controls();
 }
 
@@ -200,4 +203,50 @@ el('command').onsubmit = e => {
   send({action,session:state.session,...target});
 };
 el('stop').onclick = () => send({action:'stop'});
+let nearbyKey;
+function workshop(s) {
+  const rows = s.nearby || [];
+  const key = JSON.stringify(rows);
+  if (key !== nearbyKey) {
+    nearbyKey = key;
+    const prior = el('near').value;
+    el('near').replaceChildren(new Option('Select block', ''), ...rows.map(b =>
+      new Option(b.block + ' @ ' + b.pos.join(' / '), b.pos.join(','))));
+    if (rows.some(b => b.pos.join(',') === prior)) el('near').value = prior;
+  }
+  const index = s.catalog;
+  label('catalog', index?.failed ? 'Index failed' : index?.ready ?
+    index.indexed.toLocaleString() + ' recipes' : s.pos ? 'Reading recipes…' : 'Waiting');
+  const result = s.result;
+  el('receipt').hidden = !result?.action;
+  if (result?.action) label('receipt',result.action + '  ' + (result.ok ? JSON.stringify(result.data,null,2) : result.error));
+}
+el('operation').onchange = () => {
+  const op = el('operation').value;
+  el('location').hidden = el('face').hidden = ['craft','build','equip','survey'].includes(op);
+  el('amount').hidden = el('qty').disabled = !['insert','extract','ae_request','ae_store','ae_take'].includes(op);
+  el('identifier').hidden = el('target').disabled = ['inspect','survey'].includes(op);
+  label('kind', op === 'craft' ? 'Recipe ID' : 'Item ID');
+  el('target').placeholder = op === 'craft' ? 'minecraft:crafting_table' : 'minecraft:oak_log';
+  label('help', ({craft:'Uses the live recipe and your inventory. A 3 × 3 recipe needs a crafting table within reach.',
+    survey:'Checks loaded chunk palettes for possible ores. Lower scores are nearer. These hints can be stale.',
+    build:'Places a block on nearby solid ground.',equip:'Swaps the item into the selected hotbar slot.',
+    ae_request:'Submits a real job to the connected ME network. Stop does not cancel an accepted ME order.'})[op] ||
+    'Choose a reachable block and the face to access. Operations use real inventory and machine ports.');
+  controls();
+};
+el('near').onchange = controls;
+el('operation').onchange();
+el('operate').onsubmit = event => {
+  event.preventDefault();
+  if (el('apply').disabled) return;
+  const body = {action:el('operation').value,session:state.session};
+  if (!el('location').hidden) {
+    [body.x,body.y,body.z] = el('near').value.split(',').map(Number);
+    body.side = el('side').value;
+  }
+  if (!el('identifier').hidden) body[body.action === 'craft' ? 'recipe' : 'item'] = el('target').value.trim();
+  if (!el('amount').hidden) body.count = el('qty').valueAsNumber;
+  send(body);
+};
 poll();

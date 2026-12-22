@@ -28,9 +28,14 @@ def getBaritone = tasks.register('getBaritone') {
         if (baritone.bytes.digest('SHA-256') != baritoneHash) throw new GradleException('Wrong Baritone artifact')
     }
 }
+def packMods = findProperty('packMods') ?: "${System.getenv('APPDATA')}/PrismLauncher/instances/GregTech Community Pack Modern/minecraft/mods"
+def gtceu = file("${packMods}/gtceu-1.20.1-7.5.1.jar")
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
     compileOnly files(baritone).builtBy(getBaritone)
+    compileOnly files("${packMods}/appliedenergistics2-forge-15.4.6.jar", gtceu)
+    // Forge loads this nested dependency at runtime. javac also needs it for PrimitiveWorkableMachine.
+    compileOnly files(zipTree(gtceu).matching { include 'META-INF/jarjar/ldlib-forge-*.jar' })
     testImplementation 'junit:junit:4.13.2'
 }
 

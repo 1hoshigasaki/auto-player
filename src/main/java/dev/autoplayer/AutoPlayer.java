@@ -11,6 +11,8 @@ public final class AutoPlayer {
     static final Logger LOG = LogUtils.getLogger();
 
     public AutoPlayer() {
+        Link.register();
+        if (FMLEnvironment.dist == Dist.DEDICATED_SERVER) Host.start();
         if (FMLEnvironment.dist == Dist.CLIENT) ClientBridge.start();
     }
 }

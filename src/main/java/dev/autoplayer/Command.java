@@ -6,7 +6,7 @@ import com.google.gson.JsonParser;
 import java.util.Set;
 
 /** Small typed protocol. No free-form game commands or chat. */
-record Command(String action, String session, int x, int y, int z, String block, int count) {
+record Command(String action, String session, int x, int y, int z, String block, int count, String side) {
     static Command parse(String body) {
         JsonElement root = JsonParser.parseString(body);
         if (!root.isJsonObject()) throw new IllegalArgumentException("Expected a JSON object");
@@ -14,21 +14,41 @@ record Command(String action, String session, int x, int y, int z, String block,
         String action = string(obj, "action");
         Set<String> fields = switch (action) {
             case "stop" -> Set.of("action");
-            case "walk" -> Set.of("action","session","x","y","z");
-            case "mine" -> Set.of("action","session","block","count");
+            case "survey","bucket","lava","gate","claim","loadout","prospect","yard" -> Set.of("action","session");
+            case "scout","trek" -> Set.of("action","session","x","z");
+            case "walk","return","probe","shaft","tunnel","dive","cast","ignite" -> Set.of("action","session","x","y","z");
+            case "plot" -> Set.of("action","session","count");
+            case "climb" -> Set.of("action","session","y");
+            case "platform","gaps","circuit" -> Set.of("action","session","x","y","z","count");
+            case "connect","output_items","output_fluids" -> Set.of("action","session","x","y","z","side");
+            case "mine","scoop" -> Set.of("action","session","block","count");
+            case "craft" -> Set.of("action","session","recipe");
+            case "equip","build" -> Set.of("action","session","item");
+            case "place" -> obj.has("side") ? Set.of("action","session","item","x","y","z","side")
+                                            : Set.of("action","session","item","x","y","z");
+            case "inspect" -> Set.of("action","session","x","y","z","side");
+            case "fill","drain","ae_info" -> Set.of("action","session","x","y","z","side","item");
+            case "discard","trash" -> Set.of("action","session","item","count");
+            case "insert","extract","ae_store","ae_take","ae_request" ->
+                    Set.of("action","session","x","y","z","side","item","count");
             default -> throw new IllegalArgumentException("Unknown action");
         };
         if (!fields.equals(obj.keySet())) throw new IllegalArgumentException("Incorrect command fields");
-        if (action.equals("stop")) return new Command(action,"",0,0,0,"",0);
+        if (action.equals("stop")) return new Command(action,"",0,0,0,"",0,"up");
         String session = string(obj,"session");
-        if (action.equals("walk")) {
-            return new Command(action,session,number(obj,"x",-29999984,29999984),
-                    number(obj,"y",-2048,2048),number(obj,"z",-29999984,29999984),"",0);
-        }
-        String id = string(obj,"block");
-        if (!id.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+") || id.length()>160)
-            throw new IllegalArgumentException("Use a block ID like minecraft:oak_log");
-        return new Command(action,session,0,0,0,id,number(obj,"count",1,64));
+        String id = obj.has("recipe") ? string(obj,"recipe") : obj.has("item") ? string(obj,"item")
+                : obj.has("block") ? string(obj,"block") : "";
+        if (!Set.of("walk","return","probe","shaft","tunnel","climb","dive","scout","trek","bucket","lava","gate","cast","ignite","claim","loadout","inspect","survey","prospect","yard",
+                "plot","platform","gaps","circuit","connect","output_items","output_fluids").contains(action) &&
+                (!id.matches("[a-z0-9_.-]+:[a-z0-9_/.-]+") || id.length()>200))
+            throw new IllegalArgumentException("Use a namespaced ID like minecraft:oak_log");
+        String side = obj.has("side") ? string(obj,"side") : "up";
+        if (!Set.of("north","south","east","west","up","down").contains(side))
+            throw new IllegalArgumentException("Invalid block face");
+        return new Command(action,session,obj.has("x") ? number(obj,"x",-29999984,29999984) : 0,
+                obj.has("y") ? number(obj,"y",-2048,2048) : 0,
+                obj.has("z") ? number(obj,"z",-29999984,29999984) : 0,id,
+                obj.has("count") ? number(obj,"count",action.equals("circuit") ? 0 : 1,action.equals("circuit") ? 32 : 64) : 1,side);
     }
 
     private static String string(JsonObject o, String key) {

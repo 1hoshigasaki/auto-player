@@ -57,6 +57,11 @@ input{background:#10181c;width:100%;display:block;margin-top:5px;padding:10px;co
 .item b{margin-left:auto;color:var(--accent)}.item.active{border-color:var(--accent)}
 .item small,time,.muted,footer{color:var(--dim)}.item small{font:12px Consolas,monospace}
 time{white-space:nowrap;flex:none}
+.workshop{grid-column:1/-1}.workshop .inputs{margin-top:16px;flex-wrap:wrap;align-items:end}
+.workshop label{flex:1 1 130px}.workshop #location,.workshop #identifier{flex:2 1 210px}
+.workshop #amount,.workshop #face{flex:1 1 76px}.workshop button{width:auto;padding:9px 16px}
+select,pre{background:#10181c;border:1px solid var(--line);border-radius:7px;padding:10px;color:var(--ink);font:14px/1.35 Consolas,monospace;display:block;width:100%;margin-top:5px}
+pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#help{margin-bottom:0}
 li{display:flex;gap:16px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
 footer{justify-content:space-between;margin:18px 0 30px;flex-wrap:wrap;font-size:12px}
 @media(max-width:860px){.grid{grid-template-columns:1fr}.strap{display:none}section{padding:15px}}

@@ -10,3 +10,7 @@ run/
 __pycache__/
 *.tmp
 .env
+.env.*
+*.local.json
+*.json.gz
+runtime/

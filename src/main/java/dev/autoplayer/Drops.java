@@ -2,6 +2,7 @@ package dev.autoplayer;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -15,17 +16,29 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 final class Drops {
     private final Queue<BlockPos> locations = new ConcurrentLinkedQueue<>();
     private final Map<String,Integer> before;
+    private final boolean rubble;
 
-    Drops(LocalPlayer player) { before = counts(player); }
+    /** Wide breaks leave a lot of cobblestone. Only chase it when it is what the job is for. */
+    Drops(LocalPlayer player,boolean rubble) {
+        before = counts(player);
+        this.rubble = rubble;
+    }
     // Integrated server thread. Only immutable positions cross to the client.
     void record(BlockPos pos) { locations.add(pos.immutable()); }
 
     BlockPos nearest(LocalPlayer player) {
-        var drops = player.level().getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(8),
-                item -> item.isAlive() && player.distanceToSqr(item) <= 64 &&
-                        locations.stream().anyMatch(p -> p.closerToCenterThan(item.position(),2.5)));
+        var drops = player.level().getEntitiesOfClass(ItemEntity.class,player.getBoundingBox().inflate(12),
+                item -> item.isAlive() && player.distanceToSqr(item) <= 144 &&
+                        (rubble || !item.getItem().is(ItemTags.STONE_CRAFTING_MATERIALS)) &&
+                        locations.stream().anyMatch(p -> under(p,item)));
         return drops.stream().min(Comparator.comparingDouble(player::distanceToSqr))
                 .map(ItemEntity::blockPosition).orElse(null);
+    }
+
+    /** A felled tree drops its top logs from far above, so look below a break as well as around it. */
+    private static boolean under(BlockPos broken,ItemEntity item) {
+        double x = broken.getX()+.5-item.getX(), z = broken.getZ()+.5-item.getZ(), fell = broken.getY()+.5-item.getY();
+        return x*x+z*z<=6.25 && fell>=-2.5 && fell<=(broken.getY()>item.getY() ? 24 : 2.5);
     }
 
     String report(LocalPlayer player) {
