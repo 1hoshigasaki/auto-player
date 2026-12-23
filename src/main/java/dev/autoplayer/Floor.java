@@ -2,6 +2,7 @@ package dev.autoplayer;
 
 import baritone.api.schematic.AbstractSchematic;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.BlockItem;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.registries.ForgeRegistries;
 import java.util.*;
 
-/** A square floor of any plain rock with clear air above it. Client only. */
+/** A floor of any plain rock with clear air above it, square or as a strip over water. Client only. */
 final class Floor extends AbstractSchematic {
     static final int LEAST = 5, MOST = 24, HEADROOM = Terrain.HEADROOM, RANGE = 40;
     /** What may be laid. Nothing that falls, burns or is worth keeping. */
@@ -24,7 +25,57 @@ final class Floor extends AbstractSchematic {
             Blocks.GRANITE,Blocks.TUFF,Blocks.STONE,Blocks.DEEPSLATE,Blocks.DIRT);
     static List<Item> items() { return FILL.stream().map(Block::asItem).filter(i -> i instanceof BlockItem).toList(); }
 
-    Floor(int size) { super(size,1+HEADROOM,size); }
+    static final int WIDE = 2, FAR = 64;
+    /** A square from its lowest corner, or a strip two blocks wide that starts at a cell and runs to one side. */
+    record Area(BlockPos corner,int width,int depth,Direction way) {
+        static Area of(Command c) {
+            var at = new BlockPos(c.x(),c.y(),c.z());
+            var way = Direction.byName(c.side());
+            int n = c.count();
+            if (way==Direction.UP) {
+                check(n);
+                return new Area(at,n,n,way);
+            }
+            if (way==null || !way.getAxis().isHorizontal() || n<1 || n>FAR) throw new IllegalArgumentException("A bridge is 1 to "+FAR+" long and level");
+            boolean x = way.getAxis()==Direction.Axis.X;
+            var corner = way.getAxisDirection()==Direction.AxisDirection.POSITIVE ? at : at.relative(way,n-1);
+            return new Area(corner,x ? n : WIDE,x ? WIDE : n,way);
+        }
+        boolean strip() { return way!=Direction.UP; }
+        Map<String,Object> gaps(Level world) { return Floor.gaps(world,corner,width,depth); }
+        void verify(Level world) { Floor.verify(world,corner,width,depth); }
+        Map<String,Object> report(Level world) {
+            if (!strip()) return gaps(world);
+            var report = new HashMap<>(gaps(world));
+            report.put("land",land(world));
+            return report;
+        }
+        /** Cells until there is dry ground all the way to the far end, one step up or down at most. -1 when no bridge fits. */
+        private int land(Level world) {
+            int length = way.getAxis()==Direction.Axis.X ? width : depth, y = corner.getY(), n = length;
+            var first = way.getAxisDirection()==Direction.AxisDirection.POSITIVE ? corner : corner.relative(way.getOpposite(),length-1);
+            var aside = way.getAxis()==Direction.Axis.X ? Direction.SOUTH : Direction.EAST;
+            while (n>0 && dry(world,first.relative(way,n-1)) && dry(world,first.relative(way,n-1).relative(aside))) n--;
+            if (n==length || !level(world,first.relative(way,n)) || !level(world,first.relative(way,n).relative(aside))) return -1;
+            for (int i=0;i<n;i++) for (int j=0;j<WIDE;j++) for (int h=0;h<=HEADROOM;h++) {
+                var state = world.getBlockState(first.relative(way,i).relative(aside,j).above(h));
+                if (state.hasBlockEntity() || !wild(state) || !state.getFluidState().isEmpty()) return -1;
+            }
+            return n;
+        }
+        private static int top(Level world,BlockPos cell) {
+            for (int h=HEADROOM;h>=-2;h--) {
+                var state = world.getBlockState(cell.above(h));
+                if (!state.getFluidState().isEmpty()) return Integer.MIN_VALUE;
+                if (!loose(state)) return h;
+            }
+            return Integer.MIN_VALUE;
+        }
+        private static boolean dry(Level world,BlockPos cell) { return world.hasChunkAt(cell) && top(world,cell)!=Integer.MIN_VALUE; }
+        private static boolean level(Level world,BlockPos cell) { return Math.abs(top(world,cell))<=1; }
+    }
+
+    Floor(Area area) { super(area.width(),1+HEADROOM,area.depth()); }
 
     @Override
     public BlockState desiredState(int x,int y,int z,BlockState now,List<BlockState> held) {
@@ -51,10 +102,9 @@ final class Floor extends AbstractSchematic {
     }
 
     /** How much is still to do, or a refusal when something other than nature is in the way. */
-    static Map<String,Object> gaps(Level world,BlockPos corner,int size) {
-        check(size);
+    private static Map<String,Object> gaps(Level world,BlockPos corner,int width,int depth) {
         int missing=0, above=0;
-        for (int x=0;x<size;x++) for (int z=0;z<size;z++) for (int y=0;y<=HEADROOM;y++) {
+        for (int x=0;x<width;x++) for (int z=0;z<depth;z++) for (int y=0;y<=HEADROOM;y++) {
             var pos=corner.offset(x,y,z);
             if (!world.hasChunkAt(pos)) throw new IllegalArgumentException("The platform area is not loaded");
             var state=world.getBlockState(pos);
@@ -64,9 +114,8 @@ final class Floor extends AbstractSchematic {
         }
         return Map.of("missing",missing,"above",above);
     }
-    static void verify(Level world,BlockPos corner,int size) {
-        check(size);
-        for (int x=0;x<size;x++) for (int z=0;z<size;z++) for (int y=0;y<=HEADROOM;y++) {
+    private static void verify(Level world,BlockPos corner,int width,int depth) {
+        for (int x=0;x<width;x++) for (int z=0;z<depth;z++) for (int y=0;y<=HEADROOM;y++) {
             var pos=corner.offset(x,y,z);
             if (!world.hasChunkAt(pos)) throw new IllegalArgumentException("The platform area is not loaded");
             var state=world.getBlockState(pos);

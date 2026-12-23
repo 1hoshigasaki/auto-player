@@ -36,6 +36,8 @@ final class Machines {
         if (machine instanceof SimpleSteamMachine steam && (side==Direction.UP || side==Direction.DOWN))
             inv = side==Direction.UP ? steam.importItems.storage : steam.exportItems.storage;
         var fluids = be.getCapability(ForgeCapabilities.FLUID_HANDLER,side).resolve().orElse(null);
+        if (machine instanceof PrimitiveWorkableMachine primitive)
+            fluids = side==Direction.UP ? primitive.importFluids : primitive.exportFluids;
         if (machine instanceof SteamSolidBoilerMachine boiler && side==Direction.UP) {
             inv=boiler.fuelHandler.storage;
             fluids=boiler.waterTank;
@@ -94,9 +96,13 @@ final class Machines {
         int moved = 0;
         if (cmd.action().equals("fill") || cmd.action().equals("drain")) {
             check(fluids!=null,"No fluid port on this side");
-            int i = find(p,type);
+            // A player can click a container on the tank of the screen. That also empties an input tank, unlike automation.
+            if (cmd.action().equals("drain") && side==Direction.UP && machine instanceof WorkableTieredMachine electric)
+                fluids = Arrays.stream(electric.importFluids.getStorages()).filter(t -> !t.getFluid().isEmpty()).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("The input tank is empty"));
+            int i = cmd.count()>0 ? cmd.count()-1 : find(p,type);
             var hand = p.getInventory().getItem(i);
-            check(hand.getCount()==1,"Use a single fluid container in its slot");
+            check(hand.is(type),"That slot holds something else");
             var bag = new PlayerMainInvWrapper(p.getInventory());
             var result = cmd.action().equals("fill")
                     ? FluidUtil.tryEmptyContainerAndStow(hand,fluids,bag,Integer.MAX_VALUE,p,true)
@@ -109,7 +115,7 @@ final class Machines {
         if (cmd.action().equals("insert")) {
             for (int i=0;i<36 && moved<cmd.count();i++) {
                 var stack=p.getInventory().getItem(i);
-                if (!stack.is(type)) continue;
+                if (!stack.is(type) || filled(stack)) continue;
                 var part=stack.copyWithCount(Math.min(cmd.count()-moved,stack.getCount()));
                 int sent=part.getCount();
                 var left=ItemHandlerHelper.insertItemStacked(inv,part,false);
@@ -143,7 +149,8 @@ final class Machines {
         if (machine==null) return;
         Object logic=call(machine,"getRecipeLogic");
         for (String name : List.of("getTier","getFrontFacing","isFormed","getCurrentTemperature","getOverclockVoltage",
-                "getRecipeType","getOutputFacingItems","getOutputFacingFluids","isAutoOutputItems","isAutoOutputFluids","isVentingBlocked","getVentingDirection","hasMaintenanceProblems","getCoilTier")) {
+                "getRecipeType","getOutputFacingItems","getOutputFacingFluids","isAutoOutputItems","isAutoOutputFluids","isVentingBlocked","getVentingDirection","hasMaintenanceProblems","getCoilTier",
+                "getStored","getCapacity","getInputPerSec","getOutputPerSec")) {
             Object value=call(machine,name);
             if (value!=null) info.put(name,String.valueOf(value));
         }

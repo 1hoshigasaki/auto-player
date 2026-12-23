@@ -22,7 +22,7 @@ import java.util.Set;
  */
 final class Host {
     /** Movement and surveys stay on the client. */
-    private static final Set<String> ACTIONS = Set.of("craft","equip","build","place","bucket","lava","cast","ignite","discard","trash","circuit","connect","output_items","output_fluids","claim","loadout","prospect",
+    private static final Set<String> ACTIONS = Set.of("craft","equip","build","place","bucket","lava","cast","ignite","discard","trash","purge","circuit","connect","shutter","face","maintain","output_items","output_fluids","claim","loadout","prospect","anchor","unbuild",
             "inspect","insert","extract","fill","drain","ae_info","ae_store","ae_take","ae_request");
     private static Host active;
     private final String bot;
@@ -83,7 +83,7 @@ final class Host {
         if (command.action().equals("stop")) {
             active.request = null;
             Network.cancel();
-        } else if (active.request==null && ACTIONS.contains(command.action()) && command.count()>=(command.action().equals("circuit") ? 0 : 1) && command.count()<=64
+        } else if (active.request==null && ACTIONS.contains(command.action()) && command.sound()
                 && net.minecraft.core.Direction.byName(command.side())!=null)
             active.request = new Operations.Request(command,sender.getUUID(),order.dimension(),System.nanoTime()+15_000_000_000L);
     }

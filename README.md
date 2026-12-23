@@ -91,7 +91,7 @@ The default target is HV. Each invocation resumes the same `runtime/progress.jso
 | `--through lv` | Continue to the LV hull and steam turbine, lay the stone platform, build the power house, bender, macerator and wiremill on it, then the electric blast furnace controller. |
 | `--through mv`, `hv`, `ae2` | Try the later recipes. These require additional infrastructure and materials. Supply existing machine locations with `--layout`. |
 
-After the iron pickaxe the runner makes an iron mining hammer and a spade, which replace pickaxes and shovels for good, claims finished quests with plain item rewards and sizes mining trips from the materials needed up to LV. These need the bridge built from this source.
+After the iron pickaxe the runner makes an iron mining hammer and a spade, which replace pickaxes and shovels for good, claims finished quests with plain item rewards and sizes mining trips from the materials needed up to LV. With a hammer it digs straight 3 by 3 tunnels through ore veins instead of going from ore to ore. These need the bridge built from this source.
 
 `platform` mines stone and lays a flat, lit floor just above the ground near the base. The route does this by itself after the steam turbine. Until then the base stays on the ground, and rock that comes along while mining ore goes in the trash. The trash destroys only listed rock, dust and junk, and only where the server has the `/trashcan` command.
 
@@ -110,7 +110,7 @@ python runlog.py summary --json
 
 ## Private server
 
-This runs the bot as its own player on a copy of the test world, so you can watch it from your normal account. The server listens on this PC only. You need enough memory for the server and two game clients. Not yet tested in game.
+This runs the bot as its own player on a copy of the test world, so you can watch it from your normal account. The server listens on this PC only. You need enough memory for the server and two game clients.
 
 ```powershell
 .\update-bridge.ps1      # with Minecraft closed
@@ -127,7 +127,10 @@ Steel is replenished as recipes consume it. `--steel` sets a starting stock mile
 
 The LV material test uses the pack recipe export and simulated machine outputs. Building a powered electric blast furnace, installing a working power network, automating late-game fluids and completing HV are still open. The runner reports missing stations. It moves ingredients itself between machines.
 
-The runner works locally by default. FTB Quests are hints. Use `python harness.py quest "steam"` to search them, or `--no-quests` to disable them. Optional recipe ranking requires `--provider openai|anthropic|gemini|deepseek`, `--model` and the provider's API key in the environment. Enabling it sends candidate recipes, selected inventory and hints to that provider. `--calls` bounds advice requests, defaulting to four. Actions still use the local executor.
+The runner works locally by default. FTB Quests are hints. Use `python harness.py quest "steam"` to search them, or `--no-quests` to disable them. Optional recipe ranking requires `--provider openai|anthropic|gemini|deepseek`, `--model` and the provider's API key in the environment. Enabling it sends candidate recipes, selected inventory and hints to that provider. `--calls` bounds advice requests, defaulting to four. With `--advice lead` the model also decides how many parts and how much steel to make, from options the runner offers. Actions still use the local executor.
+
+
+The bot keeps a map of the base in `runtime/atlas.db`. `python atlas.py brief` prints what a model gets to see, and `python atlas.py gauges` prints power and storage readings.
 
 ## Scope and limits
 

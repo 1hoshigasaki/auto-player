@@ -1,6 +1,7 @@
 """Plan against the live pack, including ingredient alternatives, machine inputs and byproducts."""
 from collections import Counter, defaultdict
 from math import ceil, dist
+import time
 from runner import Blocked, Depleted, Halt, bag
 
 CRAFT="minecraft:crafting"
@@ -19,7 +20,7 @@ HARVEST.update({
     "minecraft:gravel":("minecraft:gravel",0),
     "minecraft:dirt":("minecraft:dirt",0),
     "minecraft:sugar_cane":("minecraft:sugar_cane",0),
-    "gtceu:sticky_resin":("gtceu:rubber_log",0),
+    "gtceu:sticky_resin":("gtceu:rubber_log",0),"gtceu:rubber_log":("gtceu:rubber_log",0),
     "gtceu:raw_sulfur":("gtceu:sulfur_ore",1),
     "minecraft:redstone":("minecraft:redstone_ore",3),
     "minecraft:diamond":("minecraft:diamond_ore",3),
@@ -28,7 +29,7 @@ HARVEST.update({
     "minecraft:raw_copper":("minecraft:copper_ore",2),
 })
 for mineral in ("tin","cassiterite","cassiterite_sand","magnetite","chalcopyrite","malachite","tetrahedrite",
-                "hematite","limonite","galena","sphalerite","silver","nickel","bauxite","pyrite","cinnabar"):
+                "hematite","limonite","galena","lead","sphalerite","silver","nickel","bauxite","pyrite","cinnabar"):
     HARVEST["gtceu:raw_"+mineral]=("gtceu:"+mineral+"_ore",3)
 
 MILESTONES={
@@ -43,16 +44,28 @@ MILESTONES={
     "ae2":["ae2:energy_acceptor","ae2:controller","ae2:drive","ae2:item_storage_cell_1k","ae2:crafting_terminal"],
 }
 PREFERRED={
+    **{f"gtceu:{m}_rod":f"gtceu:shaped/stick_{m}" for m in ("bronze","invar")},
+    "gtceu:lv_input_hatch":"gtceu:assembler/fluid_hatch_lv_glue",
+    "gtceu:lv_output_hatch":"gtceu:shaped/fluid_hatch_input_to_output_1",
+    "gtceu:steam_input_bus":"gtceu:shaped/steam_input_bus",
+    "gtceu:steam_output_bus":"gtceu:shaped/steam_output_bus",
+    "gtceu:potin_dust":"gtceu:shapeless/potin_dust",
+    "gtceu:potin_ingot":"gtceu:smelting/smelt_dust_potin_to_ingot",
+    "gtceu:lv_input_bus":"gtceu:assembler/item_import_bus_lv_glue",
+    "gtceu:lv_output_bus":"gtceu:shaped/item_bus_input_to_output_1",
     "minecraft:iron_ingot":"minecraft:iron_ingot_from_smelting_raw_iron",
     "minecraft:copper_ingot":"minecraft:copper_ingot_from_smelting_raw_copper",
     "gtceu:tin_ingot":"gtceu:smelting/smelt_raw_tin_ore_to_ingot",
     "gtceu:bronze_ingot":"gtceu:smelting/smelt_dust_bronze_to_ingot",
     "gtceu:bronze_dust":"gtceu:shapeless/dust_bronze",
     "gtceu:tin_dust":"gtceu:shaped/mortar_grind_tin",
+    "gtceu:lead_dust":"gtceu:shaped/mortar_grind_lead",
+    "gtceu:lead_ingot":"gtceu:smelting/smelt_raw_lead_ore_to_ingot",
     "gtceu:copper_dust":"gtceu:shaped/mortar_grind_copper",
     "minecraft:stick":"minecraft:stick",
     "gtceu:steel_ingot":"gtceu:primitive_blast_furnace/steel_from_coal_gem",
     "gtceu:firebrick":"gtceu:smelting/fireclay_brick",
+    "gtceu:coke_oven_brick":"gtceu:alloy_smelter/coke_oven_brick",
     "gtceu:fireclay_dust":"gtceu:shapeless/fireclay_dust",
     "gtceu:brick_dust":"gtceu:shapeless/brick_block_to_dust",
     "gtceu:clay_dust":"gtceu:shapeless/clay_block_to_dust",
@@ -69,7 +82,7 @@ PREFERRED={
     "gtceu:tin_alloy_ingot":"gtceu:alloy_smelter/iron_ingot_and_tin_ingot_into_tin_alloy",
     "gtceu:maintenance_hatch":"gtceu:assembler/maintenance_hatch",
     "gtceu:tiny_flint_dust":"gtceu:shaped/tiny_dust_disassembling_flint",
-    "gtceu:wood_dust":"gtceu:macerator/macerate_oak_planks",
+    "gtceu:wood_dust":"gtceu:macerator/macerate_logs",  # Six from a log in 7.5 s. Planks take 5 s for each one.
     "gtceu:raw_rubber_dust":"gtceu:extractor/raw_rubber_from_resin",
     "gtceu:rubber_ingot":"gtceu:alloy_smelter/rubber_bar",
     "gtceu:rubber_plate":"gtceu:alloy_smelter/rubber_sheet",
@@ -88,13 +101,18 @@ PREFERRED={
     "gtceu:good_electronic_circuit":"gtceu:shaped/electronic_circuit_mv",
     "gtceu:advanced_integrated_circuit":"gtceu:circuit_assembler/integrated_circuit_hv",
 }
-BURN={"minecraft:coal":1600,"minecraft:charcoal":1600,**{w+"_planks":300 for w in WOOD}}
+BURN={"minecraft:coal":1600,"minecraft:charcoal":1600,**{w+"_planks":300 for w in WOOD}}  # Graph adds the other woods of the pack.
 SMELT_BATCH=8
+PATROL=45  # Seconds between two looks at the boilers while a machine runs.
 MINE_BATCH=16  # Older bridges stop a trip after two minutes.
 HANDFUL=4
+BOTH=19  # EU per tick that three hot boilers carry through the turbine without emptying their tanks.
 WORN=130  # Uses a long trip can take out of a pickaxe, digging there and back included.
 TRIP=64  # Blocks per mining command when the bridge allows long ones.
-HAUL=256  # Blocks per expedition. Several commands in a row before going home.
+HAUL=640  # Blocks per expedition, ten stacks. Several commands in a row before going home.
+FEW=192  # Lead and the like. Three stacks last a long time, but one recipe's worth is never worth the walk.
+LOADED=256  # Most to wait for before the work goes on. A trip may bring more.
+STAPLE=128  # Raw material that the whole tier needs this much of is worth a full bag every time.
 HAMMER_USES,PER_BLOCK=768,10  # An iron mining hammer loses one use for each block in its 3 by 3, travel included.
 HAMMER,SHOVEL,LADDER="gtceu:iron_mining_hammer","minecraft:iron_shovel","minecraft:ladder"
 SPADE="gtceu:iron_spade"  # Digs 3 by 3 like the hammer. Both break one block while sneaking.
@@ -105,7 +123,7 @@ SURFACE=("minecraft:clay","minecraft:sand","minecraft:gravel","minecraft:oak_log
 # GregTech ore blocks drop a raw form of these. Vanilla ore blocks drop the item itself.
 GEMS={"minecraft:"+n:"gtceu:raw_"+n for n in ("coal","redstone","diamond")}
 YIELD={"minecraft:clay_ball":4}
-METALS=("minecraft:iron_ingot","minecraft:copper_ingot","gtceu:tin_ingot","minecraft:gold_ingot","gtceu:nickel_ingot")
+METALS=("minecraft:iron_ingot","minecraft:copper_ingot","gtceu:tin_ingot","minecraft:gold_ingot","gtceu:nickel_ingot","gtceu:lead_ingot")
 ROCKS=("deepslate","andesite","granite","diorite","tuff","gravel","sand","basalt","blackstone",
        "red_granite","black_granite","marble","red_sand","netherrack","endstone")
 # Rings of scouting points around the base. Each hop stays inside the bridge's 256 block limit.
@@ -144,6 +162,10 @@ def output_count(recipe,target):
     return sum(p.get("count",0) for p in recipe["out"] if target in p.get("items",[]) and "chance" not in p)
 
 
+# The wood that is asked for when none is in stock. Rubber once a farm of it grows, because it gives resin too.
+HOMEGROWN={"wood":"minecraft:oak"}
+
+
 def choose(part,stocks):
     ids=part.get("items",[])
     if not ids:
@@ -154,7 +176,8 @@ def choose(part,stocks):
                       "minecraft:cobblestone","minecraft:stone","minecraft:iron_ingot","gtceu:wood_mallet")
         wood=key.replace("_planks","_log")
         return (not bool(stocks[key]), -stocks[key], not cheap, not bool(stocks[wood]),
-                key!="minecraft:oak_planks",key!="minecraft:oak_log",not key.startswith("minecraft:"))
+                key!=HOMEGROWN["wood"]+"_planks",key!=HOMEGROWN["wood"]+"_log",key!="minecraft:oak_planks",key!="minecraft:oak_log",
+                not key.startswith("minecraft:"))
     return min(ids,key=score)
 
 
@@ -169,6 +192,11 @@ def requirements(recipe,stocks):
 
 
 MELTER,ASSEMBLER="gtceu:extractor","gtceu:assembler"
+CENTRIFUGE="gtceu:centrifuge"
+# Liquids that a machine makes from one solid. They travel in cells, so the machines can stand anywhere.
+POURED={"gtceu:glue":CENTRIFUGE+"/sticky_resin_separation"}
+UNIVERSAL="gtceu:universal_fluid_cell"
+DRUMS=("gtceu:steel_drum","gtceu:bronze_drum")
 MELT=144  # One ingot in mB. Whole ingots leave nothing in the tank that would block the next liquid.
 
 
@@ -182,7 +210,35 @@ def melted(recipe,by_id):
     item,count=source["in"][0]["items"][0],amount//MELT
     if any(item in p.get("items",[]) for p in recipe["in"]): return None
     return {**recipe,"in":[dict(items=[item],count=count) if p is liquid[0] else p for p in recipe["in"]],
-            "melt":dict(item=item,count=count,eu=max((e.get("eu",0) for e in source.get("tickIn",[])),default=0),ticks=source["ticks"])}
+            "melt":dict(item=item,fluid=liquid[0]["fluids"][0],count=count,eu=max((e.get("eu",0) for e in source.get("tickIn",[])),default=0),ticks=source["ticks"])}
+
+
+def poured(recipe,by_id):
+    """The same recipe with its liquid as the solid that a machine makes it from. None when no such machine is known."""
+    liquid=[p for p in recipe["in"] if p.get("fluids") and p.get("chance")!=0]
+    if recipe["type"] in (CRAFT,SMELT) or len(liquid)!=1: return None
+    fluid,amount=next((f for f in liquid[0]["fluids"] if f in POURED),None),liquid[0]["count"]
+    source=by_id.get(POURED.get(fluid))
+    if not source or source is recipe: return None
+    per=next(p["count"] for p in source["out"] if fluid in p.get("fluids",[]))
+    item=source["in"][0]["items"][0]
+    if any(item in p.get("items",[]) for p in recipe["in"]): return None
+    return {**recipe,"in":[dict(items=[item],count=ceil(amount/per)) if p is liquid[0] else p for p in recipe["in"]],
+            "pour":dict(fluid=fluid,amount=amount,source=source["id"],item=item,per=per)}
+
+
+def lasting(recipe):
+    """Molds, lenses and catalysts of a recipe. It needs them but does not use them up. A circuit is only a setting."""
+    return [p["items"][0] for p in recipe["in"] if p.get("chance")==0 and p.get("items") and not p.get("nbt")
+            and p["items"][0]!="gtceu:programmed_circuit"]
+
+
+def planks(recipes):
+    """Every plank of the pack, read from its tags. Recipes list all items that a tag allows.
+    The tag also holds wood plates, which are too good to burn, so only what is cut from a log counts."""
+    tagged={i for r in recipes for p in r["in"] if "minecraft:oak_planks" in p.get("items",[]) for i in p["items"]}
+    return {i for r in recipes if r["type"]==CRAFT and len(r["in"])==1 and any(k.endswith("_log") for k in r["in"][0].get("items",[]))
+            for p in r["out"] for i in p.get("items",[]) if i in tagged}
 
 
 class Graph:
@@ -190,9 +246,16 @@ class Graph:
         self.by_item=defaultdict(list)
         self.by_fluid=defaultdict(list)
         self.by_id={}
+        self.catalysts=set()  # Liquids that some recipe needs but never uses up.
+        self.poured=set(POURED)
+        self.reusable=defaultdict(set)  # The same for items, with the machines that take them.
         source={r["id"]:r for r in data["recipes"]}
+        for wood in planks(data["recipes"]): BURN.setdefault(wood,300)
         for recipe in data["recipes"]:
-            recipe=melted(recipe,source) or recipe
+            for part in recipe["in"]:
+                if part.get("chance")==0: self.catalysts.update(part.get("fluids",[]))
+            for item in lasting(recipe): self.reusable[item].add(recipe["type"])
+            recipe=melted(recipe,source) or poured(recipe,source) or recipe
             self.by_id[recipe["id"]]=recipe
             for output in recipe["out"]:
                 for fluid in output.get("fluids",[]):
@@ -208,7 +271,9 @@ class Graph:
             if powered(stations,kind) and key.endswith(made):
                 better=f"{kind}/"+name.format(key.split(":")[-1].removesuffix(made))
                 if better in self.by_id: return better
-        return PREFERRED.get(key)
+        usual=PREFERRED.get(key)
+        if usual and "oak_planks" in usual: return usual.replace("oak",HOMEGROWN["wood"].split(":")[-1])
+        return usual
 
     def options(self,key,stocks,stations=(),excluded=()):
         favourite=self.favourite(key,stations)
@@ -227,6 +292,8 @@ class Graph:
         for r in self.by_item.get(key,[]):
             # The assembler is only for what a workbench cannot make.
             if r["type"]==ASSEMBLER and by_hand and powered(stations,ASSEMBLER) and r["id"]!=favourite: continue
+            if r["type"]==CENTRIFUGE and r["id"]!=favourite: continue  # It would fill up with a liquid that nobody asked for.
+            if r.get("pour") and stations and powered(stations,r["type"]) and r["pour"]["source"].split("/")[0] not in stations: continue
             if r.get("melt") and powered(stations,ASSEMBLER) and not stations[ASSEMBLER].get("feeder"): continue
             if r["id"] in excluded or not r["in"] or key not in r["out"][0].get("items",[]): continue
             if any("unknown" in i or ("items" in i and not i["items"]) for i in r["in"]): continue
@@ -317,12 +384,15 @@ class Graph:
             for part in recipe["in"]:
                 if part.get("chance")==0:
                     catalysts.append(dict(station=recipe["type"],required=part))
-                    for mold in part.get("items",[])[:1]:
-                        if mold.endswith("_casting_mold") and mold not in reusable:
+                    for mold in lasting(dict(**{"in":[part]})):
+                        if mold not in reusable:
                             reusable.add(mold)
                             visit(mold,1,trail+(item,))
                 elif part.get("fluids"):
                     fluids[part["fluids"][0]]+=part["count"]*batches
+            if recipe.get("pour") and UNIVERSAL not in reusable:
+                reusable.add(UNIVERSAL)
+                visit(UNIVERSAL,1,trail+(item,))
             for ingredient,n in requirements(recipe,inventory).items():
                 if ingredient.endswith(TOOLS) and recipe["type"]==CRAFT:
                     if ingredient in tools: continue
@@ -356,9 +426,11 @@ class Factory:
         self.book=book
         self.advisor=advisor
         self.home=None
+        self.larger=None  # Offers a bigger machine for a large load.
         self.placed={}
         self.failed_sources=set()
         self.failed_ores={}  # Where each block gave nothing, by block ID.
+        self.todo,self.jobs,self.making,self.running,self.spares={},[],set(),{},{}  # The job at hand, what is being made of it, and the machines at work.
         self.recovered=set()
         self.sources={}
         self.owned=False  # The base belongs to this run, so anything in its furnace is ours.
@@ -374,12 +446,16 @@ class Factory:
         self.suppliers={}
         self.restock=None
         self.parallel_smelts=None
+        self.farm=None  # Called with (item, count) before a trip for wood or resin.
         self.demand=Counter()
         self.outlook=Counter()  # Raw materials for the coming stages. Only used to size a trip.
+        self.gross=Counter()  # The same for the whole tier from nothing. Tells a staple from something barely used.
+        self.fits=None  # How many batches of a recipe an electric machine can do on the steam there is.
         self.need=Counter()  # Amounts being collected right now, so they are not thrown out.
         self.claim=None  # Collects finished quest rewards.
         self.dry_drops=Counter()
         self.had_hammer=False
+        self.quarry=None  # Fetches stone away from the base. True when it did.
         self.spots={}  # Middle of the nearest chunk section that holds each ore.
         self.errand=False  # True while a machine runs for someone else. Its furnace is taken.
         self.remember=None  # Writes a survey into the notebook.
@@ -387,6 +463,8 @@ class Factory:
         self.descend=None  # Takes a ladder shaft towards deep ore.
         self.pack=None  # Leaves crafting tools and clutter at the base before a haul.
         self.unpack=None  # Brings the crafting tools back.
+        self.amounts=None  # Parts to make more of than one job needs.
+        self.between=None  # Called between two parts of a job, when nothing is running or half collected.
         self.shed=None  # Throws out plain rock on the way.
         self.holdings=self.stock  # Everything owned, including what is in chests.
         self.hauling=self.outfitting=False
@@ -417,8 +495,20 @@ class Factory:
         if key in GEMS or refined(key): ahead=max(ahead,8)  # Never go down a mine for one or two.
         if key=="minecraft:coal": ahead=max(ahead,32)  # Everything burns it, and the plan does not count that.
         if key.endswith("_log"): ahead=max(ahead,32 if self.stock()[AXE] else 16)  # Plank fuel is not in the material plan.
-        room=64*max(1,(free-4)//2)  # Rubble and byproducts need the other half.
+        # Rubble and byproducts need the other half, unless they are thrown away on the spot.
+        room=64*max(1,free-6 if "trash" in self.driver.features and self.hauling else (free-4)//2)
         return max(count,min(ahead,room,(HAUL if self.hauls(key) else TRIP)*YIELD.get(key,1)))
+
+    def ahead(self,key):
+        """What a trip should aim for. Copper, tin, iron and coal fill the bag, of lead a few stacks are enough."""
+        planned=max(self.demand[key],self.outlook[key])
+        if not (self.single and self.had_hammer and self.hauls(key)): return planned
+        if self.staple(key): return max(planned,HAUL)
+        return max(planned,FEW) if refined(key) or key=="minecraft:redstone" else planned
+
+    def staple(self,key):
+        """Coal burns in everything and goes into steel, and the plan only counts part of that."""
+        return key=="minecraft:coal" or refined(key) and self.gross[key]>=STAPLE
 
     def hauls(self,key):
         """Whether a trip may take several mining commands. A short errand during a smelt must come back sooner."""
@@ -429,11 +519,12 @@ class Factory:
         """Carry enough mining hammers for a long haul, as far as the iron already at the base allows."""
         if self.outfitting or not self.had_hammer or any(k=="minecraft:iron_ingot" or k in (HAMMER,*PICKS) for k in trail): return
         held=[row.get("left",HAMMER_USES) for row in self.driver.state()["items"] if row["item"]==HAMMER]
-        more=min(4-len(held),ceil((blocks*PER_BLOCK-sum(held))/HAMMER_USES))
+        more=min(6-len(held),ceil((blocks*PER_BLOCK-sum(held))/HAMMER_USES))
         owned=self.holdings()
         iron=owned["minecraft:iron_ingot"]+sum(owned[raw]*n for raw,n in self.iron_ores().items())
         # Keep some for a pickaxe, and for the crafting hammer in case it is worn out.
-        more=min(more,(iron-3-6*(not owned["gtceu:iron_hammer"]))//12)
+        spare=(iron-3-6*(not owned["gtceu:iron_hammer"]))//12
+        more=min(more,max(min(spare,2-len(held)),spare//2))  # Half of the iron is for everything else.
         if more<1: return
         print("Making",more,"spare mining hammers for",blocks,"blocks",flush=True)
         self.outfitting=True
@@ -455,7 +546,7 @@ class Factory:
             self.claim()
             if self.stock()[key]>held: return  # A quest just paid for it.
         if self.tidy: self.tidy(True,(*trail,key))
-        blocks=min(HAUL,ceil(max(count,self.demand[key],self.outlook[key])/YIELD.get(key,1)))
+        blocks=min(HAUL,ceil(max(count,self.ahead(key))/YIELD.get(key,1)))
         haul=self.hauls(key) and not self.hauling and blocks>=HAUL//8
         if ore.endswith("_ore"):  # Before choosing a place, because either can lead back to the base.
             self.spare(trail,WORN+blocks if haul else WORN)
@@ -464,17 +555,23 @@ class Factory:
             if ore.endswith("_ore"): self.outfit(blocks,(*trail,key))
             if self.pack: self.pack((*trail,key))
             self.hauling=True  # The tools stay at the base until this trip is over.
+        if self.farm and self.farm(key,count):
+            if self.shed: self.shed()
+            return
         if ore=="minecraft:clay" and self.scoop(key,ore,count): return
+        if ore=="minecraft:stone" and self.quarry and self.quarry(count): return
         surveyed=ore.endswith("_ore") or self.driver.updated and ore in SURFACE
         if surveyed: ore,tier=self.locate(key,ore,tier)
         each=self.per_ore(key,ore)
         if self.descend and ore.endswith("_ore"):
-            self.descend(ore,self.trip(key,ceil(count/each),ceil(max(self.demand[key],self.outlook[key])/each)),(*trail,key))
+            self.descend(ore,self.trip(key,ceil(count/each),ceil(self.ahead(key)/each)),(*trail,key))
         if surveyed and self.astray(ore): ore,tier=self.locate(key,ore,tier)
         if tier:
             pick=self.digger(tier)
             if not pick:
-                self.ensure(PICKS[tier-1],1,trail)
+                # After the first iron a hammer replaces a broken hammer, as long as there is iron for it.
+                hammer=self.single and self.had_hammer and HAMMER not in trail and "minecraft:iron_ingot" not in trail
+                self.ensure(HAMMER if hammer and self.holdings()["minecraft:iron_ingot"]>=12 else PICKS[tier-1],1,trail)
                 return  # Making a pick may have led away from the ore.
             if "loadout" in self.driver.features: self.driver.do("loadout")
             else: self.driver.do("equip",item=pick)
@@ -482,7 +579,7 @@ class Factory:
         self.approach(ore)
         kinds={key,GEMS.get(key,key)}
         if key not in ("minecraft:flint","gtceu:sticky_resin"):
-            count=self.trip(key,ceil(count/each),ceil(max(self.demand[key],self.outlook[key])/each))
+            count=self.trip(key,ceil(count/each),ceil(self.ahead(key)/each))
         elif key=="gtceu:sticky_resin" and "longmine" in self.driver.features and not self.errand:
             # The walk to the trees takes a minute, a log one second. All of LV needs over 170 resin.
             count=max(count,GROVE,min(TRIP,ceil(max(self.demand[key],self.outlook[key]))))
@@ -498,6 +595,7 @@ class Factory:
         if key in ("minecraft:flint","gtceu:sticky_resin") and self.dry_drops[key]<5:
             self.dry_drops[key]+=1
             return
+        if tier and not self.digger(tier): return  # The tool broke. The ore is still there.
         if surveyed:
             self.failed_ores.setdefault(ore,[]).append(self.spots.get(ore) or self.driver.state()["pos"])
             self.forget()
@@ -547,7 +645,7 @@ class Factory:
             try:
                 if self.shed: self.shed()
                 state=self.driver.state()
-                if (sum(self.stock()[k] for k in kinds)-before<leg/4 or sum(i["slot"]<36 for i in state["items"])>28
+                if (sum(self.stock()[k] for k in kinds)-before<leg/4 or sum(i["slot"]<36 for i in state["items"])>30
                         or dist(state["pos"],start)>96 or self.fragile() or not self.digger(2)): return
                 self.driver.do("loadout")  # The next hammer moves up when one breaks.
             except Halt: raise
@@ -643,7 +741,7 @@ class Factory:
             if stock[tool]: continue
             # The crafting hammer and file wear out too. A plate takes two ingots.
             if tool!=SHOVEL: iron+=6*(not stock["gtceu:iron_hammer"])+4*(not stock["gtceu:iron_file"])
-            wood=stock["minecraft:stick"]+2*stock["minecraft:oak_planks"]+8*stock["minecraft:oak_log"]
+            wood=stock["minecraft:stick"]+2*stock["minecraft:oak_planks"]+8*stock["minecraft:oak_log"]+8*stock["gtceu:rubber_log"]
             if stock["minecraft:iron_ingot"]>=iron and wood>=4: self.ensure(tool)
 
     def look(self):
@@ -729,7 +827,7 @@ class Factory:
         ticks+=20  # An exact fit can lose a tick to an earlier interruption. Spare fuel is counted next time.
         for item,burn in BURN.items():
             if item!=product and spare[item]*burn>=ticks: return item,ceil(ticks/burn)
-        item="minecraft:oak_planks"
+        item=HOMEGROWN["wood"]+"_planks"
         return item,ceil(ticks/BURN[item])
 
     def ensure(self,key,count=1,trail=()):
@@ -741,6 +839,7 @@ class Factory:
             self.restock(key,count)
         if key in (*METALS,"gtceu:steel_ingot") and self.stock()[key]<count:
             count=max(count,min(self.demand[key],SMELT_BATCH))
+        began=self.stock()[key]
         while (have:=self.stock()[key])<count:
             if self.restock:
                 before=self.stock()
@@ -770,7 +869,7 @@ class Factory:
             inv=self.stock()
             routed=set()
             # Heating three boilers for a few plates takes longer than hammering them.
-            by_hand=count-have<HANDFUL and key.endswith(("_plate","_single_wire"))
+            by_hand=count-began<HANDFUL and key.endswith(("_plate","_single_wire"))
             stations={k:s for k,s in self.stations.items() if not (by_hand and powered(self.stations,k))}
             candidates=self.graph.options(key,inv,stations)
             preferred=self.graph.by_id.get(self.graph.favourite(key,stations))
@@ -804,12 +903,19 @@ class Factory:
                 candidates=self.advisor.rank(key,candidates,inv,hints)
             r=candidates[0]
             station=self.stations.get(r["type"])
+            if self.larger: station=self.larger(r,ceil((count-inv[key])/output_count(r,key))) or station
+            ready=(station or {}).get("ready") or self.prepare.get(r["type"])
+            looked=None
             def tend():
-                self.prepare[r["type"]](r,1)
+                """The steam for this load was collected before it started, so a look at the boilers now and then is enough."""
+                nonlocal looked
+                if station.get("electric") and looked is not None and time.monotonic()-looked<PATROL: return
+                ready(r,1)
+                looked=time.monotonic()
                 if station.get("electric"): self.driver.walk(station["stand"],recover=True)  # Out of reach from the boilers.
-            if r["type"] not in self.prepare: tend=None
-            molds=[p["items"][0] for p in r["in"] if p.get("chance")==0 and p.get("items")
-                   and p["items"][0].endswith("_casting_mold")]
+            if not ready: tend=None
+            molds=lasting(r)
+            if r.get("pour"): self.ensure(UNIVERSAL,1,path)
             if needs_table(r):
                 self.workstation(BENCH,path)
             if r["type"]==SMELT:
@@ -820,6 +926,16 @@ class Factory:
                 if self.parallel_smelts and self.parallel_smelts(r,key,count-have,path):
                     if self.stock()[key]<=have: raise Blocked("Parallel smelt returned no "+key)
                     continue
+                # Something that a machine makes first: order it for the whole smelt, not for one furnace load.
+                rest=ceil((count-have)/output_count(r,key))
+                for item,n in requirements(r,self.stock()).items():
+                    if rest<2 or self.stock()[item]>=n or item in self.sources or item.split(":")[-1].startswith("raw_"): continue
+                    lots=self.makeable({item:n},min(64//n,rest))
+                    if lots>1:
+                        self.ensure(item,n*lots,path)
+                        break
+                else: lots=1
+                if lots>1: continue
             elif station and station.get("own"):
                 if self.home: self.driver.walk(station.get("stand",self.home),recover=True)
                 self.driver.settle(station["pos"],tend)
@@ -828,23 +944,25 @@ class Factory:
                 have=self.stock()[key]
                 if station.get("molds"):
                     for entry in self.driver.port("inspect",station["pos"],"up")["items"]:
-                        if entry["item"].endswith("_casting_mold") and entry["extractable"]:
+                        if entry["item"].endswith(("_mold","_lens","_press")) and entry["extractable"]:
                             self.driver.transfer("extract",station["pos"],"up",entry["item"],entry["count"])
                     for mold in molds: self.ensure(mold,1,path)
             one=requirements(r,self.stock())
             batches,fuel,fuel_count=1,None,0
             crafts=ceil((count-have)/output_count(r,key))
-            if r["type"]==CRAFT and crafts>1 and self.restock and not self.crowded():
+            stove=(station or {}).get("own")
+            if (r["type"]==CRAFT or stove) and crafts>1 and self.restock and not self.crowded():
                 # Opening the chest takes three seconds, a craft half a second. So bring enough for the whole row.
+                # A machine can stand a minute away, so its next loads come along too.
                 away=self.holdings()
                 for item,n in one.items():
-                    short=self.stock()[item]<n
+                    short=self.stock()[item]<n*min(crafts,self.load(r,station,key) if stove else 1)
                     if short and not item.endswith(TOOLS): self.restock(item,min(64,n*crafts,away[item]))
             # Recheck after every dependency. A shared intermediate may consume an earlier input.
             try:
                 for _ in range(12):
                     req=one.copy()
-                    size=SMELT_BATCH if r["type"]==SMELT else (station or {}).get("batch",1)
+                    size=SMELT_BATCH if r["type"]==SMELT else self.load(r,station,key)
                     if size>1:
                         # Load what is already owned together. Never demand a full batch. Chests count too,
                         # or a stock put away before a haul would go in one piece at a time.
@@ -872,7 +990,7 @@ class Factory:
                         if item in self.sources:
                             # Fetch ore for every ingot still to come, not only for this load.
                             ahead=ceil(max(count-have,self.demand[key],self.outlook[key])/output_count(r,key))
-                            needed=self.trip(item,needed,ahead)
+                            needed=min(max(needed,LOADED),self.trip(item,needed,ahead))
                             self.outlook[item]=max(self.outlook[item],needed)
                         self.ensure(item,needed,path)
             except Depleted as failure:
@@ -886,8 +1004,11 @@ class Factory:
                     self.tidy(True,(*path,*req))
                 if req-self.stock(): continue
                 have=self.stock()[key]  # Fetching a part can put some of this in a chest.
-                self.driver.do("craft",recipe=r["id"])
-                self.outlook[key]-=output_count(r,key)
+                bag,n=self.stock(),1
+                if "crafts" in self.driver.features:  # Everything that the parts in the bag are enough for, in one go.
+                    n=max(1,min(64,ceil((count-have)/output_count(r,key)),*(bag[i]//k for i,k in one.items() if not i.endswith(TOOLS))))
+                done=self.driver.do("craft",recipe=r["id"],**(dict(count=n) if n>1 else {})) or {}
+                self.outlook[key]-=output_count(r,key)*done.get("times",1)
             else:
                 if fuel: req[fuel]-=fuel_count
                 if station.get("molds") and any(not self.stock()[m] for m in molds):
@@ -895,14 +1016,22 @@ class Factory:
                     if +req-self.stock(): continue
                 if self.home and r["type"]==SMELT: self.driver.walk(self.home,recover=True)
                 if "stand" in station: self.driver.walk(station["stand"],recover=bool(station.get("own")))
-                if r["type"] in self.prepare:
-                    self.prepare[r["type"]](r,batches)
+                power=max((e.get("eu",0) for e in r.get("tickIn",[])),default=0) if station.get("electric") else 0
+                before=self.running
+                self.running={**before,r["type"]:power}
+                try:
+                    if ready: ready(r,batches)
+                finally: self.running=before
+                if ready:
+                    looked=time.monotonic()
                     if +req-self.stock(): continue  # Work done while steam built up used an ingredient.
                     if "stand" in station: self.driver.walk(station["stand"],recover=bool(station.get("own")))
                 if station.get("molds"):
                     for mold in molds: self.driver.transfer("insert",station["pos"],"up",mold,1)
                 if key not in GEMS: self.outlook[key]-=batches*output_count(r,key)  # On its way.
-                made=self.driver.process(r,station,+req,key,fuel,batches,fuel_count,tend)
+                self.running={**before,r["type"]:power}
+                try: made=self.driver.process(r,station,+req,key,fuel,batches,fuel_count,tend)
+                finally: self.running=before
                 if station.get("molds"):
                     for mold in molds: self.driver.transfer("extract",station["pos"],"up",mold,1)
             # Work done while the machine ran may have used some of this, so count what came out.
@@ -910,6 +1039,23 @@ class Factory:
             if key not in GEMS: self.demand[key]-=gain
             if gain<=0:
                 raise Blocked("No net inventory gain from "+r["id"])
+
+    def load(self,r,station,key):
+        """Batches that go into a machine at once. As many as fit in one slot each, and as the power lasts for."""
+        size=(station or {}).get("batch",1)
+        if r.get("melt") or r.get("pour"): size=min(size,8)  # The tank holds no more.
+        most=max([output_count(r,key),*(p.get("count",1) for p in r["in"] if p.get("items") and p.get("chance")!=0)])
+        if (station or {}).get("slow"): size=max(size,self.on_steam(r))
+        size=max(1,min(size,64//most))
+        return min(size,self.fits(r)) if self.fits and (station or {}).get("electric") and "control" not in station else size
+
+    @staticmethod
+    def on_steam(r):
+        """Batches that a full tank carries in a small steam machine, while its own boiler refills it with 5 mB a tick."""
+        eu=max((e.get("eu",0) for e in r.get("tickIn",[])),default=0)
+        if not eu: return 1
+        lost=2*r["ticks"]*(2*eu-5)  # It takes twice as long as the recipe says. 1 EU is 2 mB.
+        return 64 if lost<=0 else min(64,int(14000//lost))
 
     def makeable(self,one,most):
         """Batches covered by what is owned, counting parts that can still be made from it without a trip."""
@@ -926,7 +1072,7 @@ class Factory:
         """Make goals from the bottom up. Gather whole totals first instead of one ingredient per trip."""
         if self.unpack: self.unpack()  # Or the plan would make every tool again.
         plan=self.graph.expand(goals,1,self.stock(),self.stations,limit=600)
-        blocked={k:n for k,n in plan["unresolved"].items() if k not in METALS and not k.split(":")[-1].startswith("raw_")}
+        blocked={k:n for k,n in plan["unresolved"].items() if k not in METALS and k not in self.suppliers and not k.split(":")[-1].startswith("raw_")}
         if blocked: raise Blocked("No route yet for "+", ".join(f"{n} {k}" for k,n in blocked.items()))
         metals=Counter()
         for job in plan["jobs"]:
@@ -947,8 +1093,15 @@ class Factory:
         """Like bulk, but counts what is in the chests, brings each metal in one go and makes every part once."""
         if self.unpack: self.unpack()
         plan=self.graph.expand(goals,1,self.holdings(),self.stations,limit=600)
-        blocked={k:n for k,n in plan["unresolved"].items() if k not in METALS and not k.split(":")[-1].startswith("raw_")}
+        blocked={k:n for k,n in plan["unresolved"].items() if k not in METALS and k not in self.suppliers and not k.split(":")[-1].startswith("raw_")}
         if blocked: raise Blocked("No route yet for "+", ".join(f"{n} {k}" for k,n in blocked.items()))
+        spares={}
+        if self.amounts and (extras:=self.amounts(goals,plan)):
+            # The job comes first. What is only for later is made while a machine runs anyway, or not at all.
+            for job in self.graph.expand({**goals,**extras},1,self.holdings(),self.stations,limit=600)["jobs"]:
+                if job["item"] in extras: spares[job["item"]]=spares.get(job["item"],0)+job["made"]
+            for job in plan["jobs"]:
+                if job["item"] in spares: spares[job["item"]]-=job["made"]
         made,used=Counter(),Counter()
         for job in plan["jobs"]:
             if job["item"] in METALS: continue  # Getting metal has its own logic.
@@ -958,14 +1111,82 @@ class Factory:
         # Trips first. Metal taken out before one only goes back into the chests.
         used.pop("minecraft:water_bucket",None)  # Fetched two at a time, when needed.
         for item,n in sorted(used.items(),key=lambda row: self.holdings()[row[0]]>=row[1]):
-            if item not in made: self.ensure(item,n)
+            if item not in made:
+                self.pause()
+                self.ensure(item,n)
         # A part comes after everything it is made of, so making the whole total at its first turn is safe.
-        for item,n in made.items():
+        outer=self.todo,self.jobs,self.making,self.spares
+        self.todo,self.jobs,self.making,self.spares=dict(made),plan["jobs"],set(),{i:n for i,n in spares.items() if n>0 and i not in goals}
+        try: self.work_off(plan)
+        finally: self.todo,self.jobs,self.making,self.spares=outer
+        for item,n in goals.items(): self.ensure(item,n)
+
+    def work_off(self,plan):
+        while self.todo:  # Some of it may get done while a machine is running.
+            item=next(iter(self.todo))
+            n=self.todo.pop(item)
+            self.pause()
             if self.unpack and self.home and self.crowded():
                 self.tidy(True,(item,*(i for job in plan["jobs"] if job["item"]==item
                                        for i in requirements(self.graph.by_id[job["recipe"]],self.stock()))))
+            self.making={item}
             self.ensure(item,self.stock()[item]+n)
-        for item,n in goals.items(): self.ensure(item,n)
+
+    def early(self,product,skip=(),stove=True):
+        """A later part of the job at hand that everything is there for, while something else runs. None when there is nothing."""
+        if not (self.todo or self.spares) or self.crowded(): return None
+        owned=self.holdings()
+        load=sum(self.running.values())
+        def free(kind,eu):
+            if kind==CRAFT: return True
+            if kind==SMELT: return stove
+            station=self.stations.get(kind,{})
+            if product=="steam" or kind in self.running or not station: return False
+            # Two machines at once only when hot boilers carry both. One that runs dry loses its progress.
+            return bool(station.get("slow")) or bool(station.get("electric")) and load+eu<=BOTH
+        for item in self.todo:
+            if item in skip or item==product: continue
+            need,kinds=Counter(),{}
+            for job in self.jobs:
+                if job["item"]!=item: continue
+                r=self.graph.by_id[job["recipe"]]
+                kinds[r["type"]]=max(kinds.get(r["type"],0),*(e.get("eu",0) for e in r.get("tickIn",[])),0)
+                for i,n in requirements(r,owned).items():
+                    need[i]=max(need[i],n) if i.endswith(TOOLS) else need[i]+n*job["batches"]
+            if any(owned[i]<n for i,n in need.items()) or need.keys()&(self.making|{product}): continue
+            if kinds and all(free(*row) for row in kinds.items()): return item
+        if self.spares and not self.making&set(self.spares):
+            # Only from what the rest of the job leaves over, and in one step from what is there.
+            for job in self.jobs:
+                if job["item"] in self.todo or job["item"] in self.making:
+                    for i,n in requirements(self.graph.by_id[job["recipe"]],owned).items():
+                        if not i.endswith(TOOLS): owned[i]-=n*job["batches"]
+            for item,n in self.spares.items():
+                if item in skip or item==product: continue
+                for r in self.graph.options(item,owned,self.stations):
+                    one=requirements(r,owned)
+                    lots=ceil(n/output_count(r,item))
+                    if one.keys()&(self.making|{product}) or not free(r["type"],max((e.get("eu",0) for e in r.get("tickIn",[])),default=0)): continue
+                    if all(owned[i]>=k*(1 if i.endswith(TOOLS) else lots) for i,k in one.items()): return item
+        return None
+
+    def make_early(self,item):
+        """Make it now, in full. It goes back to the front of the list when that does not work."""
+        book=self.todo if item in self.todo else self.spares
+        n,before=book.pop(item),self.making
+        self.making=before|{item}
+        start=self.stock()[item]
+        done=False
+        try:
+            self.ensure(item,start+n)
+            done=True
+        finally:
+            self.making=before
+            if not done and book is self.todo: self.todo={item:max(1,n-max(0,self.stock()[item]-start)),**self.todo}
+        return True
+
+    def pause(self):
+        if self.between and not self.errand and not self.hauling: self.between()
 
     def stoke(self,ticks,raw):
         """Bring coal for a long smelt when some is known nearby, otherwise plan on oak planks."""
@@ -975,7 +1196,7 @@ class Factory:
         except Halt: raise
         except Blocked as e:
             print("No coal, using planks.",e,flush=True)
-            raw["minecraft:oak_log"]+=ceil(ticks/1200)
+            raw[HOMEGROWN["wood"]+"_log"]+=ceil(ticks/1200)
 
     def campaign(self,through):
         for stage,goals in MILESTONES.items():

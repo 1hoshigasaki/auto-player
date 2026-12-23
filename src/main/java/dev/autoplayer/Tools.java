@@ -41,6 +41,17 @@ final class Tools {
     /** Both break 3 by 3 unless the player sneaks. */
     static boolean wide(ItemStack stack) { return hammer(stack) || path(stack).endsWith(KINDS[2]); }
 
+    static boolean hammers(Player player) {
+        for (int i=0;i<9;i++) if (hammer(player.getInventory().getItem(i))) return true;
+        return false;
+    }
+
+    /** Whether anything in the hotbar gets drops out of stone. */
+    static boolean breaks(Player player) {
+        for (int i=0;i<9;i++) if (player.getInventory().getItem(i).isCorrectToolForDrops(Blocks.STONE.defaultBlockState())) return true;
+        return false;
+    }
+
     /** Hotbar order is hammer, pickaxe or a second hammer, spade or shovel, ladders, axe. A GregTech axe goes before a faster plain one, since it fells trees. */
     static Map<String,Object> loadout(ServerPlayer p) {
         Map<String,Object> held = new LinkedHashMap<>();

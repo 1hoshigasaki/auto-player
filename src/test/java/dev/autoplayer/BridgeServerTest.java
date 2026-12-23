@@ -81,6 +81,14 @@ public class BridgeServerTest {
             assertEquals("west",Command.parse(side.replace("walk",op)).side());
             assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("walk",op)));
         }
+        String cell = WALK.replace("}",",\"side\":\"up\",\"item\":\"gtceu:universal_fluid_cell\"}");
+        assertEquals(0,Command.parse(cell.replace("walk","fill")).count());
+        for (String action : new String[]{"fill","drain"}) assertTrue(Command.parse(cell.replace("walk",action)).sound());
+        assertFalse(new Command("insert","a",0,0,0,"minecraft:coal",0,"up").sound());
+        assertFalse(new Command("fill","a",0,0,0,"minecraft:water_bucket",65,"up").sound());
+        assertEquals(1,Command.parse(cell.replace("walk","drain").replace("\"side\"","\"slot\":0,\"side\"")).count());
+        assertEquals(36,Command.parse("{\"action\":\"purge\",\"session\":\"a\",\"item\":\"gtceu:bronze_drum\",\"slot\":35}").count());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse("{\"action\":\"purge\",\"session\":\"a\",\"item\":\"gtceu:bronze_drum\",\"slot\":36}"));
         assertEquals(63,Command.parse("{\"action\":\"climb\",\"session\":\"a\",\"y\":63}").y());
         assertEquals(9,Command.parse("{\"action\":\"plot\",\"session\":\"a\",\"count\":9}").count());
         assertEquals(0,Command.parse(at.replace("walk","circuit").replace("16","0")).count());
@@ -139,6 +147,13 @@ public class BridgeServerTest {
         assertEquals(15,Command.parse(WALK.replace("walk","shaft")).x());
         assertEquals(-5,Command.parse("{\"action\":\"trek\",\"session\":\"a\",\"x\":-5,\"z\":7}").x());
         assertEquals("minecraft:clay",Command.parse("{\"action\":\"scoop\",\"session\":\"a\",\"block\":\"minecraft:clay\",\"count\":16}").block());
+        String gaps = WALK.replace("walk","gaps").replace("}",",\"count\":20}");
+        assertEquals("up",Command.parse(gaps).side());
+        assertEquals("east",Command.parse(gaps.replace("}",",\"side\":\"east\"}")).side());
+        assertEquals("north",Command.parse(WALK.replace("walk","shutter").replace("}",",\"side\":\"north\"}")).side());
+        assertEquals("grove",Command.parse(gaps.replace("gaps","grove")).action());
+        assertEquals("maintain",Command.parse(WALK.replace("walk","maintain")).action());
+        assertEquals("up",Command.parse(WALK.replace("walk","face").replace("}",",\"side\":\"up\"}")).side());
         assertEquals("dive",Command.parse(WALK.replace("walk","dive")).action());
         assertThrows(IllegalArgumentException.class,
                 () -> Command.parse("{\"action\":\"claim\",\"session\":\"a\",\"item\":\"minecraft:dirt\"}"));
@@ -149,6 +164,8 @@ public class BridgeServerTest {
         assertThrows(IllegalArgumentException.class,() -> Command.parse(WALK.replace("walk","scout")));
         String craft = MINE.replace("mine","craft").replace("block","recipe").replace(",\"count\":2","");
         assertEquals("gtceu:tin_ore",Command.parse(craft).block());
+        assertEquals(1,Command.parse(craft).count());
+        assertEquals(40,Command.parse(craft.replace("}",",\"count\":40}")).count());
         assertEquals("return",Command.parse(WALK.replace("walk","return")).action());
         String fields = WALK.replace("walk","insert").replace("}",
                 ",\"item\":\"minecraft:stone\",\"side\":\"north\",\"count\":3}");

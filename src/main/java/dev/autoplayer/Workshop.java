@@ -53,7 +53,32 @@ final class Workshop {
         check(result!=Items.AIR,"Empty item");
         return result;
     }
+    /** A cell or drum with something in it. Recipes would accept it as an empty one and destroy the content. */
+    static boolean filled(ItemStack stack) {
+        return stack.hasTag() && Catalog.id(stack).startsWith("gtceu:")
+                && net.minecraftforge.fluids.FluidUtil.getFluidContained(stack).filter(f -> !f.isEmpty()).isPresent();
+    }
+
+    /** Empty one cell or drum. The pack has a recipe for it that takes the container and gives it back clean. */
+    private static Map<String,Object> purge(ServerPlayer p,Command c) {
+        int slot = c.count()-1;
+        var stack = p.getInventory().getItem(slot);
+        check(stack.is(item(c.block())) && filled(stack),"No filled container in that slot");
+        var level = p.serverLevel();
+        boolean known = level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream().anyMatch(r ->
+                r.getResultItem(level.registryAccess()).is(stack.getItem())
+                && r.getIngredients().stream().filter(i -> !i.isEmpty()).count()==1
+                && r.getIngredients().stream().anyMatch(i -> !i.isEmpty() && i.test(stack)));
+        check(known,"This pack has no recipe that empties it");
+        check(stack.getCount()==1 || p.getInventory().getFreeSlot()>=0,"Need an empty inventory slot");
+        var lost = net.minecraftforge.fluids.FluidUtil.getFluidContained(stack).orElseThrow();
+        p.getInventory().removeItem(slot,1);
+        p.getInventory().placeItemBackInInventory(new ItemStack(stack.getItem()));
+        return Map.of("emptied",c.block(),"fluid",String.valueOf(ForgeRegistries.FLUIDS.getKey(lost.getFluid())),"amount",lost.getAmount());
+    }
+
     static int find(ServerPlayer p, Item item) {
+        for (int i=0; i<36; i++) if (p.getInventory().getItem(i).is(item) && !filled(p.getInventory().getItem(i))) return i;
         for (int i=0; i<36; i++) if (p.getInventory().getItem(i).is(item)) return i;
         throw new IllegalArgumentException("Missing "+ForgeRegistries.ITEMS.getKey(item));
     }
@@ -66,7 +91,7 @@ final class Workshop {
     }
     static Map<String,Object> run(ServerPlayer p,Command c) {
         return switch (c.action()) {
-            case "craft" -> craft(p,c.block());
+            case "craft" -> craft(p,c.block(),c.count());
             case "equip" -> { equip(p,item(c.block())); yield Map.of("equipped",c.block()); }
             case "place","build" -> place(p,c);
             case "bucket" -> bucket(p);
@@ -74,9 +99,12 @@ final class Workshop {
             case "prospect" -> prospect(p);
             case "discard" -> discard(p,c);
             case "trash" -> Plant.trash(p,c);
-            case "circuit","connect","output_items","output_fluids" -> Plant.run(p,c);
+            case "purge" -> purge(p,c);
+            case "circuit","connect","shutter","face","maintain","output_items","output_fluids" -> Plant.run(p,c);
             case "claim" -> Quests.claim(p);
             case "loadout" -> Tools.loadout(p);
+            case "anchor" -> Land.keep(p,c);
+            case "unbuild" -> unbuild(p,c);
             default -> Machines.run(p,c);
         };
     }
@@ -133,7 +161,16 @@ final class Workshop {
         return (state.isAir() || state.canBeReplaced()) && state.getFluidState().isEmpty();
     }
     static boolean ground(Level world,BlockPos pos) {
-        return world.getBlockState(pos.below()).isFaceSturdy(world,pos.below(),Direction.UP);
+        return firm(world,pos.below(),Direction.UP);
+    }
+    /** Parts of a multiblock may hang on the side of the part before. */
+    private static final java.util.regex.Pattern LATERAL = java.util.regex.Pattern.compile(
+            "minecraft:obsidian|gtceu:[a-z0-9_]+_(hatch|bus|casing|frame|coil_block|bricks|pipe)");
+    /** Frames have a thin outline but a player can build on them. */
+    private static boolean firm(Level world,BlockPos pos,Direction side) {
+        var state = world.getBlockState(pos);
+        var key = ForgeRegistries.BLOCKS.getKey(state.getBlock());
+        return state.isFaceSturdy(world,pos,side) || key!=null && key.getNamespace().equals("gtceu") && (key.getPath().endsWith("_frame") || key.getPath().endsWith("_fluid_pipe"));
     }
 
     /** Fill one held bucket from visible water, through the normal item use. */
@@ -197,12 +234,12 @@ final class Workshop {
         var side=Direction.byName(cmd.side());
         BlockHitResult hit;
         if (side!=Direction.UP) {
-            check(cmd.action().equals("place") && Set.of("gtceu:lv_muffler_hatch","minecraft:obsidian").contains(cmd.block())
-                    && side!=null && side.getAxis().isHorizontal(),"Only the roof vent and a portal frame use lateral support");
+            check(cmd.action().equals("place") && LATERAL.matcher(cmd.block()).matches()
+                    && side!=null && side.getAxis().isHorizontal(),"Only parts of a structure use lateral support");
             var support=pos.relative(side.getOpposite());
             check(reachable(p,support) && reachable(p,pos) && level.getBlockState(pos).isAir()
                     && level.getBlockState(pos.above()).isAir() && !p.getBoundingBox().intersects(new AABB(pos))
-                    && level.getBlockState(support).isFaceSturdy(level,support,side),"Need clear space and reachable roof support");
+                    && firm(level,support,side),"Need clear space and reachable roof support");
             var contact=support.getCenter().add(Vec3.atLowerCornerOf(side.getNormal()).scale(.499));
             hit=level.clip(new ClipContext(p.getEyePosition(),contact,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
             check(hit.getType()==HitResult.Type.BLOCK && hit.getBlockPos().equals(support)
@@ -223,6 +260,42 @@ final class Workshop {
         return Map.of("placed",String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(pos).getBlock())),"pos",xyz(pos));
     }
 
+    /** Parts of the base that the bot may take down again. Nothing with items in it. */
+    private static final Set<String> MOVABLE = Set.of("gtceu:firebricks","gtceu:primitive_blast_furnace","minecraft:chest",
+            "storagedrawers:oak_full_drawers_2","gtstoragedrawers:gtceu_rubber_full_drawers_2");
+
+    /** Break one block with a tool that fits, and pick up what it drops. Sneaking keeps a mining hammer to this one block. */
+    private static Map<String,Object> unbuild(ServerPlayer p,Command c) {
+        check(MOVABLE.contains(c.block()),"Not a part that may be taken down");
+        var pos = new BlockPos(c.x(),c.y(),c.z());
+        var level = p.serverLevel();
+        if (level.getBlockState(pos).isAir()) return Map.of("removed",false,"empty",true);
+        check(reachable(p,pos),"Block must be visible and within reach");
+        var state = level.getBlockState(pos);
+        check(String.valueOf(ForgeRegistries.BLOCKS.getKey(state.getBlock())).equals(c.block()),"Another block stands here");
+        var be = level.getBlockEntity(pos);
+        var held = be==null ? null : be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).resolve().orElse(null);
+        if (held!=null) for (int i=0;i<held.getSlots();i++) check(held.getStackInSlot(i).isEmpty(),"Take out what is in it first");
+        var inv = p.getInventory();
+        int slot = -1;
+        for (int i=0;i<36 && slot<0;i++) if (inv.getItem(i).isDamageableItem() && inv.getItem(i).isCorrectToolForDrops(state)) slot=i;
+        if (slot<0 && !state.requiresCorrectToolForDrops())
+            for (int i=0;i<36 && slot<0;i++) if (inv.getItem(i).isDamageableItem()) slot=i;
+        check(slot>=0,"Missing a tool that fits this block");
+        check(inv.getFreeSlot()>=0,"Need an empty inventory slot");
+        equip(p,inv.getItem(slot).getItem());
+        boolean sneak = p.isShiftKeyDown(), done;
+        try {
+            p.setShiftKeyDown(true);
+            done = p.gameMode.destroyBlock(pos);
+        } finally { p.setShiftKeyDown(sneak); }
+        for (var drop : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(pos).inflate(.5))) {
+            drop.setNoPickUpDelay();
+            drop.playerTouch(p);
+        }
+        return Map.of("removed",done && level.getBlockState(pos).isAir(),"empty",false);
+    }
+
     private static boolean assign(ServerPlayer p,List<Ingredient> ingredients,int at,int[] slots,int[] used,int[] budget) {
         if (at==slots.length) return true;
         if (--budget[0]<0) return false;
@@ -233,13 +306,26 @@ final class Workshop {
         }
         for (int i=0;i<36;i++) {
             var stack = p.getInventory().getItem(i);
-            if (stack.getCount()<=used[i] || !ing.test(stack)) continue;
+            if (stack.getCount()<=used[i] || !ing.test(stack) || filled(stack)) continue;
             slots[at]=i;
             used[i]++;
             if (assign(p,ingredients,at+1,slots,used,budget)) return true;
             used[i]--;
         }
         return false;
+    }
+
+    /** Like shift-clicking the result. Ends early when something runs out, a tool breaks or the tick gets too long. */
+    private static Map<String,Object> craft(ServerPlayer p,String id,int times) {
+        long end = System.nanoTime()+25_000_000L;
+        var made = craft(p,id);
+        int done = 1, total = (int) made.get("count");
+        while (done<times && System.nanoTime()<end) {
+            try { total += (int) craft(p,id).get("count"); }
+            catch (IllegalArgumentException empty) { break; }
+            done++;
+        }
+        return Map.of("crafted",made.get("crafted"),"count",total,"times",done,"recipe",id);
     }
 
     private static Map<String,Object> craft(ServerPlayer p,String id) {

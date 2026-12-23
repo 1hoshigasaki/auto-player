@@ -31,7 +31,7 @@ import java.util.function.Consumer;
 
 /** Only controls one Baritone job at a time. All Baritone calls run on the game thread. */
 final class Pilot {
-    private record Mining(UUID player, String dimension, Block target, Set<BlockPos> broken, Drops drops) {}
+    private record Mining(UUID player, String dimension, Set<Block> targets, Set<BlockPos> broken, Drops drops) {}
     private volatile Mining mining;
     private Command job;
     private static final int NEAR = 3;
@@ -51,10 +51,11 @@ final class Pilot {
     private Climb climb;
     private Dive dive;
     private Scoop scoop;
+    private Vein vein;
     private boolean single;
     private volatile long lastBreak;
     private BlockPos lastPos;
-    private int still;
+    private int still, settled;
     private boolean digging;
 
     Pilot(Consumer<String> log) { this.log = log; }
@@ -174,19 +175,24 @@ final class Pilot {
             log.accept((tunnel ? "Digging to " : recovery ? "Returning to " : "Walking to ")+command.x()+" / "+
                     (scout ? "surface" : command.y())+" / "+command.z());
         } else {
-            mining = new Mining(mc.player.getUUID(),dimension,block,ConcurrentHashMap.newKeySet(),
+            // A hammer goes straight through the vein. Without one, or for logs and sand, Baritone goes from block to block.
+            boolean straight = command.block().endsWith("_ore") && Tools.hammers(mc.player);
+            var targets = straight ? Vein.family(block) : Set.of(block);
+            if (straight) vein = new Vein(mc,targets,log);
+            mining = new Mining(mc.player.getUUID(),dimension,targets,ConcurrentHashMap.newKeySet(),
                     new Drops(mc.player,block==Blocks.STONE));
             // Count target block breaks, not items in the bag. Many ores drop a different item.
-            bot().getMineProcess().mine(0,block);
+            if (!straight) bot().getMineProcess().mine(0,block);
             log.accept("Mining "+command.count()+" × "+command.block());
         }
     }
 
     /** Baritone's own builder lays the floor by walking, placing and breaking like a player. */
     private void lay(Command command,Minecraft mc,BlockPos pos) {
-        var corner = new BlockPos(command.x(),command.y(),command.z());
+        var area = Floor.Area.of(command);
+        var corner = area.corner();
         if (pos.distSqr(corner)>96*96) throw new IllegalArgumentException("Too far from the platform");
-        Floor.verify(mc.level,corner,command.count());
+        area.verify(mc.level);
         job = command;
         start = pos;
         ticks = 0;
@@ -200,13 +206,18 @@ final class Pilot {
         set(s.allowWaterBucketFall,false);
         set(s.buildInLayers,true);
         set(s.acceptableThrowawayItems,Floor.items());
-        bot().getBuilderProcess().build("platform",new Floor(command.count()),new Vec3i(command.x(),command.y(),command.z()));
+        bot().getBuilderProcess().build("platform",new Floor(area),new Vec3i(corner.getX(),corner.getY(),corner.getZ()));
+        if (area.strip()) {  // Otherwise it would sooner swim than bridge the next gap.
+            var avoid = new ArrayList<>(pipes());
+            avoid.add(Blocks.WATER);
+            set(s.blocksToAvoid,avoid);
+        }
         log.accept("Laying a platform at "+corner.toShortString());
     }
     private void laying(LocalPlayer player) {
         var builder = bot().getBuilderProcess();
         if (ticks % 20 != 0 && builder.isActive() && !builder.isPaused()) return;
-        var left = Floor.gaps(player.level(),new BlockPos(job.x(),job.y(),job.z()),job.count());
+        var left = Floor.Area.of(job).gaps(player.level());
         boolean done = left.get("missing").equals(0) && left.get("above").equals(0);
         if (done) stop("Platform finished",false);
         else if (ticks > 20 && builder.isPaused()) stop("Platform needs "+left.get("missing")+" more blocks",false);
@@ -218,6 +229,7 @@ final class Pilot {
     private void begun() {
         lastPos = null;
         still = 0;
+        settled = 0;
         digging = false;
         // Cables and pipes are thin, so Baritone takes them for air and pushes against them for good.
         set(BaritoneAPI.getSettings().blocksToAvoid,pipes());
@@ -250,7 +262,7 @@ final class Pilot {
 
     void onBreak(UUID player, String dimension, Block block, BlockPos pos) {
         Mining m = mining;
-        if (m != null && m.target == block && m.player.equals(player) && m.dimension.equals(dimension)) {
+        if (m != null && m.targets.contains(block) && m.player.equals(player) && m.dimension.equals(dimension)) {
             m.drops.record(pos);
             // A hammer reports its centre block twice.
             m.broken.add(pos.immutable());
@@ -297,11 +309,25 @@ final class Pilot {
         } else if (job.action().equals("tunnel") && pos.closerThan(new BlockPos(job.x(),job.y(),job.z()),NEAR+1.5)) {
             stop("Destination reached",false);
         } else if (mining != null && (mining.broken.size() >= job.count() || full(player))) {
+            if (vein != null) vein.stop();
             collect(player);
+        } else if (mining != null && job.block().endsWith("_ore") && !Tools.breaks(player)) {
+            // The last hammer broke. By hand no ore drops, so take what lies around and end the job.
+            if (vein != null) vein.stop();
+            if (pickupTicks==0) log.accept("The last mining tool broke");
+            collect(player);
+        } else if (vein != null) {
+            if (Tools.hammers(player) && vein.tick(player,job.count()-mining.broken.size())) return;
+            vein.stop();
+            vein = null;
+            log.accept("Mining the scattered rest");
+            bot().getMineProcess().mine(0,mining.targets.toArray(new Block[0]));
+            ticks = Math.max(0,Math.min(ticks,patience()-1200));
+            settled = ticks+20;
         } else if (mining == null && pos.equals(new BlockPos(job.x(),
                 Set.of("scout","trek").contains(job.action()) ? pos.getY() : job.y(),job.z()))) {
             stop("Destination reached",false);
-        } else if (ticks > 20 && !busy()) {
+        } else if (ticks > Math.max(20,settled) && !busy()) {
             stop("Baritone stopped before reaching the target",false);
         }
     }
@@ -375,6 +401,8 @@ final class Pilot {
             dive = null;
             if (scoop != null) scoop.stop();
             scoop = null;
+            if (vein != null) vein.stop();
+            vein = null;
             single = false;
             mining = null;
             pickupTicks = 0;

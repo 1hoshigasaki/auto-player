@@ -39,6 +39,19 @@ final class Network {
             info.put("maxChannels",node.getMaxChannels());
             info.put("cpus",crafting.getCpus().stream().map(cpu -> Map.of("busy",cpu.isBusy(),
                     "bytes",cpu.getAvailableStorage(),"coprocessors",cpu.getCoProcessors())).toList());
+            long[] room = new long[4];
+            for (var drive : grid.getMachines(appeng.blockentity.storage.DriveBlockEntity.class))
+                for (var stack : drive.getInternalInventory())
+                    if (appeng.api.storage.StorageCells.getCellInventory(stack,null) instanceof appeng.me.cells.BasicCellInventory cell) {
+                        room[0] += cell.getUsedBytes();
+                        room[1] += cell.getTotalBytes();
+                        room[2] += cell.getStoredItemTypes();
+                        room[3] += cell.getTotalItemTypes();
+                    }
+            info.put("usedBytes",room[0]);
+            info.put("totalBytes",room[1]);
+            info.put("usedTypes",room[2]);
+            info.put("totalTypes",room[3]);
             info.put("item",c.block());
             info.put("stored",storage.getCachedInventory().get(key));
             info.put("craftable",crafting.isCraftable(key));

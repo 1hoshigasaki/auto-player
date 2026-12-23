@@ -26,10 +26,21 @@ from planner import AXE, BENCH, BURN, FURNACE, GEMS, HAMMER, HAUL, LADDER, METAL
 from advisor import Advisor, PROVIDERS
 import fieldbook
 from quests import Book, DEFAULT
-from runner import TEST_WORLD, Blocked, Driver, Halt, bag
+from runner import TEST_WORLD, Blocked, Driver, Halt, bag, spent
 from smelting import Smeltery
+from stew import Stew
 from foundry import Foundry
+from chief import Chief
 import lines
+from grove import Grove, SAPLINGS
+from bank import Bank
+from depot import CRATE, Depot
+from oven import CREOSOTE, Oven
+from works import Works
+from agenda import Agenda
+from atlas import Atlas, picture, readings
+from liquids import Liquids
+import works
 from lines import Plant
 from runlog import Quiet, RunLog
 
@@ -42,6 +53,8 @@ STEEL,CHEST="gtceu:steel_ingot","minecraft:chest"
 # A low pressure boiler drains 1 mB every 10 ticks while above 100 degrees. A coal burns 1600 ticks and
 # cooling from 500 takes about 18400 more. Refilling a hot dry boiler explodes, so always keep this in hand.
 COOLING,PER_FUEL=1900,160
+LOAD=4  # Coal for a boiler at a time, 5 minutes of heat.
+WARM=30000  # Steam still to be used in a stage that makes it worth keeping the electric base hot.
 BUCKETS=2
 # Rock the bridge agrees to throw away, and how much to keep for furnaces, pistons and climbing out of holes.
 DEEP,LONGEST=24,90  # A shaft saves time for ore at least this far down, and needs a ladder for each block.
@@ -66,17 +79,28 @@ MOLDS=["gtceu:block_casting_mold","gtceu:ball_casting_mold","gtceu:plate_casting
 TARGETS=("iron","tools","steel","steam","circuit","lv","mv","hv","ae2")
 
 
-def structure(stand,back,facing):
-    """Blocks of the furnace as (position, block, standing position), back row first so nothing hides a face."""
+def structure(stand,back,facing,height=4,bricks=BRICKS,controller=PBF,lid=False):
+    """Blocks of the furnace as (position, block, standing position), back row first so nothing hides a face.
+    With a lid the core is closed at the top. That block hangs on the back wall."""
     fx,fz={"north":(0,-1),"south":(0,1),"east":(1,0),"west":(-1,0)}[facing]
     rows=[]
     for depth,feet in ((3,stand),(2,stand),(1,back)):
         for lat in (-1,1,0):
-            for y in range(4):
-                if depth==2 and lat==0 and y: continue  # Hollow core
+            for y in range(height):
+                if depth==2 and lat==0 and y and not (lid and y==height-1): continue  # Hollow core
                 pos=[stand[0]+fx*depth-fz*lat,stand[1]+y,stand[2]+fz*depth+fx*lat]
-                rows.append((pos,PBF if (depth,lat,y)==(1,0,1) else BRICKS,feet))
+                rows.append((pos,controller if (depth,lat,y)==(1,0,1) else bricks,feet))
     return rows
+
+
+def corner(site,i):
+    """Where to stand for furnace i of four that share walls, as (stand, back, facing). Two side by side, two more behind them.
+    All four touch one column in the middle, and more pairs can follow along the side."""
+    fx,fz={"north":(0,-1),"south":(0,1),"east":(1,0),"west":(-1,0)}[site["facing"]]
+    side,behind=2*(i%2),i>1
+    move=lambda p,d: [p[0]+fx*d-fz*side,p[1],p[2]+fz*d+fx*side]
+    if not behind: return move(site["stand"],0),move(site["back"],0),site["facing"]
+    return move(site["stand"],6),move(site["stand"],7),{"north":"south","south":"north","east":"west","west":"east"}[site["facing"]]
 
 
 class Progress:
@@ -111,7 +135,8 @@ class Progress:
         self.factory.had_hammer="mining tools" in self.data.get("done",[])
         self.claimed=None
         if "claim" in self.driver.features: self.factory.claim=self.claim
-        self.driver.reserved=self.smeltery.positions
+        self.stew=Stew(self)
+        self.driver.reserved=lambda: [*self.smeltery.positions(),*self.stew.data.get("built",())]
         self.driver.standing=self.standing
         self.factory.shed,self.factory.holdings=self.shed,self.owned
         if {"longmine","loadout"}<=self.driver.features: self.factory.pack,self.factory.unpack=self.pack,self.unpack
@@ -127,7 +152,34 @@ class Progress:
         if "longmine" in self.driver.features: self.driver.meanwhile=self.meanwhile
         self.quarrying=False  # Stone is only worth carrying while a platform is being built.
         self.plant=Plant(self)
+        self.grove=Grove(self)
+        self.oven=Oven(self)
+        self.works=Works(self)
+        self.depot=Depot(self)
+        self.bank=Bank(self)
+        self.liquids=Liquids(self)
+        self.agenda=Agenda(self)
+        self.atlas=Atlas(self.data["world"],":memory:" if type(self.log) is Quiet else self.path.with_name("atlas.db"))
+        self.factory.suppliers[CREOSOTE]=self.oven.creosote
+        self.factory.farm=self.grove.harvest
+        self.factory.quarry=self.cobble
         self.nether=Nether(self)
+        self.chief=Chief(self)
+        self.factory.amounts,self.factory.between=self.chief.amounts,self.rounds
+        self.warmed=None
+        self.electric=0  # Steam in mB that the electric machines will take in this stage.
+        self.rounding=False
+
+    def chart(self,name=None):
+        """Bring the map of the base up to date. It only informs decisions, so a problem with it never stops a run."""
+        try:
+            self.atlas.update(*picture(self))
+            if name and name not in self.data.get("done",[]): self.atlas.tell("",f"Finished {name}")
+            readings(self)
+            state=self.driver.state()
+            for pos,block,there in self.atlas.verify(state["nearby"],state["pos"]): print("Expected",block,"at",pos,"but found",there,flush=True)
+        except Halt: raise
+        except Exception as e: print("The map of the base was not updated.",type(e).__name__,e,flush=True)
 
     def keep(self,**values):
         self.data.update(values)
@@ -160,12 +212,24 @@ class Progress:
         here=self.driver.state()["pos"]
         return [p for p in fieldbook.destinations(self.data.get("sites",[]),match,here) if dist(p,here[::2])>32]
 
+    @staticmethod
+    def chain(stop):
+        """What was being made for what when it stopped, from the milestone down to the missing item."""
+        rows,step=[],stop.__traceback__
+        while step:
+            f=step.tb_frame
+            if f.f_code.co_name=="ensure" and "key" in f.f_locals: rows.append(f"{f.f_locals.get('count')} {f.f_locals['key'].split(':')[-1]}")
+            elif not step.tb_next or f.f_code.co_name!="ensure": rows.append(f"{f.f_code.co_name}:{step.tb_lineno}")
+            step=step.tb_next
+        return " > ".join(rows)[-400:]
+
     def notebook(self,stop=None):
         """Write what is known for people to read, and keep the last few stops."""
         if stop:
             try: pos=self.driver.bridge.state().get("pos")
             except OSError: pos=None
-            stops=[*self.data.get("stops",[]),dict(action=self.driver.last_action,pos=pos,stage=self.stage,why=str(stop)[:160])]
+            stops=[*self.data.get("stops",[]),dict(action=self.driver.last_action,pos=pos,stage=self.stage,why=str(stop)[:160],chain=self.chain(stop))]
+            self.log.event("note",text="Stopped while making "+self.chain(stop))
             self.data["stops"]=stops[-12:]
         self.keep()
         fieldbook.write(self.path.with_name(self.path.stem+"-notebook.md"),self.data)
@@ -184,7 +248,11 @@ class Progress:
             for tier in ("lv","mv","hv","ae2"):
                 if TARGETS.index(tier)<=TARGETS.index(self.through): goals.update(dict.fromkeys(MILESTONES[tier],1))
             goals.update(dict.fromkeys([lines.HP_BOILER,lines.CABLE,lines.TORCH,*lines.MACHINES.values()],1))
-        wanted={*goals,*NETHER_ITEMS,*BURN,FULL,*METALS,"minecraft:oak_log","minecraft:coal","minecraft:redstone","minecraft:diamond"}
+            if "liquids" in self.driver.features:
+                for name in works.PLANS: goals.update(works.parts(name))
+                goals.update({"gtceu:coke_oven_bricks":25,"gtceu:coke_oven":1,"gtceu:coke_gem":1,**dict.fromkeys(works.TOOLS,1)})
+        wanted={*goals,*NETHER_ITEMS,*BURN,FULL,*METALS,"minecraft:oak_log","gtceu:rubber_log","minecraft:coal","minecraft:redstone","minecraft:diamond"}
+        if "grove" in self.driver.features: wanted|=set(SAPLINGS)  # Or they vanish from the books in a chest.
         for job in graph.expand(goals,1,Counter(),{"gtceu:compressor":{},PBF:{},**STEAM},limit=900)["jobs"]:
             wanted|={job["item"],*requirements(graph.by_id[job["recipe"]],Counter())}
         for goal in (*METALS,*GEMS):
@@ -199,15 +267,51 @@ class Progress:
         self.factory.outlook=Counter({k:n for k,n in plan["raw"].items() if n>0})
         for job in plan["jobs"]:
             if job["item"] in METALS: self.factory.outlook[job["item"]]+=job["made"]
+        self.chief.learn(plan)
+        self.factory.gross=self.whole_tier()
         self.steel_ahead=sum(j["made"] for j in plan["jobs"] if j["item"]==STEEL)
         self.skipped.clear()
 
+    def whole_tier(self):
+        """Raw totals of all machines up to LV from nothing. A trip for these is worth a full bag."""
+        goals=Counter(lines.MACHINES.values())+Counter(MILESTONES["lv"])+Counter({lines.HP_BOILER:3,BRICKS:64,HAMMER:12})
+        if "liquids" in self.driver.features:
+            for name in works.PLANS: goals.update(works.parts(name))
+        goals={k:n for k,n in goals.items() if k in self.factory.graph.by_item}
+        stations={**self.factory.stations,"gtceu:compressor":{},PBF:{},**STEAM}
+        return self.factory.graph.expand(goals,1,Counter(),stations,limit=1800)["raw"]
+
     def start_steel(self,stage):
         """A steel ingot takes 90 seconds. Load the furnaces now, so they work while the bot makes everything else."""
-        if not self.foundry or ":" not in stage or self.steel_ahead<8: return
-        self.foundry.forecast=self.steel_ahead
+        if ":" in stage: self.feed_foundry()
+
+    def feed_foundry(self):
+        """Steel is always needed later, so the blast furnaces never stop before there is a good stock of it."""
+        if not self.foundry: return
+        short=self.chief.steel_goal(self.steel_ahead)-self.owned()[STEEL]
+        if short<=0: return
+        self.foundry.forecast=short
         self.foundry.top_up()
         self.go_home()
+
+    def rounds(self):
+        """Look after what runs by itself, between two parts of a job. Boilers stay hot and blast furnaces full."""
+        if self.rounding or self.gathering or self.driver.state().get("dimension","minecraft:overworld")!="minecraft:overworld": return
+        now,self.rounding=time.monotonic(),True
+        try:
+            if self.foundry and now>=self.foundry.due: self.feed_foundry()
+            self.grove.tend()
+            self.oven.tend()
+            self.stew.tend()
+            coal=sum(self.owned()[k] for k in ("minecraft:coal","gtceu:raw_coal"))
+            if (self.electric>=WARM or coal>=48) and self.plant.powered() and (self.warmed is None or now-self.warmed>240):
+                self.plant.keep_warm()
+                self.warmed=time.monotonic()
+        except Halt: raise
+        except Blocked as e:
+            print("Round left unfinished.",e,flush=True)
+            self.log.event("note",text=f"Round left unfinished. {e}")
+        finally: self.rounding=False
 
     def claim(self,force=False):
         """Collect finished quests. The book pays in ore, ingots and parts that the route needs anyway."""
@@ -252,7 +356,7 @@ class Progress:
                 return
             need=min(LONGEST,surface-spot[1]+8)
             wood=self.factory.graph.expand(LADDER,need,self.factory.stock(),self.factory.stations)
-            if wood["unresolved"] or set(+wood["raw"])-{"minecraft:oak_log"}:
+            if wood["unresolved"] or set(+wood["raw"])-{"minecraft:oak_log","gtceu:rubber_log"}:
                 self.no_shaft.add("shaft")  # This pack wants more than wood for a ladder.
                 return
             self.factory.ensure(LADDER,need,trail)
@@ -303,14 +407,22 @@ class Progress:
                 self.log.event("note",text=f"Left {key} for later. {e}")
             self.skipped.add(key)
             return False
+        # The next parts of the job itself come before anything for later.
+        if item:=factory.early(product,self.skipped,not self.smeltery.busy):
+            print("Meanwhile making",item,flush=True)
+            self.log.event("note",text="Meanwhile making "+item)
+            if attempt(item,lambda: factory.make_early(item)): return True
         if self.smeltery.number and not self.smeltery.busy:
             stored=Counter(self.data.get("stored",{}))
             for key in (*METALS,*GEMS):
                 if key==product or key in self.skipped or stock[key]>=64: continue
                 wanted=64-stock[key] if key in GEMS else factory.outlook[key]
-                for r in factory.graph.options(key,stock,factory.stations):
+                rows=factory.graph.options(key,stock,factory.stations)
+                mined=any(refined(i) for r in rows if r["type"]==SMELT for i in r["in"][0].get("items",[]))
+                for r in rows:
                     if r["type"]!=SMELT or len(r["in"])!=1: continue
                     raw=max(r["in"][0]["items"],key=lambda i: stock[i]+stored[i])
+                    if raw.endswith("_dust") and mined: continue  # Ground on purpose, for an alloy.
                     ready=min(wanted,64,(stock[raw]+stored[raw])*output_count(r,key))
                     if ready<6: continue
                     if stored[raw]: self.fetch(raw,ceil(ready/output_count(r,key))-stock[raw])
@@ -319,7 +431,8 @@ class Progress:
                     if attempt(key,lambda: self.smeltery.process(r,key,ready,())): return True
                     break
         if left<FETCH: return False
-        if factory.fragile() and factory.stock()["minecraft:iron_ingot"]<3: return False
+        # A hammer that breaks down there leaves no way back. A new one has to wait, because its machine may be running.
+        if factory.fragile() and (factory.single and factory.had_hammer or factory.stock()["minecraft:iron_ingot"]<3): return False
         # Keep room for what the machine returns and for the parts of the current stage.
         self.tidy()
         if sum(i["slot"]<36 for i in self.driver.state()["items"])>24: return False
@@ -356,8 +469,10 @@ class Progress:
         self.factory.demand=plan["raw"].copy()
         for job in plan["jobs"]: self.factory.demand[job["item"]]+=job["made"]
         all_inputs=graph.expand(goals,1,Counter(),self.factory.stations,limit=600)
+        self.electric=sum(lines.steam_for(graph.by_id[j["recipe"]])*j["batches"] for j in plan["jobs"]
+                          if self.factory.stations.get(j["type"],{}).get("electric"))
         active={*goals,*all_inputs["raw"],*all_inputs["tool_estimate"],*BURN,*METALS,
-                PICKS[2],PICKS[3],HAMMER,self.factory.shovel,AXE,LADDER,BUCKET,FULL,CHEST,STEEL,"minecraft:oak_log","minecraft:cobblestone"}
+                PICKS[2],PICKS[3],HAMMER,self.factory.shovel,AXE,LADDER,BUCKET,FULL,CHEST,STEEL,"minecraft:oak_log","gtceu:rubber_log","minecraft:cobblestone"}
         for job in all_inputs["jobs"]:
             active.update([job["item"],*requirements(graph.by_id[job["recipe"]],Counter())])
         self.idle=self.wanted-active
@@ -367,6 +482,7 @@ class Progress:
         """Bring back what this runner stored. Ore for a missing metal or gem counts too."""
         self.fetch(key,need-self.factory.stock()[key])
         if key not in METALS and key not in GEMS: return
+        if self.stew.data.get("key")==key and self.factory.stock()[key]<need and not self.factory.crowded(): self.stew.collect(need)
         for r in self.factory.graph.by_item.get(key,[]):
             if r["type"]!=SMELT: continue
             for raw in r["in"][0].get("items",[]):
@@ -375,15 +491,21 @@ class Progress:
                 short=ceil((need-stock[key])/output_count(r,key))-stock[raw]
                 if short>0: self.fetch(raw,short)
 
+    def booked(self,item,moved):
+        """Write down what went into storage."""
+        stored=self.data.get("stored",{})
+        stored[item]=stored.get(item,0)+moved
+        self.keep(stored=stored)
+
     def fetch(self,key,need):
         """Retrieve only items stored by this runner, from its own recorded chests."""
         stored=self.data.get("stored",{})
         if self.storing or key not in stored: return
         self.go_home()
-        for pos in self.chests():
+        for pos in (*self.depot.where(key),*self.chests()):
             if need<=0: break
             view=self.driver.port("inspect",pos,"up")
-            if view["block"]!=CHEST: raise Halt("Storage chest missing")
+            if view["block"] not in (CHEST,CRATE,self.depot.data.get("drawer")): raise Halt("Storage chest missing")
             available=sum(s["count"] for s in view["items"] if s["item"]==key and s["extractable"])
             room=64*(35-sum(i["slot"]<36 for i in self.driver.state()["items"]))
             while (count:=min(64,need,stored[key],available,room))>0:
@@ -401,14 +523,17 @@ class Progress:
 
     def owned(self):
         """What is in the bag plus what this runner stored."""
-        return self.factory.stock()+Counter(self.data.get("stored",{}))
+        return self.factory.stock()+Counter(self.data.get("stored",{}))+self.stew.cooking()
 
     def shed(self):
         """Trash surplus rock. A mining hammer makes more of it than any chest can hold."""
+        if "spent" in self.driver.features:
+            for stack in self.driver.state()["items"]:
+                if stack["slot"]<36 and spent(stack): self.throw(stack["item"],1)
         if "trash" in self.driver.features:
             for item,n in self.factory.stock().items():
                 if item not in TRASH or self.quarrying and item in STONES: continue
-                keep=RUBBLE.get(item,64 if item in self.wanted else 0)
+                keep=self.cobbles if item=="minecraft:cobblestone" else RUBBLE.get(item,64 if item in self.wanted else SAPLINGS.get(item,0) if "grove" in self.driver.features else 0)
                 extra=n-max(keep,self.factory.need[item])
                 while extra>=(16 if keep else 1): extra-=self.throw(item,min(64,extra))
             return
@@ -417,6 +542,11 @@ class Progress:
             extra=n-max(RUBBLE.get(item,n),self.factory.need[item])
             while extra>=(16 if RUBBLE.get(item) else 1):
                 extra-=self.driver.do("discard",item=item,count=min(64,extra))["discarded"]
+
+    @property
+    def cobbles(self):
+        """Eight for every furnace that is still to be placed, on top of the usual stack."""
+        return 64+8*sum(n-self.smeltery.saved(name).get("built",0) for name,n in self.smeltery.sizes.items())
 
     def throw(self,item,count):
         """Use the pack's trash can. Without one, plain rock can still be dropped on the ground."""
@@ -427,6 +557,36 @@ class Progress:
             print("Throwing rock on the ground instead.",e,flush=True)
             self.driver.features.discard("trash")
             return self.driver.do("discard",item=item,count=count)["discarded"] if item in RUBBLE else count
+
+    # The bridge. Swimming between two bases costs seconds on every one of hundreds of trips.
+
+    def bridge(self):
+        """Two blocks wide at the height of the platform, from its edge to the first dry ground towards the lawn base."""
+        self.go_home()
+        plan=self.data.get("bridge")
+        if not plan:
+            (cx,y,cz),size=self.data["platform"]["corner"],self.data["platform"]["size"]
+            hx,_,hz=self.factory.home
+            found=[]
+            ways=(("east",hx-cx-size+1),("west",cx-hx),("south",hz-cz-size+1),("north",cz-hz))
+            for way,run in sorted(ways,key=lambda row: -row[1]):  # Along the longer distance first.
+                if run<1 or found: continue
+                for row in range(1,size-2):  # The corners carry torches.
+                    at={"east":(cx+size,y,cz+row),"west":(cx-1,y,cz+row),"south":(cx+row,y,cz+size),"north":(cx+row,y,cz-1)}[way]
+                    start=dict(zip("xyz",at))
+                    land=self.driver.do("gaps",**start,count=min(64,run),side=way)["land"]
+                    aside=abs(at[2]-hz) if way in ("east","west") else abs(at[0]-hx)
+                    if land>=0: found.append((land+aside/2,land,start,way))
+            if not found:
+                self.log.event("note",text="No place for a bridge between the platform and the base")
+                self.keep(bridge=dict(done=True,length=0))
+                return
+            _,land,start,way=min(found,key=lambda row: row[0])
+            plan=dict(start=start,side=way,length=land)
+            self.keep(bridge=plan)
+        if plan["length"]: self.lay(dict(plan["start"],count=plan["length"],side=plan["side"]),"bridge")
+        self.keep(bridge=dict(plan,done=True))
+        self.shed()
 
     # The platform. Mining stone for it is a job of its own.
 
@@ -441,17 +601,26 @@ class Progress:
             if not found: raise Blocked(f"No ground without buildings for {size} by {size} within 40 blocks of the base")
             plan=dict(corner=found["corner"],size=size)
             self.keep(platform=plan)
-        corner,size=dict(zip("xyz",plan["corner"])),plan["size"]
+        size=plan["size"]
+        if not plan.get("laid"): self.lay(dict(zip("xyz",plan["corner"]),count=size),"platform")
+        plan["laid"]=True  # From here on, torches would count as something in the way.
+        self.keep(platform=plan)
+        self.plant.light(size)
+        self.keep(platform=dict(plan,done=True))
+        self.shed()
+
+    def lay(self,area,name):
+        """Lay rock over an area until nothing is missing. Fetches more when the bag runs out."""
         self.quarrying=True
         try:
             before=None
-            for _ in range(0 if plan.get("laid") else 40):
-                left=self.driver.do("gaps",**corner,count=size)
-                if not left["missing"] and not left["above"]: break
+            for _ in range(40):
+                left=self.driver.do("gaps",**area)
+                if not left["missing"] and not left["above"]: return
                 rock=self.rock()
                 short=rock<min(left["missing"],64)
                 if before==left and not short:
-                    raise Blocked(f"The platform at {plan['corner']} makes no progress. Left {left}")
+                    raise Blocked(f"The {name} at {[area[k] for k in 'xyz']} makes no progress. Left {left}")
                 # Clear trees first. A bag of rock lays most of a floor, so fetch more only when it is nearly gone.
                 if short and (not left["above"] or before==left):
                     before=None
@@ -459,20 +628,22 @@ class Progress:
                     continue
                 before=left
                 self.go_home()
-                self.driver.do("platform",**corner,count=size)
+                self.driver.do("platform",**area)
                 self.go_home()
-            else:
-                if not plan.get("laid"): raise Blocked("The platform is taking too long")
+            raise Blocked(f"The {name} is taking too long")
         finally: self.quarrying=False
-        plan["laid"]=True  # From here on, torches would count as something in the way.
-        self.keep(platform=plan)
-        self.plant.light(size)
-        self.keep(platform=dict(plan,done=True))
-        self.shed()
 
     def rock(self):
         stock=self.factory.stock()
         return sum(stock[k] for k in STONES)
+
+    def cobble(self,count):
+        """Stone for a recipe. Never from below the platform, where Baritone would find the nearest."""
+        if self.quarrying or not self.depot.settled(): return False
+        before,self.quarrying=self.rock(),True
+        try: self.quarry(max(count,64))
+        finally: self.quarrying=False
+        return self.rock()>before
 
     def quarry(self,count):
         """Mine plain stone on purpose, well away from the base so that nothing there loses its ground."""
@@ -489,7 +660,7 @@ class Progress:
                *sorted(((x+dx,z+dz) for dx,dz in ((56,0),(0,56),(-56,0),(0,-56))),key=lambda p: -dist(p,corner[::2]))]
         spent=self.data.get("quarried",[])  # Places that gave nothing.
         reason=""
-        print("Quarrying",count,"stone for the platform",flush=True)
+        print("Quarrying",count,"stone",flush=True)
         for spot in spots:
             mark=list(spot["top"]) if isinstance(spot,dict) else list(spot)
             if mark in spent: continue
@@ -545,14 +716,14 @@ class Progress:
     def pack(self,trail):
         """Before a haul, leave crafting tools and clutter at the base so that the bag is free for ore."""
         if self.storing or self.gathering or not self.data.get("home"): return
-        keep={HAMMER,self.factory.shovel,PICKS[2],PICKS[3],AXE,LADDER,"minecraft:oak_log","minecraft:dirt","minecraft:cobblestone",*BURN,*trail}
+        keep={HAMMER,self.factory.shovel,PICKS[2],PICKS[3],AXE,LADDER,"minecraft:oak_log","gtceu:rubber_log","minecraft:dirt","minecraft:cobblestone",*BURN,*trail}
         if not self.factory.digger(3): keep|=set(PICKS)
         spare={i:n for i,n in self.factory.stock().items() if i not in keep and i not in METALS}
         if len(spare)>=4: self.store(spare)
 
     def unpack(self):
         """Bring the crafting tools back before the next recipe."""
-        tools=[i for i,n in self.data.get("stored",{}).items() if n and i.endswith(TOOLS) and i!=HAMMER]
+        tools=[i for i,n in self.data.get("stored",{}).items() if n and i.endswith(TOOLS) and i!=HAMMER and i in self.wanted]
         if self.storing or not tools: return
         self.go_home()
         if self.factory.crowded(): self.tidy(True)
@@ -570,20 +741,18 @@ class Progress:
             self.keep(uncounted=True)
             for item,n in junk.items():
                 n=min(n,self.factory.stock()[item])
+                n-=self.depot.put(item,n)
                 while n>0:
                     try: moved=self.driver.port("insert",queue[0],"up",item=item,count=min(64,n))["moved"]
                     except Halt: raise
                     except Blocked:  # Full, or gone.
-                        if self.driver.port("inspect",queue[0],"up")["block"]!=CHEST: raise Halt("Storage chest missing")
+                        if self.driver.port("inspect",queue[0],"up")["block"] not in (CHEST,CRATE): raise Halt("Storage chest missing")
                         moved=0
                     if moved<=0:
                         queue.pop(0)
                         if not queue: queue=self.purge() or [self.add_chest()]
                         continue
-                    if item in self.wanted:
-                        stored=self.data.get("stored",{})
-                        stored[item]=stored.get(item,0)+moved
-                        self.keep(stored=stored)
+                    self.booked(item,moved)
                     n-=moved
             self.keep(uncounted=False)
         except Halt: raise
@@ -616,19 +785,21 @@ class Progress:
         """A stop between moving an item and writing it down leaves the list wrong. Look in the chests."""
         if not self.data.get("uncounted"): return
         self.go_home()
-        stored=Counter()
+        stored=Counter(self.depot.count())  # Everything. A part that is no longer on the list would be made again.
         for pos in self.chests():
             for i in self.driver.port("inspect",pos,"up")["items"]:
-                if i["item"] in self.wanted: stored[i["item"]]+=i["count"]
+                stored[i["item"]]+=i["count"]
         self.keep(stored=dict(stored),uncounted=False)
 
     def add_chest(self):
         """Place another chest beside the base. Two next to each other join, which only adds room."""
-        if len(self.chests())>=CHESTS: raise Blocked("Storage full")
-        self.factory.ensure(CHEST)
+        spot=self.depot.spare_chest() if self.depot.settled() else None
+        if len(self.chests())>=CHESTS and not spot: raise Blocked("Storage full")
+        self.factory.ensure(CRATE if spot else CHEST)
         self.go_home()
         known=self.chests()
-        pos=not known and self.driver.station(CHEST) or self.driver.build(CHEST)
+        if spot: pos=self.driver.do("place",item=CRATE,**dict(zip("xyz",spot))).get("pos",spot)
+        else: pos=not known and self.driver.station(CHEST) or self.driver.build(CHEST)
         self.keep(**({"more_chests":[*known[1:],pos]} if known else {"chest":pos}))
         return pos
 
@@ -644,7 +815,7 @@ class Progress:
         done=self.data.get("done",[])
         stages=[
             ("base",lambda: "home" in self.data,self.base),
-            ("iron pickaxe",lambda: bool(self.factory.digger(3)),lambda: self.factory.ensure(PICKS[2])),
+            ("iron pickaxe",lambda: bool(self.factory.digger(3)),lambda: self.factory.digger(3) or self.factory.ensure(PICKS[2])),  # A new hammer may just have been made.
             ("mining tools",lambda: self.held(HAMMER,self.factory.shovel) or "mining tools" in done and "loadout" not in self.driver.features,
                 lambda: self.factory.bulk({HAMMER:1,self.factory.shovel:1})),
             ("axe",lambda: self.held(AXE) or "axe" in done or "axe" not in self.driver.features,
@@ -678,6 +849,8 @@ class Progress:
             for i in MILESTONES[tier]:
                 if i==CIRCUIT or i==lines.MACHINES["gtceu:macerator"] and "plant" in self.driver.features: continue
                 stages.append(product(i))
+                if i==works.EBF:  # Also there when it already stands in its line.
+                    stages[-1]=(i,lambda ready=stages[-1][1]: ready() or self.works.done("blast furnace power"),stages[-1][2])
                 if i==lines.TURBINE and "plant" in self.driver.features: stages.extend(self.powered_stages())
             if tier=="ae2" and "plant" in self.driver.features:
                 stages.append(("ae2 network",lambda: "network" in self.plant.data,self.plant.network))
@@ -687,9 +860,17 @@ class Progress:
     def powered_stages(self):
         """The lawn was good enough for steam. From the first turbine on, machines stand on stone."""
         yield "platform",lambda: self.data.get("platform",{}).get("done",False),self.platform
+        if "anchor" in self.driver.features: yield "loaded base",self.agenda.anchored,self.agenda.anchor
+        if "bridge" in self.driver.features:
+            yield "bridge",lambda: self.data.get("bridge",{}).get("done",False),self.bridge
         yield "power",self.plant.powered,self.plant.build_power
-        for kind,block in lines.MACHINES.items():
+        if "unbuild" in self.driver.features:  # Before more machines, because every one of them needs both all the time.
+            yield "platform home",self.depot.done,self.depot.build
+            yield "blast furnace quad",self.bank.done,self.bank.build
+        for kind,block in ((k,lines.MACHINES[k]) for k in lines.in_order(self.data.get("plant",{}).get("machines",{}))):
             yield block,lambda k=kind: self.plant.ready(k),lambda k=kind,b=block: self.plant.add_machine(k,b)
+        if "liquids" in self.driver.features:
+            yield from self.agenda.stages()
 
     def steel_ready(self):
         # A previous stock milestone can have been consumed by later crafts. An old boolean is not a quantity.
@@ -701,7 +882,11 @@ class Progress:
         self.exhume()
         self.smeltery.recover()
         self.recount()
+        if self.depot.settled() and self.data["depot"].get("old_chests"): self.depot.carry()  # Until then nobody knows what is in them.
+        if self.bank.moving(): self.bank.build()  # The old blast furnaces are gone already.
         self.claim(force=True)
+        if "liquids" in self.driver.features and self.plant.powered(): self.agenda.plan()
+        self.chart()
         for name,done,work in self.stages():
             self.stage=name
             if name=="steel" and self.max_blast:
@@ -718,10 +903,13 @@ class Progress:
                 self.look_ahead()
                 self.renew(name)
                 self.start_steel(name)
+                self.grove.scout()
+                self.grove.tend()
                 work()
                 if name in ("firebricks","blast furnace"):
                     self.keep(furnace_seconds=self.data.get("furnace_seconds",0)+time.monotonic()-started)
                 if not done(): raise Blocked("Stage finished without its result. Check "+name)
+            self.chart(name)
             if name=="steel" and self.data.get("steel_target",0)<self.steel:
                 self.keep(steel_target=self.steel)
             # Record it even when already done. Later stages use up what this one made.
@@ -793,7 +981,7 @@ class Progress:
     def post(self,boiler):
         """Where to stand for a boiler. The ones that did not fit at home have a spot of their own."""
         kind=next((k for k,pos in self.data.get("boilers",{}).items() if pos==boiler),None)
-        return self.data.get("annex",{}).get(kind,self.factory.home)
+        return self.data.get("annex",{}).get(kind,self.data.get("lawn") or self.factory.home)
 
     def annex(self,kind,nearby):
         """Home is built up. Use a spot that already serves another boiler, or the nearest flat one."""
@@ -857,7 +1045,7 @@ class Progress:
         if view["block"]!=machine: raise Halt("Unexpected steam workstation")
         station=dict(block=machine,pos=above,own=True,mixed=True,batch=4,slow=2,
                      molds=kind=="gtceu:alloy_smelter")
-        if stand!=self.factory.home: station["stand"]=stand
+        if stand!=self.factory.home or self.data.get("lawn"): station["stand"]=stand
         self.factory.stations[kind]=station
         self.keep(stations={**self.data.get("stations",{}),kind:station})
         self.register_steam(kind)
@@ -917,18 +1105,18 @@ class Progress:
         while (have:=self.tanks(pos)[0].get("gtceu:steam",0))<need:
             if time.monotonic()>deadline: raise Blocked(f"Only {have} of {need} mB steam after 25 minutes")
             water,fuel,_,status=self.boiler(boiler)
-            if water<COOLING+PER_FUEL*3:
+            if water<COOLING+PER_FUEL*(LOAD+1):
                 self.refill(4000,boiler)
                 continue
-            if status!="WORKING" and not fuel:
+            if fuel<2:
                 stock=self.factory.stock()
                 item=next((f for f in ("minecraft:coal","minecraft:charcoal") if stock[f]),None)
                 if not item:
                     self.coal(8)
                     self.driver.walk(self.post(boiler),recover=True)
                     continue
-                # One spare plus the burning one stays inside the water reserve even if this script stops.
-                self.driver.port("insert",boiler,"up",item=item,count=min(2,stock[item]))
+                # What burns and waits stays inside the water reserve even if this script stops. A cold boiler takes minutes to heat.
+                self.driver.port("insert",boiler,"up",item=item,count=min(LOAD-fuel,stock[item]))
             if self.driver.meanwhile:
                 began=time.monotonic()
                 worked=self.meanwhile(60,"steam")
@@ -946,18 +1134,22 @@ class Progress:
 
     def firebricks(self):
         """In quarters, because clay for the whole furnace would fill the bag."""
+        bricks=self.bricks_needed()
         for n in (8,16,24,33):
             if self.foundry: self.foundry.top_up()
-            if not self.held(PBF): self.factory.bulk({BRICKS:n})
+            if not self.held(PBF): self.factory.bulk({BRICKS:min(n,bricks+1)})
         self.factory.bulk({PBF:1})
-        self.factory.ensure(BRICKS,32)
+        self.factory.ensure(BRICKS,bricks)
 
     def blocks_way(self,site):
         """The second blast furnace once stood where the bot works the second furnace bank."""
-        walls={tuple(p) for p,*_ in structure(site["stand"],site["back"],site["facing"])}
+        units=range(4) if site.get("quad") else (0,)
+        walls={tuple(p) for i in units for p,*_ in self.unit(site,i)}
+        if floor:=self.data.get("platform",{}).get("corner"):  # The platform and the strip north of it are planned already.
+            if any(-1<=x-floor[0]<=lines.SIZE and -17<=z-floor[2]<=lines.SIZE for x,_,z in walls): return True
         return any((x,y+h,z) in walls for x,y,z in self.standing() for h in (0,1))
 
-    def site(self):
+    def site(self,shared=False):
         """A flat place for a blast furnace. Look a little further out when the base is built up."""
         x,_,z=self.factory.home
         for dx,dz in ((0,0),(24,0),(0,24),(-24,0),(0,-24)):
@@ -965,39 +1157,63 @@ class Progress:
                 if dx or dz: self.driver.hop(x+dx,z+dz)
             except Halt: raise
             except Blocked: continue
-            site=self.driver.do("survey").get("site")
-            if site and not self.blocks_way(site): return site
+            survey=self.driver.do("survey")
+            for site in (dict(survey["quad"],quad=True) if shared and survey.get("quad") else None,survey.get("site")):
+                if site and not self.blocks_way(site): return site
         self.go_home()
+
+    @staticmethod
+    def unit(site,i):
+        """Blocks of furnace i of a group, without the walls that it shares with the ones before it."""
+        shared={tuple(p) for n in range(i) for p,*_ in structure(*corner(site,n))}
+        return [r for r in structure(*corner(site,i)) if tuple(r[0]) not in shared]
+
+    def bricks_needed(self):
+        bank=self.data.get("bank")
+        return len(self.unit(bank["site"],bank["built"]))-1 if bank and bank["built"]<4 else 32
 
     def blast_furnace(self,extra=False):
         key="expansion" if extra else "furnace"
         if not self.data.get(key):
             self.go_home()
-            site=self.site()
+            bank=self.data.get("bank")  # Furnaces that share walls, up to four around one column.
+            site=dict(bank["site"],unit=bank["built"]) if extra and bank and bank["built"]<4 else self.site(shared=not extra or not bank)
+            if site and site.get("quad") and "unit" not in site: self.keep(bank=dict(site=site,built=0))
             if not site: raise Blocked("No flat 3 by 3 space near the base. Clear one within 40 blocks.")
             self.keep(**{key:dict(site,placed=0)})
         plan=self.data[key]
-        rows=structure(plan["stand"],plan["back"],plan["facing"])
-        if "left" in plan and self.factory.stock()[rows[plan["placed"]][1]]<plan["left"]:
-            plan=dict(plan,placed=plan["placed"]+1)  # Placed just before an interruption, but not saved.
-        for i,(pos,block,feet) in enumerate(rows[plan["placed"]:],plan["placed"]):
-            self.driver.walk(feet,recover=i==plan["placed"])
-            self.keep(**{key:dict(plan,placed=i,left=self.factory.stock()[block])})
-            self.driver.do("place",item=block,**dict(zip("xyz",pos)))
-        self.keep(**{key:dict({k:v for k,v in plan.items() if k!="left"},placed=len(rows))})
-        controller=next(pos for pos,block,_ in rows if block==PBF)
-        for _ in range(20):
-            view=self.driver.port("inspect",controller,"up")
-            if view.get("isFormed")=="true": break
-            time.sleep(1)
-        else: raise Blocked(f"Blast furnace at {controller} did not form. Front faces {view.get('getFrontFacing')}")
-        if "slots" not in view: raise Blocked("This bridge cannot reach the furnace slots. Update it first.")
-        station=dict(block=PBF,pos=controller,stand=plan["back"],own=True,clean=True,batch=8)
+        unit=plan.get("unit",0)
+        controller=self.erect(key,self.unit(plan,unit),PBF)
+        if plan.get("quad"): self.keep(bank=dict(self.data["bank"],built=unit+1))
+        station=dict(block=PBF,pos=controller,stand=corner(plan,unit)[1],own=True,clean=True,batch=8)
         if extra:
             self.keep(extra_furnaces=self.data.get("extra_furnaces",[])+[station],expansion=None)
             return
         self.factory.stations[PBF]=station
         self.keep(stations={**self.data["stations"],PBF:station})
+
+    def erect(self,key,rows,block,behind=None):
+        """Place a structure block by block, from where a stop left it. Returns the position of its controller.
+        A block without ground under it hangs on its neighbour, whose side is behind."""
+        plan=self.data[key]
+        floor=min(pos[1] for pos,*_ in rows)
+        there={tuple(pos) for pos,*_ in rows}
+        if "left" in plan and self.factory.stock()[rows[plan["placed"]][1]]<plan["left"]:
+            plan=dict(plan,placed=plan["placed"]+1)  # Placed just before an interruption, but not saved.
+        for i,(pos,item,feet) in enumerate(rows[plan["placed"]:],plan["placed"]):
+            self.driver.walk(feet,recover=i==plan["placed"])
+            self.keep(**{key:dict(plan,placed=i,left=self.factory.stock()[item])})
+            hangs=pos[1]>floor and (pos[0],pos[1]-1,pos[2]) not in there
+            self.driver.do("place",item=item,**dict(zip("xyz",pos)),**(dict(side=behind) if hangs else {}))
+        self.keep(**{key:dict({k:v for k,v in plan.items() if k!="left"},placed=len(rows))})
+        controller=next(pos for pos,item,_ in rows if item==block)
+        for _ in range(20):
+            view=self.driver.port("inspect",controller,"up")
+            if view.get("isFormed")=="true": break
+            time.sleep(1)
+        else: raise Blocked(f"{block} at {controller} did not form. Front faces {view.get('getFrontFacing')}")
+        if "slots" not in view: raise Blocked("This bridge cannot reach the furnace slots. Update it first.")
+        return controller
 
     def start_foundry(self):
         self.foundry=Foundry(self,self.max_blast)
@@ -1077,7 +1293,13 @@ def remaining(progress,horizon=None):
     for kind,block in STEAM.items():
         if block in pending and kind not in progress.data.get("boilers",{}): goals[BOILER]+=1
     if "power" in pending: goals.update({lines.HP_BOILER:3,lines.CABLE:len(lines.MACHINES)+1})
-    goals.update(name for name in pending if ":" in name)
+    for name in pending:
+        if name not in works.PLANS: continue
+        for item,n in progress.works.wants(name).items(): goals[item]+=n
+    if "blast furnace quad" in pending: goals.update(progress.bank.wants())
+    if "platform home" in pending: goals.update(progress.depot.wants())
+    if "coke oven" in pending: goals.update({"gtceu:coke_oven_bricks":25,"gtceu:coke_oven":1})
+    goals.update(name for name in pending if ":" in name and not (name==works.EBF and "blast furnace power" in pending))
     if progress.goal and progress.goal[0] in pending: goals[progress.goal[0]]=progress.goal[1]
     stations={**progress.factory.stations,"gtceu:compressor":{},PBF:{}}
     if progress.through not in ("iron","tools","steel"): stations.update(STEAM)
@@ -1153,8 +1375,8 @@ def main():
     p.add_argument("--game",type=Path,default=DEFAULT)
     p.add_argument("--no-quests",action="store_true")
     p.add_argument("--provider",choices=["local",*PROVIDERS],default="local")
-    p.add_argument("--advice",choices=("shadow","jobs","recipes"),default="shadow",
-                   help="Compare job advice without acting on it, apply job advice, or rank recipes")
+    p.add_argument("--advice",choices=("shadow","jobs","recipes","lead"),default="shadow",
+                   help="Compare job advice without acting on it, apply job advice, rank recipes, or let the model decide amounts, upgrades and order")
     p.add_argument("--model",default=os.getenv("AUTO_PLAYER_MODEL"))
     p.add_argument("--calls",type=int,default=4)
     p.add_argument("--save",type=Path,help="Progress file (default runtime/progress.json, or server-progress.json on the private server)")

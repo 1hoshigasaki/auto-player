@@ -1,10 +1,9 @@
 """Survival furnace banks. All inputs come from the bag and every output is collected in game."""
 from math import ceil
 import time
-from planner import BURN, FURNACE, METALS, output_count, requirements
+from planner import BURN, FURNACE, HOMEGROWN, METALS, output_count, requirements
 from runner import Blocked, Halt
 
-FUEL_WOOD="minecraft:oak_planks"
 BANK=6  # Furnaces that can be reached from one standing spot.
 LOAD=16  # Ores per furnace and round.
 
@@ -61,10 +60,14 @@ class Smeltery:
 
     def recover(self):
         found=False
+        if left:=self.route.data.get("works",{}).get("baking"):
+            found=True
+            self.collect(left)
         for name in self.NAMES:
             bank=self.saved(name)
             if not bank.get("pending"): continue
             found=True
+            if self.factory.crowded(): self.route.tidy(True)  # A full bag would leave everything in the furnaces.
             self.visit(bank)
             for pos in bank["positions"][:bank["built"]]:
                 self.check(pos)
@@ -112,6 +115,34 @@ class Smeltery:
         self.cramped=True
         return ["smeltery"]
 
+    def bake(self,r,key,ingredient,n):
+        """Part of a big smelt in the steam oven, next to the furnaces."""
+        oven=self.route.works.steamy(-11)
+        oven["ready"](dict(ticks=r.get("ticks",200)),n)
+        self.driver.walk(oven["stand"],recover=True)
+        if self.driver.port("inspect",oven["control"],"up").get("isFormed")!="true": raise Blocked("The steam oven is not complete")
+        self.route.works.save(baking=key)
+        self.driver.transfer("insert",oven["pos"],"up",ingredient,n)
+
+    def collect(self,key,n=float("inf"),limit=600):
+        """Take the ingots out. Without a number, whatever an interrupted run left there."""
+        oven=self.route.works.steamy(-11)
+        self.driver.walk(oven["stand"],recover=True)
+        deadline=time.monotonic()+limit+60
+        while True:
+            waiting=sum(i["count"] for i in self.driver.port("inspect",oven["pos"],"up")["items"])
+            busy=self.driver.port("inspect",oven["control"],"up").get("getStatus")=="WORKING"
+            for row in self.driver.port("inspect",oven["out"],"up")["items"]:
+                if row["item"]!=key or not row["extractable"]: continue
+                self.driver.transfer("extract",oven["out"],"up",key,row["count"])
+                n-=row["count"]
+            if n<=0 or n==float("inf") and not waiting and not busy: break
+            if time.monotonic()>deadline: raise Blocked("The steam oven stopped. Check its steam")
+            for _ in range(4):
+                time.sleep(1)
+                self.driver.state()
+        self.route.works.save(baking=None)
+
     def process(self,r,key,shortfall,path):
         if self.busy or not self.number: return False
         one=requirements(r,self.factory.stock())
@@ -132,16 +163,19 @@ class Smeltery:
             if not names: return False
             slots=[(name,pos) for name in names for pos in self.saved(name)["positions"]]
             n=min(n,min(LOAD,64//yield_per)*len(slots))
+            share=min(self.route.works.oven_share(n,len(slots)),64//yield_per)
+            total,n=n,n-share
             # Avoid spending a whole coal for one item in each of six lanes on small loads.
             jobs=split_load(n,min(len(slots),ceil(n/4)))
             ticks=r.get("ticks",200)
             owned=self.route.owned()
             fuel=next((f for f in BURN if f not in (ingredient,key) and
-                       owned[f]>=sum(ceil(j*ticks/BURN[f]) for j in jobs)),FUEL_WOOD)
+                       owned[f]>=sum(ceil(j*ticks/BURN[f]) for j in jobs)),HOMEGROWN["wood"]+"_planks")
             required=[ceil(j*ticks/BURN[fuel]) for j in jobs]
             self.factory.ensure(fuel,sum(required),path)
-            if self.factory.stock()[ingredient]<n: self.route.fetch(ingredient,n-self.factory.stock()[ingredient])
-            if self.factory.stock()[ingredient]<n: return False
+            if self.factory.stock()[ingredient]<total: self.route.fetch(ingredient,total-self.factory.stock()[ingredient])
+            if self.factory.stock()[ingredient]<total: return False
+            if share: self.bake(r,key,ingredient,share)
             work=list(zip(slots,jobs,required))
             for name in names:
                 part=[(pos,load,burn) for (where,pos),load,burn in work if where==name]
@@ -149,14 +183,15 @@ class Smeltery:
                 self.visit(self.saved(name))
                 self.route.keep(**{name:dict(self.saved(name),pending=key)})
                 for pos,load,burn in part:
-                    if self.check(pos)["items"] or any(i["extractable"] for i in
-                            self.driver.port("inspect",pos,"down")["items"]):
+                    held=lambda: self.check(pos)["items"] or any(i["extractable"] for i in self.driver.port("inspect",pos,"down")["items"])
+                    if held(): self.driver.reclaim(pos,key,None)  # Left there by a run that stopped with a full bag.
+                    if held():
                         raise Blocked("Unexpected furnace contents at "+str(pos))
                     self.driver.refuel(dict(pos=pos,block=FURNACE),fuel,burn)
                     self.driver.transfer("insert",pos,"up",ingredient,load)
             if key in METALS:  # Gems were counted when they were mined.
-                self.factory.demand[key]-=n*yield_per
-                self.factory.outlook[key]-=n*yield_per  # On its way, so nobody fetches ore for it again.
+                self.factory.demand[key]-=total*yield_per
+                self.factory.outlook[key]-=total*yield_per  # On its way, so nobody fetches ore for it again.
             deadline=time.monotonic()+max(jobs)*ticks/10+30
             if self.driver.meanwhile:
                 began=time.monotonic()
@@ -177,6 +212,7 @@ class Smeltery:
                             time.sleep(1)
                             self.driver.state()
                 self.route.keep(**{name:dict(self.saved(name),pending=None)})
+            if share: self.collect(key,share*yield_per,share*ticks/20)
             self.route.go_home()
             return True
         finally:

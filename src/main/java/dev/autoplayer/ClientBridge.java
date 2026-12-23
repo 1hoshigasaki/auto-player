@@ -32,7 +32,7 @@ public final class ClientBridge {
     private String session = "", dimension = "", crossed = "";
     private ClientLevel level;
     private LocalPlayer player;
-    private long tick;
+    private long tick, settled = -100;
     private boolean dirty = true;
     private boolean stopKeyPressed;
     private boolean surfacing;
@@ -261,6 +261,7 @@ public final class ClientBridge {
         var result=ops.result();
         if (result!=null) {
             receipt=result;
+            settled=tick;
             var detail=result.get("data");
             String brief=detail instanceof Map<?,?> m && m.size()<6 ? " "+detail : "";
             note(result.get("action")+(result.get("error")!=null ? " refused · "+result.get("error") : " completed"+brief));
@@ -300,14 +301,15 @@ public final class ClientBridge {
                     receipt=Map.of("action","survey","ok",true,"time",System.currentTimeMillis(),"data",survey);
                     note("Read ore types from loaded chunks");
                 }
-                else if (Set.of("probe","plot","gaps","gate").contains(cmd.action())) {
+                else if (Set.of("probe","plot","gaps","gate","grove").contains(cmd.action())) {
                     var answer = new LinkedHashMap<String,Object>(Map.of("action",cmd.action(),"time",System.currentTimeMillis()));
                     try {
                         answer.put("data",switch (cmd.action()) {
                             case "probe" -> Shaft.probe(level,cmd.x(),cmd.y(),cmd.z());
                             case "gate" -> Portal.spot(level,player.blockPosition());
+                            case "grove" -> Grove.look(level,new BlockPos(cmd.x(),cmd.y(),cmd.z()),cmd.count());
                             case "plot" -> Floor.plot(level,player.blockPosition(),cmd.count());
-                            default -> Floor.gaps(level,new BlockPos(cmd.x(),cmd.y(),cmd.z()),cmd.count());
+                            default -> Floor.Area.of(cmd).report(level);
                         });
                         answer.put("ok",true);
                     } catch (IllegalArgumentException ex) {
@@ -315,7 +317,7 @@ public final class ClientBridge {
                         answer.put("error",ex.getMessage());
                     }
                     receipt=answer;
-                    note(cmd.action().equals("probe") ? "Checked columns for a shaft" : "Checked ground for a platform");
+                    note(cmd.action().equals("probe") ? "Checked columns for a shaft" : cmd.action().equals("grove") ? "Checked the tree farm" : "Checked ground for a platform");
                 }
                 else if (!Set.of("walk","mine","return","scout","trek","shaft","tunnel","climb","dive","scoop","platform").contains(cmd.action())) {
                     if (host!=null) ops.send(cmd,player.getUUID(),dimension);
@@ -331,7 +333,8 @@ public final class ClientBridge {
                 }
             }
         }
-        if (dirty || tick % 5 == 0) {
+        // After a result every tick, so a runner sees the changed bag at once.
+        if (dirty || tick % 5 == 0 || tick-settled<6) {
             snapshot(mc,reason);
             dirty = false;
         }
@@ -344,7 +347,8 @@ public final class ClientBridge {
         state.put("reason",reason);
         state.put("session",session);
         state.put("versions",versions);
-        state.put("features",List.of("claim","loadout","longmine","discard","shaft","axe","industry","tunnel","patient","trash","platform","plant","raised","single","climb","dive","trek","scoop","nether"));
+        state.put("features",List.of("claim","loadout","longmine","discard","shaft","axe","industry","tunnel","patient","trash","platform","plant","raised","single","climb","dive","trek","scoop","nether","bridge","pipes","structures","veins","grove","liquids","anchor","unbuild","crafts","ticks","spent"));
+        state.put("tick",tick);
         state.put("crossed",crossed);
         state.put("events",history);
         state.put("dimension",dimension);
@@ -382,6 +386,11 @@ public final class ClientBridge {
                 var row = new LinkedHashMap<String,Object>(Map.of("slot",i,"item",String.valueOf(ForgeRegistries.ITEMS.getKey(stack.getItem())),
                         "name",stack.getHoverName().getString(),"count",stack.getCount()));
                 if (stack.isDamageableItem()) row.put("left",stack.getMaxDamage()-stack.getDamageValue());
+                if (stack.hasTag() && String.valueOf(row.get("item")).startsWith("gtceu:"))
+                    net.minecraftforge.fluids.FluidUtil.getFluidContained(stack).filter(f -> !f.isEmpty()).ifPresent(f -> {
+                        row.put("fluid",String.valueOf(ForgeRegistries.FLUIDS.getKey(f.getFluid())));
+                        row.put("amount",f.getAmount());
+                    });
                 items.add(row);
             }
             state.put("items",items);

@@ -7,10 +7,19 @@ import time
 from runlog import Quiet
 
 
+SPENT=8  # A file loses about four uses with one craft, and with fewer than that left GregTech refuses it.
+CRAFTERS=("_mortar","_hammer","_file","_wrench","_screwdriver","_wire_cutter","_saw","_mallet","_knife")
+
+
+def spent(stack):
+    """A crafting tool that no longer lasts for a craft. It lies in the bag, but recipes do not take it."""
+    return stack.get("left",SPENT)<SPENT and stack["item"].endswith(CRAFTERS)
+
+
 def bag(state):
     totals=Counter()
     for stack in state.get("items",[]):
-        if stack["slot"]<36:
+        if stack["slot"]<36 and not stack.get("fluid") and not spent(stack):  # A filled cell is not an empty one.
             totals[stack["item"]]+=stack["count"]
     return totals
 
@@ -42,7 +51,7 @@ class Depleted(Blocked):
 
 
 # Observations are bounded by deadlines, so only world-changing commands use the budget.
-READS={"inspect","ae_info","survey","probe","yard","plot","gaps","gate"}
+READS={"inspect","ae_info","survey","probe","yard","plot","gaps","gate","grove"}
 
 
 TEST_WORLD="Auto Player Test"
@@ -132,6 +141,8 @@ class Driver:
             except Halt as e:
                 if str(e)!="Low air": raise
             after=self.breathe()
+            # Ore under a river floods the tunnel again every time. Go on with another vein.
+            if args["block"].endswith("_ore"): return after,first,after
             dry=0 if +(bag(after)-bag(start)) else dry+1
             # Two dives for nothing mean that the block is out of reach here.
             if dry>=2 or sum((bag(after)-bag(first)).values())>=args["count"]: return after,first,after
@@ -145,6 +156,7 @@ class Driver:
             s=self.bridge.state()
             if s.get("session")!=self.session: raise Halt("Stopped or changed world")
             if s.get("status")=="ready":
+                shore=None
                 try:
                     shore=self.do("survey").get("water")
                     if shore: self.walk(shore)
@@ -154,11 +166,16 @@ class Driver:
                     if str(e)!="Low air": raise
                 except Blocked as e:
                     print("Still swimming.",e,flush=True)
-                    here=self.state()["pos"]
                     try:
+                        here=self.state()["pos"]
+                        # Straight up on placed blocks. Each round starts a little higher, on what the last one left.
+                        if shore and self.tower(shore[1]+1):
+                            self.do("return",**dict(zip("xyz",shore)))
+                            return self.state()
                         if self.climb_out(here[0]+1,here[2]): return self.state()
                     except Halt as e:
                         if str(e)!="Low air": raise
+                    except Blocked as e: print("Not out yet.",e,flush=True)
                 continue
             if s.get("reason")!="Low air": raise Halt(s.get("reason") or "Not ready")
         raise Halt("Low air")
@@ -188,7 +205,7 @@ class Driver:
         started=False
         try:
             while time.monotonic()<deadline:
-                time.sleep(.22)
+                time.sleep(.15 if motion else .04 if "ticks" in self.features else .22)
                 now=self.state()
                 events=[]
                 for event in now["events"]:
@@ -226,7 +243,10 @@ class Driver:
                         raise Halt("Concurrent command detected")
                     if not receipt["ok"]:
                         raise Blocked(receipt["error"])
-                    time.sleep(.30)
+                    if "ticks" not in self.features: time.sleep(.30)
+                    elif action not in READS:  # The server sends the changed bag a tick or two after the answer.
+                        seen=now["tick"]
+                        while self.state()["tick"]<seen+3 and time.monotonic()<deadline: time.sleep(.03)
                     return receipt["data"],s,self.state()
             raise Halt("Command timed out")
         except Strayed as e:
@@ -338,7 +358,17 @@ class Driver:
         if self.shafts and recover and pos[1]>self.state()["pos"][1]+8: self.surface()
         if self.updated and recover and dist(self.state()["pos"][::2],pos[::2])>200: self.hop(pos[0],pos[2])
         if self.state()["pos"]!=list(pos):
-            self.do("return" if recover else "walk",**dict(zip("xyz",pos)))
+            try: self.do("return" if recover else "walk",**dict(zip("xyz",pos)))
+            except Halt: raise
+            except Blocked as e:
+                # Without a hammer Baritone cannot dig home from a mine. Go straight up on placed blocks.
+                here=self.state()["pos"]
+                if not recover or "Walk failed" not in str(e) or here[1]>pos[1]-4 or "shaft" not in self.features: raise
+                try: top=self.do("probe",x=here[0],y=here[1]-20,z=here[2])["top"]
+                except Halt: raise
+                except Blocked: raise e
+                if not self.tower(top[1]+1): raise
+                self.do("return",**dict(zip("xyz",pos)))
 
     def left(self,item):
         """Uses left on the best held copy, or None when unknown or not held."""
@@ -455,24 +485,25 @@ class Driver:
         pos=station["pos"]
         face=station.get("input","up")
         output=station.get("output","down")
+        exit=station.get("out",pos)  # A multiblock gives its product from another block.
         data=self.port("inspect",pos,face)
         if data["block"]!=station["block"]:
             raise Halt("Station changed")
-        if data.get("isFormed")=="false":
+        if (self.port("inspect",station["control"],"up") if "control" in station else data).get("isFormed")=="false":
             raise Blocked("Multiblock not formed")
         if data["items"] and not station.get("shared") and not station.get("mixed"):
             raise Blocked("Nonempty input port. Inspect before resuming.")
-        out=self.port("inspect",pos,output)
+        out=self.port("inspect",exit,output)
         ready=sum(i["count"] for i in out["items"] if i["item"]==target and i["extractable"])
         if ready and not station.get("own"):
             raise Blocked("Collect previous output before running another batch")
         if ready:  # Our own earlier batch finished while steam was building up.
-            self.transfer("extract",pos,output,target,min(64,ready))
+            self.transfer("extract",exit,output,target,min(64,ready))
         if station.get("own"):
             # An interrupted batch of something else may have ended here. It blocks the only output slot.
             for i in out["items"]:
                 if i["item"]!=target and i["extractable"]:
-                    self.port("extract",pos,output,item=i["item"],count=min(64,i["count"]))
+                    self.port("extract",exit,output,item=i["item"],count=min(64,i["count"]))
         for part in recipe["in"]:
             if "fluids" in part:
                 if sum(t["amount"] for t in data["tanks"] if t["fluid"] in part["fluids"])<part["count"]*batches:
@@ -488,8 +519,13 @@ class Driver:
                     raise Blocked("Verify required circuit setting "+part["nbt"])
         if fuel:
             self.refuel(station,fuel,fuel_count)
+        if pour:=recipe.get("pour"):
+            inputs=dict(inputs)
+            inputs.pop(pour["item"],None)  # The machine that makes the liquid gets it.
+            self.liquids.supply(station,recipe,batches,tend)
         if melt:=recipe.get("melt"):
             inputs=dict(inputs)
+            if self.liquids: self.liquids.clear(station,keep=melt["fluid"])
             self.melt(station,melt["item"],inputs.pop(melt["item"]),tend)
         for item,n in inputs.items():
             self.transfer("insert",pos,face,item,n)
@@ -511,13 +547,13 @@ class Driver:
             while time.monotonic()<check:
                 time.sleep(.9)
                 self.state()  # Notice F8, a pause or a world change between inspections.
-            result=self.port("inspect",pos,output)
+            result=self.port("inspect",exit,output)
             found=sum(i["count"] for i in result["items"] if i["item"]==target and i["extractable"])
             if found>=expected:
-                self.transfer("extract",pos,output,target,min(64,found))
+                self.transfer("extract",exit,output,target,min(64,found))
                 if station.get("clean"):  # Byproducts would fill the output slots.
                     for i in result["items"]:
                         if i["item"]!=target and i["extractable"]:
-                            self.port("extract",pos,output,item=i["item"],count=min(64,i["count"]))
+                            self.port("extract",exit,output,item=i["item"],count=min(64,i["count"]))
                 return found
         raise Blocked("Machine has not returned output. Inspect fuel, power, fluids and ports before retrying.")

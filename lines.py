@@ -107,16 +107,43 @@ TORCH="minecraft:torch"
 BUCKET,FULL="minecraft:bucket","minecraft:water_bucket"
 COALS=("minecraft:coal","minecraft:charcoal")
 VOLTS,SUPPLY=32,22.5  # Three high pressure boilers give 15 mB of steam a tick each. A turbine turns 2 mB into 1 EU.
-RESERVE,WATER=4600,5000  # Cooling from 1000 degrees takes 4140 mB. A dry hot boiler explodes when it is refilled.
-STEAM_TANKS=30000
+COZY=600  # Degrees to hold while electric work is waiting.
+LOAD=16  # Coal for a boiler at a time, 10 minutes of heat.
+RESERVE,WATER=4860,5000  # Cooling from 1000 degrees takes 4140 mB and every coal 80. A dry hot boiler explodes when it is refilled.
+STEAM_TANKS=40000  # Of the 48000 mB that three boilers hold.
+STEADY=38  # mB per tick that three hot boilers make for certain, of 45.
 PAILS=4
 SIZE,SLOTS=16,9
+NETWORK=3  # Acceptor, controller and drive.
 ROW=4
 # The extractor stands right before the assembler and pushes molten metal into it.
 MACHINES={"gtceu:bender":"gtceu:lv_bender","gtceu:macerator":"gtceu:lv_macerator","gtceu:wiremill":"gtceu:lv_wiremill",
-          "gtceu:extractor":"gtceu:lv_extractor","gtceu:assembler":"gtceu:lv_assembler"}
+          "gtceu:extractor":"gtceu:lv_extractor","gtceu:assembler":"gtceu:lv_assembler",
+          "gtceu:alloy_smelter":"gtceu:lv_alloy_smelter",  # The steam one has a single small boiler, and LV needs hundreds of alloy ingots.
+          "gtceu:compressor":"gtceu:lv_compressor",  # Forty walks to the lawn in two hours went to the steam one.
+          "gtceu:centrifuge":"gtceu:lv_centrifuge",
+          "gtceu:polarizer":"gtceu:lv_polarizer","gtceu:lathe":"gtceu:lv_lathe"}
+LATER={"gtceu:circuit_assembler":"gtceu:lv_circuit_assembler"}  # Needs parts that LV cannot make at first.
 FEEDS={"gtceu:assembler":"gtceu:extractor"}
 WRENCH="gtceu:iron_wrench"
+
+
+def steam_for(recipe):
+    """Steam in mB for one batch, with a tenth to spare. A turbine turns 2 mB into 1 EU."""
+    eu=max((e.get("eu",0) for e in recipe.get("tickIn",[])),default=0)
+    melt=recipe.get("melt",dict(eu=0,ticks=0,count=0))
+    return 2.2*(eu*recipe["ticks"]+melt["eu"]*melt["ticks"]*melt["count"])
+
+
+def shortfall(recipe):
+    """Steam that one batch takes out of the tanks while hot boilers keep refilling them."""
+    melt=recipe.get("melt",dict(ticks=0,count=0))
+    return max(0,steam_for(recipe)-STEADY*(recipe["ticks"]+melt["ticks"]*melt["count"]))
+
+
+def batches_on_steam(recipe):
+    """How many batches full tanks can carry."""
+    return max(1,int(.9*STEAM_TANKS//max(1,shortfall(recipe))))
 
 
 def part(x,z,block,front=None,stand=None):
@@ -142,17 +169,32 @@ def torches(size):
 
 
 def slot(n,block,front="north"):
-    """Machine number n beside the cable, and the cable blocks that reach it."""
-    if not 0<=n<SLOTS: raise Blocked("The machine row is full. Expand the platform first")
-    x=6+n
-    return ([part(i,ROW,CABLE,stand=(i,ROW+2)) for i in range(5,x+1)],part(x,ROW-1,block,front) if front else
-            part(x,ROW-1,block,stand=(x,ROW-3)))
+    """Machine number n beside the cable, and the cable blocks that reach it. A second row faces south on the other side of the cable."""
+    if not 0<=n<2*SLOTS: raise Blocked("Both machine rows are full. Expand the platform first")
+    x,back=6+n%SLOTS,n>=SLOTS
+    z=ROW+(1 if back else -1)
+    return ([part(i,ROW,CABLE,stand=(i,ROW+2)) for i in range(5,x+1)],part(x,z,block,"south" if back else front) if front else
+            part(x,z,block,stand=(x,ROW+3 if back else ROW-3)))
+
+
+def place_for(count):
+    """The next machine's place when this many stand. The second row starts with the three blocks of the ME network."""
+    return count if count<SLOTS else count+NETWORK
+
+
+def in_order(placed):
+    """Machines to build next. The extractor pushes into the assembler, so nothing may come between them."""
+    names=list(MACHINES)
+    if "gtceu:extractor" in placed and "gtceu:assembler" not in placed: names.insert(0,names.pop(names.index("gtceu:assembler")))
+    return names
 
 
 class Plant:
     """Builds and runs the powered base. Everything it places is written down before and after."""
     def __init__(self,route):
         self.route,self.factory,self.driver=route,route.factory,route.driver
+        self.readings,self.waited={},0  # Last look at each boiler, and seconds spent waiting for steam.
+        self.heat={}  # Degrees of each boiler at the last look.
         for kind in self.data.get("machines",{}): self.register(kind)
 
     @property
@@ -229,6 +271,8 @@ class Plant:
         if view["block"]!=HP_BOILER: raise Halt("Boiler missing at "+str(self.spot(boiler["at"])))
         water=sum(t["amount"] for t in view["tanks"] if t["fluid"]=="minecraft:water")
         fuel=sum(i["count"] for i in view["items"] if i["item"] in COALS)
+        self.readings[boiler["at"]]=(view.get("steam",0),fuel,water)
+        self.heat[boiler["at"]]=int(view.get("getCurrentTemperature",9999))
         return water,fuel,int(view.get("getCurrentTemperature",9999)),view.get("steam",0),view.get("getStatus")=="WORKING"
 
     @contextmanager
@@ -264,22 +308,36 @@ class Plant:
             if not water and heat>=90: raise Blocked("A boiler is dry and hot. Water would make it explode. Wait until it cools down")
             if water<WATER: self.driver.port("fill",self.spot(boiler["at"]),"up",item=FULL)
             water,fuel,heat,steam,burning=self.look(boiler)
-        if fuel<1 and steam<15000:
+        # The fire never goes out (user rule). With full tanks it only has to stay warm, because steam that finds no room is lost.
+        want=LOAD if steam<15000 else 4
+        if fuel<want/2 and (steam<15000 or heat<COZY):
             stock=self.factory.stock()
             coal=next((f for f in COALS if stock[f]),None)
             if not coal:
-                with self.off_grid(): self.route.coal(12)
+                with self.off_grid(): self.route.coal(3*want)
                 return self.tend(boiler)
-            self.driver.port("insert",self.spot(boiler["at"]),"up",item=coal,count=min(2,stock[coal]))
+            self.driver.port("insert",self.spot(boiler["at"]),"up",item=coal,count=min(want-fuel,stock[coal]))
         return steam
 
+    def keep_warm(self):
+        """Heating a cold boiler takes 10 minutes. While electric work is waiting, none of them may go out."""
+        for b in self.boilers(): self.tend(b)
+
+    def fits(self,recipe):
+        """Batches for one load. While the boilers heat up, what the steam in them carries is better than waiting for full tanks."""
+        full=batches_on_steam(recipe)
+        if not self.heat or min(self.heat.values())>=COZY: return full
+        now=int(.9*sum(r[0] for r in self.readings.values())//max(1,steam_for(recipe)))
+        return min(full,max(4,now))
+
     def raise_power(self,recipe,batches):
-        """Collect enough steam for the whole load before it starts. A machine that runs dry loses its progress."""
-        eu=max((e.get("eu",0) for e in recipe.get("tickIn",[])),default=0)
-        melt=recipe.get("melt",dict(eu=0,ticks=0,count=0))
-        need=min(STEAM_TANKS,ceil(2.2*(eu*recipe["ticks"]+melt["eu"]*melt["ticks"]*melt["count"])*batches))
+        """Collect the steam that a load uses beyond what the boilers make meanwhile. A machine that runs dry loses its progress."""
+        need=min(STEAM_TANKS,ceil(max(min(4,batches)*steam_for(recipe),batches*shortfall(recipe))))
         deadline=time.monotonic()+2400
+        asked=time.monotonic()
         while (have:=sum(self.tend(b) for b in self.boilers()))<need:
+            self.waited+=max(0,time.monotonic()-asked)
+            asked=time.monotonic()
             if time.monotonic()>deadline: raise Blocked(f"Only {have} of {need} mB steam after 40 minutes")
             if self.driver.meanwhile:
                 began=time.monotonic()
@@ -295,8 +353,8 @@ class Plant:
     def register(self,kind):
         row=self.data["machines"][kind]
         self.factory.stations[kind]=dict(block=row["block"],pos=self.spot(row["at"]),stand=self.spot(row["stand"]),own=True,
-                                         mixed=True,batch=8,electric=True,volts=VOLTS)
-        self.factory.prepare[kind]=self.raise_power
+                                         mixed=True,batch=64,electric=True,volts=VOLTS,molds=True)
+        self.factory.prepare[kind],self.factory.fits=self.raise_power,self.fits
         if FEEDS.get(kind) in self.data.get("pushes",[]):
             self.factory.stations[kind]["feeder"]=self.factory.stations[FEEDS[kind]]
 
@@ -307,12 +365,12 @@ class Plant:
         """Put a powered machine in the next free place of the row and let the planner use it."""
         self.need_power()
         if kind in self.data.get("machines",{}): return self.join(kind)  # Placed, but stopped before the last step.
-        n=len(self.data.get("machines",{}))
+        n=place_for(len(self.data.get("machines",{})))
         cables,plan=slot(n,block)
         self.stockpile([(f"cable {c['at'][0]}",c) for c in cables]+[(block,plan)])
         self.wire(cables)
         self.put(block,plan)
-        self.link(cables[-1],"north")
+        self.link(cables[-1],"south" if n>=SLOTS else "north")
         self.save(machines={**self.data.get("machines",{}),kind:dict(block=block,at=plan["at"],stand=plan["stand"])})
         self.register(kind)
         if kind in FEEDS: self.join(kind)
@@ -336,11 +394,11 @@ class Plant:
     def network(self,cells=1):
         """A small ME network at the end of the row. AE2 blocks join by touching. The cable feeds the acceptor with FE."""
         self.need_power()
-        n=max(len(self.data.get("machines",{})),SLOTS-3)
+        n=SLOTS  # The second row starts with it. Its cable is there once the first row has three machines.
         cables,acceptor=slot(n,"ae2:energy_acceptor",front=None)
         self.wire(cables)
         self.put("acceptor",acceptor)
-        self.link(cables[-1],"north")
+        self.link(cables[-1],"south")
         controller=self.put("controller",slot(n+1,"ae2:controller",front=None)[1])
         drive=self.put("drive",slot(n+2,"ae2:drive",front=None)[1])
         cell="ae2:item_storage_cell_1k"
@@ -356,4 +414,30 @@ class Plant:
             self.driver.walk(self.spot(slot(n+1,cell,front=None)[1]["stand"]),recover=True)
             time.sleep(2)
         else: raise Blocked("The ME network has no power. Check the acceptor and its cable")
-        self.save(network=dict(controller=controller,drive=drive))
+        self.save(network=dict(controller=controller,drive=drive,cells=cells))
+        self.measure()
+
+    def measure(self):
+        """Used and free storage, item types and channels of the ME network."""
+        net=self.data["network"]
+        self.driver.walk([net["controller"][0],net["controller"][1],net["controller"][2]+2],recover=True)
+        info=self.driver.port("ae_info",net["controller"],"up",item="minecraft:cobblestone")
+        self.route.keep(me={k:(info[v],u) for k,v,u in (("bytes used","usedBytes","bytes"),("bytes total","totalBytes","bytes"),("types used","usedTypes",""),
+            ("types total","totalTypes",""),("channels used","channels",""),("channels total","maxChannels",""),("energy stored","storedAE","AE")) if v in info})
+
+    def storage_left(self):
+        """Share of the ME storage that is free, by bytes or by types, whichever is scarcer. None without a network."""
+        me=self.route.data.get("me") or {}
+        shares=[1-me[f"{k} used"][0]/me[f"{k} total"][0] for k in ("bytes","types") if me.get(f"{k} total",(0,))[0]]
+        return min(shares) if shares else None
+
+    def more_storage(self):
+        """One more cell for the drive, which has room for ten."""
+        net=self.data["network"]
+        if net.get("cells",1)>=10: raise Blocked("The drive is full. It needs a second one")
+        cell="ae2:item_storage_cell_1k"
+        self.factory.batch({cell:1})
+        self.driver.walk([net["drive"][0],net["drive"][1],net["drive"][2]+2],recover=True)
+        self.driver.transfer("insert",net["drive"],"up",cell,1)
+        self.save(network=dict(net,cells=net.get("cells",1)+1))
+        self.measure()

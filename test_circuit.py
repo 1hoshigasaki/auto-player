@@ -44,6 +44,7 @@ class Workshop:
         self.chest=Counter()
         self.sources={b:(k,t) for k,(b,t) in HARVEST.items()}
         self.sources['minecraft:gravel']=('minecraft:flint',0)
+        self.sources['gtceu:rubber_log']=('gtceu:sticky_resin',0)  # And the log itself.
 
     def state(self):
         return dict(pos=self.home,world="Auto Player Test",nearby=[dict(block=v,pos=list(k)) for k,v in self.blocks.items()],items=[dict(slot=i,item=k,count=v) for i,(k,v) in enumerate((+self.inv).items())])
@@ -129,6 +130,7 @@ class Workshop:
         if op=='mine':
             key=self.sources[a['block']][0]
             self.inv[key]+=a['count']
+            if key=='gtceu:sticky_resin': self.inv['gtceu:rubber_log']+=a['count']
             self.check()
             return {}
         assert op=='craft',op

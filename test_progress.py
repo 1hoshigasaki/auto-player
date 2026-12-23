@@ -11,9 +11,12 @@ from unittest import TestCase
 from unittest.mock import patch
 import progress
 import foundry
+import grove
+import bank
+import oven
 import runner
 import smelting
-from planner import BENCH, CRAFT, FURNACE, SMELT, TOOLS, Factory, Graph, requirements
+from planner import BENCH, CRAFT, FURNACE, HOMEGROWN, SMELT, TOOLS, Factory, Graph, choose, requirements
 from progress import BOILER, BRICKS, COMPRESSOR, FULL, PBF, STEEL, Progress, structure
 from quests import Book
 from runner import Blocked, Driver, Halt
@@ -114,6 +117,7 @@ QUESTS=[("root",{BENCH:1,"minecraft:oak_log":6},{}),("iron",{"gtceu:raw_goethite
         ("bronze",{"gtceu:bronze_ingot":1},{"minecraft:clay_ball":32})]
 NEW=("claim","loadout","longmine","discard")
 FULL_SET=(*NEW,"shaft","axe","tunnel","patient")
+FULL_SET=(*FULL_SET,"crafts")
 PICK="minecraft:iron_pickaxe"
 
 
@@ -371,7 +375,15 @@ class World:
 
     def equip(self,item): return dict(equipped=item)
 
-    def craft(self,recipe):
+    def craft(self,recipe,count=1):
+        out,done=self.craft_one(recipe),1
+        while done<count:
+            try: self.craft_one(recipe)
+            except ValueError: break
+            done+=1
+        return dict(out or {},times=done)
+
+    def craft_one(self,recipe):
         r=self.recipes[recipe]
         need=requirements(r,self.bag)
         if need-self.bag: raise ValueError("Missing ingredients for "+recipe)
@@ -525,7 +537,7 @@ class TestRoute(TestCase):
         self.addCleanup(self.folder.cleanup)
         self.save=Path(self.folder.name)/"runtime"/"progress.json"
         for p in (patch.object(runner,"time",self.clock),patch.object(progress,"time",self.clock),
-                  patch.object(foundry,"time",self.clock),patch.object(smelting,"time",self.clock),patch("builtins.print")):
+                  patch.object(foundry,"time",self.clock),patch.object(grove,"time",self.clock),patch.object(oven,"time",self.clock),patch.object(bank,"time",self.clock),patch.object(smelting,"time",self.clock),patch("builtins.print")):
             p.start()
             self.addCleanup(p.stop)
 
@@ -746,6 +758,30 @@ class TestRoute(TestCase):
             driver.do("mine",block="minecraft:clay",count=64)
             self.assertEqual((world.bag["minecraft:clay_ball"],len(calls)),(mined,dives))
 
+    def test_a_flooded_tunnel_is_left_on_a_pillar(self):
+        """The shore was in sight but not in reach, and every other way out ended under water again."""
+        world=World(self.clock,START,features=FULL_SET)
+        driver=Driver(world,50)
+        done,rounds=[],[False,True]
+        def walk(pos): raise Blocked("Baritone stopped before reaching the target")
+        driver.walk=walk
+        driver.tower=lambda y: done.append(("tower",y)) or rounds.pop(0)
+        driver.climb_out=lambda x,z: False
+        driver.do=lambda action,**a: done.append((action,a)) or dict(water=[30,63,-20])
+        driver.breathe()
+        self.assertEqual([d for d in done if d[0]!="survey"],[("tower",64),("tower",64),("return",dict(x=30,y=63,z=-20))])
+
+    def test_ore_under_water_is_given_up_after_one_dive(self):
+        world=World(self.clock,START,features=FULL_SET)
+        driver=Driver(world,50)
+        calls=[]
+        def command(action,**a):
+            calls.append(action)
+            raise Halt("Low air")
+        driver.command,driver.breathe=command,lambda: world.state()
+        driver.dive("mine",block="gtceu:tin_ore",count=64)
+        self.assertEqual(len(calls),1)
+
     def test_steps_aside_when_a_chest_hides_the_boiler(self):
         world=World(self.clock,START,features=FULL_SET)
         world.pos=[0,64,0]
@@ -778,7 +814,27 @@ class TestRoute(TestCase):
             return insert(x,y,z,side,item,count)
         world.insert=counted
         route.factory.ensure("gtceu:compressed_fireclay",world.bag["gtceu:compressed_fireclay"]+16)
-        self.assertEqual(loads,[8,8])
+        self.assertEqual(loads,[16])
+
+    def test_firebricks_get_all_their_clay_pressed_first(self):
+        """The press is a walk away. One brick at a time took a round trip each."""
+        world=World(self.clock,START,features=FULL_SET)
+        route=self.open(world)
+        route.run()
+        dust,brick="gtceu:fireclay_dust","gtceu:firebrick"
+        world.bag["gtceu:compressed_fireclay"]=0
+        world.bag[dust]=24
+        world.bag["minecraft:coal"]+=16
+        route.wanted.add(dust)
+        route.store({dust:24})
+        loads=[]
+        insert=world.insert
+        def counted(x,y,z,side,item,count):
+            if item==dust and world.blocks.get((x,y,z))==COMPRESSOR: loads.append(count)
+            return insert(x,y,z,side,item,count)
+        world.insert=counted
+        route.factory.ensure(brick,world.bag[brick]+24)
+        self.assertEqual(loads,[24])
 
     def test_parts_for_a_row_of_crafts_are_made_together(self):
         world=World(self.clock,START,features=FULL_SET)
@@ -847,7 +903,7 @@ class TestRoute(TestCase):
             return insert(x,y,z,side,item,count)
         world.insert=counted
         route.factory.ensure(made,world.bag[made]+16)
-        self.assertEqual(loads,[8,8])
+        self.assertEqual(loads,[16])
 
     def test_slipping_off_the_column_does_not_end_the_run(self):
         world=World(self.clock,START,features=(*NEW,"shaft","axe"))
@@ -903,16 +959,18 @@ class TestRoute(TestCase):
         inside={"empty":(Counter(),0),"low":(Counter({iron:4,coal:8}),1),"full":(Counter({iron:30,coal:60}),1)}
         works.stations=lambda: list(inside)
         works.collect=lambda s: inside[s]
-        works.forecast=200
+        works.forecast,works.seconds=200,90
         loads=[]
         works.load=lambda s,items,n: loads.append((s,n))
         fetched=[]
         class Factory:
             def ensure(self,item,n): fetched.append((item,n))
         works.factory=Factory()
+        works.route=SimpleNamespace(owned=Counter)
         works.top_up()
-        self.assertEqual(loads,[("empty",32),("low",32)])
-        self.assertEqual(fetched,[(coal,64+56)])  # One trip for both.
+        self.assertEqual(loads,[("empty",64),("low",64),("full",64)])
+        self.assertEqual(fetched,[(coal,128+120+68),(iron,64+60+34)])  # One trip for both.
+        self.assertGreater(works.due,self.clock.now+1800)  # Not before the emptiest one runs low.
         loads.clear()
         works.forecast=50  # 36 are on their way, so only 14 more are needed.
         works.top_up()
@@ -921,10 +979,73 @@ class TestRoute(TestCase):
         works.load=short
         works.top_up()
 
+    def test_a_broken_hammer_does_not_strand_the_bot_in_a_mine(self):
+        world=World(self.clock,START,features=FULL_SET)
+        driver=Driver(world,50)
+        world.pos=[-54,53,-41]
+        steps=[]
+        def do(action,**a):
+            steps.append((action,a.get("y")))
+            if action=="probe": return dict(top=[-51,64,-40])
+            if action=="return":
+                if world.pos[1]<60: raise Blocked("Walk failed at [-54, 53, -41]. Stuck for 45 seconds at -54, 53, -41")
+                world.pos=[a["x"],a["y"],a["z"]]
+        def tower(y):
+            steps.append(("tower",y))
+            world.pos=[-54,y,-41]
+            return True
+        driver.do,driver.tower=do,tower
+        driver.walk([-94,64,22],recover=True)
+        self.assertEqual((world.pos,steps),([-94,64,22],[("return",64),("probe",33),("tower",65),("return",64)]))
+        world.pos=[0,63,0]  # On the surface it is something else.
+        driver.do=lambda *a,**k: (_ for _ in ()).throw(Blocked("Walk failed at the river"))
+        with self.assertRaisesRegex(Blocked,"river"): driver.walk([-94,64,22],recover=True)
+
+    def test_a_worn_out_file_counts_as_gone(self):
+        """GregTech refused a file with three uses left, and the bot kept trying with it."""
+        row=lambda slot,item,left: dict(slot=slot,item=item,count=1,left=left)
+        items=[row(0,"gtceu:iron_file",3),row(1,"gtceu:iron_saw",185),row(2,"minecraft:iron_pickaxe",3),row(3,"gtceu:iron_file",60)]
+        self.assertEqual(runner.bag(dict(items=items)),Counter({"gtceu:iron_file":1,"gtceu:iron_saw":1,"minecraft:iron_pickaxe":1}))
+        world=World(self.clock,START,features=(*FULL_SET,"spent"))
+        route=self.open(world)
+        state=world.state
+        world.state=lambda: dict(state(),items=items)
+        thrown=[]
+        route.throw=lambda item,n: thrown.append(item) or n
+        route.shed()
+        self.assertEqual(thrown,["gtceu:iron_file"])
+
+    def test_cold_furnaces_get_what_is_here_before_a_mining_trip(self):
+        works=foundry.Foundry.__new__(foundry.Foundry)
+        iron,coal="minecraft:iron_ingot","minecraft:coal"
+        chest=Counter({iron:137,coal:218})
+        inside={i:Counter() for i in range(4)}
+        works.stations=lambda: list(inside)
+        works.collect=lambda s: (inside[s].copy(),int(bool(inside[s])))
+        works.forecast,works.seconds=600,90
+        steps=[]
+        def load(s,items,n):
+            steps.append((s,n))
+            add=foundry.shortage(items,n,0)
+            chest.subtract(add)
+            inside[s]+=add
+        works.load=load
+        class Factory:
+            def ensure(self,item,n):
+                if chest[item]<n: steps.append("trip")
+                chest[item]=max(chest[item],n)
+        works.factory=Factory()
+        works.route=SimpleNamespace(owned=chest.copy)
+        works.top_up()
+        self.assertEqual(steps[:5],[(0,28),(1,27),(2,27),(3,27),"trip"])
+        self.assertEqual([foundry.fed(i) for i in inside.values()],[64]*4)
+
     def test_steel_for_the_next_machine_is_started_first(self):
-        route=self.open(World(self.clock,START,features=FULL_SET))
+        world=World(self.clock,START,features=FULL_SET)
+        route=self.open(world)
         class Works:
-            forecast,filled=0,[]
+            forecast,filled,due=0,[],0
+            def stations(self): return [1,2]
             def top_up(self): self.filled.append(self.forecast)
         route.go_home=lambda: None
         route.steel_ahead=26
@@ -932,10 +1053,19 @@ class TestRoute(TestCase):
         route.foundry=Works()
         route.start_steel("steam")
         route.start_steel("gtceu:lv_wiremill")
-        self.assertEqual(route.foundry.filled,[26])
-        route.steel_ahead=3
+        self.assertEqual(route.foundry.filled,[512])  # A stock for later, not only what the plan knows of.
+        world.bag["gtceu:steel_ingot"]=200
+        route.rounds()
+        self.assertEqual(route.foundry.filled,[512,312])
+        route.foundry.due=self.clock.now+500
+        route.rounds()
+        world.bag["gtceu:steel_ingot"]=512
         route.start_steel("gtceu:lv_wiremill")
-        self.assertEqual(route.foundry.filled,[26])
+        self.assertEqual(route.foundry.filled,[512,312])
+        route.gathering,route.foundry.due=True,0
+        world.bag["gtceu:steel_ingot"]=0
+        route.rounds()  # Not in the middle of an errand.
+        self.assertEqual(route.foundry.filled,[512,312])
 
     def test_used_up_places_are_remembered_and_the_search_widens(self):
         world=World(self.clock,START,features=FULL_SET)
@@ -982,9 +1112,9 @@ class TestRoute(TestCase):
         world=World(self.clock,START,features=(*FULL_SET,"single"))
         made=[]
         craft=world.craft
-        def counted(recipe):
+        def counted(recipe,count=1):
             made.append(recipe)
-            return craft(recipe)
+            return craft(recipe,count)
         world.craft=counted
         route=self.open(world,steel=8)
         route.run()
@@ -1095,6 +1225,97 @@ class TestRoute(TestCase):
         sent.clear()
         driver.do("tunnel",x=-160,y=20,z=-70)
         self.assertEqual([a["x"] for _,a in sent],[-133,-131,-160])
+
+    def test_tree_farm_is_planted_and_cut_before_any_trip(self):
+        world=World(self.clock,START,features=(*FULL_SET,"trash","grove"))
+        route=self.open(world)
+        driver,sent=route.driver,[]
+        do,logs=driver.do,{}
+        spots=[dict(pos=[-60+5*i,64,40],stand=[-61+5*i,64,40]) for i in range(8)]
+        def farm(action,**a):
+            if action in ("place","mine","grove"): sent.append((action,a))
+            if action=="trash":
+                world.bag[a["item"]]-=a["count"]
+                return dict(discarded=a["count"])
+            if action=="grove": return dict(logs=logs,saplings={},spots=spots,site=spots)
+            if action=="place":
+                world.bag[a["item"]]-=1
+                return {}
+            if action=="mine" and logs:
+                world.bag[a["block"]]+=a["count"]
+                world.bag["gtceu:rubber_sapling"]+=2
+                logs.clear()
+                return {}
+            return do(action,**a)
+        driver.do=farm
+        route.keep(home=[-72,64,18])
+        route.factory.home=[-72,64,18]
+        world.bag.update({"minecraft:oak_sapling":3,"gtceu:rubber_sapling":5})
+        planks=dict(items=["minecraft:oak_planks","gtceu:rubber_planks"],count=1)
+        self.assertEqual(choose(planks,Counter()),"minecraft:oak_planks")
+        route.shed()
+        self.assertIn("gtceu:rubber_sapling",route.wanted)
+        self.assertEqual((world.bag["minecraft:oak_sapling"],world.bag["gtceu:rubber_sapling"]),(0,5))
+        route.grove.tend()
+        self.assertEqual(Counter(a["item"] for op,a in sent if op=="place"),{"gtceu:rubber_sapling":5})
+        self.assertEqual(route.data["grove"],[-61,64,40])
+        self.assertEqual(choose(planks,Counter()),"gtceu:rubber_planks")
+        # Nothing has grown yet, so the farm says no and the usual trip follows.
+        self.clock.now+=600
+        self.assertFalse(route.grove.harvest("gtceu:sticky_resin",16))
+        self.clock.now+=600
+        logs["gtceu:rubber_log"]=20
+        sent.clear()
+        route.factory.gather("gtceu:rubber_log",16,())
+        self.assertEqual([a for op,a in sent if op=="mine"],[dict(block="gtceu:rubber_log",count=20)])
+        self.assertEqual(sum(op=="place" for op,_ in sent),2)
+        HOMEGROWN["wood"]="minecraft:oak"
+
+    def test_coke_oven_is_closed_and_its_coke_goes_into_steel(self):
+        rows=structure([2,64,7],[2,64,6],"south",height=3,bricks=oven.BRICK,controller=oven.OVEN,lid=True)
+        self.assertEqual(Counter(b for _,b,_ in rows),{oven.BRICK:25,oven.OVEN:1})
+        placed=set()
+        for pos,_,feet in rows:
+            x,y,z=pos
+            # Every block stands on another one, or hangs on the wall behind it.
+            self.assertTrue(y==64 or (x,y-1,z) in placed or (x,y,z+1) in placed)
+            placed.add((x,y,z))
+        self.assertNotIn((2,65,9),placed)
+        world=World(self.clock,START,features=(*FULL_SET,"veins"))
+        route=self.open(world)
+        with self.assertRaisesRegex(Blocked,"coke oven first"): route.oven.creosote(1)
+        route.keep(oven=dict(placed=26,stand=[2,64,6],pos=[2,65,8]))
+        inside,tank=Counter(),[0]
+        def port(op,pos,side,item=None,count=0):
+            if op=="inspect":
+                items=[dict(item=k,count=n,extractable=side!="up") for k,n in inside.items() if n and (k==oven.COAL)==(side=="up")]
+                return dict(block=oven.OVEN,isFormed="true",items=items,tanks=[dict(fluid="gtceu:creosote",amount=tank[0])] if side!="up" else [])
+            if op=="insert":
+                world.bag[item]-=count
+                inside[oven.COKE]+=count
+                tank[0]+=500*count
+            elif op=="extract":
+                inside[item]-=count
+                world.bag[item]+=count
+            elif op=="drain":
+                tank[0]-=1000
+                world.bag[item]-=1
+                world.bag[oven.CREOSOTE]+=1
+            return dict(moved=count)
+        route.driver.port=port
+        world.bag.update({oven.COAL:60,oven.BUCKET:2})
+        route.oven.creosote(2)
+        self.assertEqual((world.bag[oven.CREOSOTE],world.bag[oven.COKE],world.bag[oven.COAL],tank[0]),(2,4,56,0))
+        route.oven.tend()
+        self.assertEqual(world.bag[oven.COAL],32)
+
+    def test_steel_uses_coke_before_coal(self):
+        iron,coal,coke=foundry.IRON,foundry.COAL,foundry.COKE
+        self.assertEqual(foundry.fed(Counter({iron:10,coal:5,coke:3})),5)
+        self.assertEqual(foundry.shortage(Counter(),32,0),{iron:32,coal:64})
+        self.assertEqual(foundry.shortage(Counter(),32,10),{iron:32,coke:10,coal:44})
+        self.assertEqual(foundry.shortage(Counter({iron:8,coal:17}),32,0),{iron:24,coal:47})
+        self.assertEqual(foundry.shortage(Counter({iron:32,coal:64}),32,9),{})
 
     def test_takes_clay_from_the_river_first(self):
         world=World(self.clock,START,features=(*FULL_SET,"scoop"))

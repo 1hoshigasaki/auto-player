@@ -81,11 +81,11 @@ class Advisor:
         return [options[i],*options[:i],*options[i+1:]]
 
     def errands(self,rows,context,log):
-        if self.mode not in ("jobs","shadow") or len(rows)<2: return rows
+        if self.mode not in ("jobs","shadow","lead") or len(rows)<2: return rows
         pool=[dict(trip_cost=d,item=k,needed=n) for d,k,n in rows[:8]]
         i=self.choose("Prioritize a needed gathering trip during a machine wait. "
                       "Favor short trips that prevent another production stall.",pool,context)
-        applied=i if self.mode=="jobs" else 0
+        applied=i if self.mode in ("jobs","lead") else 0
         log.event("advice",mode=self.mode,source=self.last_source,local=rows[0][1],
                   recommended=rows[i][1],selected=rows[applied][1])
         return [rows[applied],*rows[:applied],*rows[applied+1:]]

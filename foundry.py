@@ -9,6 +9,7 @@ from runner import Blocked, Halt
 STEEL="gtceu:steel_ingot"
 IRON="minecraft:iron_ingot"
 COAL="minecraft:coal"
+COKE="gtceu:coke_gem"  # One does the work of two coal.
 PBF="gtceu:primitive_blast_furnace"
 BRICKS="gtceu:firebricks"
 
@@ -42,7 +43,20 @@ def construction_seconds(graph,lanes,stations,measured=0):
     return max(measured,(smelts/max(1,lanes)+compress)/20)
 
 
-FULL_LOAD = 32  # One stack of coal, 48 minutes of steel.
+FULL_LOAD = 64  # The furnace has three input slots, so a stack of iron and two of coal. 96 minutes of steel.
+WORTH = 8  # Smallest load that is worth the walk.
+
+
+def fed(items):
+    """Steel that this load will give."""
+    return min(items[IRON],items[COKE]+items[COAL]//2)
+
+
+def shortage(items,batches,coke):
+    """What to add for this many ingots. Coke first, as far as it reaches."""
+    short=max(0,batches-items[COKE]-items[COAL]//2)
+    use=min(short,coke)
+    return +Counter({IRON:batches-items[IRON],COKE:use,COAL:2*(short-use)-items[COAL]%2 if short>use else 0})
 
 
 class Foundry:
@@ -56,6 +70,7 @@ class Foundry:
                 or self.recipe["out"][0]["count"]!=1): raise Blocked("Check the live steel recipe")
         self.seconds=self.recipe["ticks"]/20
         self.forecast=0
+        self.due=0  # When the emptiest furnace needs its next load.
 
     def stations(self):
         return [self.factory.stations[PBF],*self.route.data.get("extra_furnaces",[])]
@@ -90,51 +105,82 @@ class Foundry:
         view=self.visit(s)
         contents=Counter()
         for row in view["items"]:
-            if row["item"] not in (IRON,COAL): raise Blocked("Unknown input in steel furnace")
+            if row["item"] not in (IRON,COAL,COKE): raise Blocked("Unknown input in steel furnace")
             contents[row["item"]]+=row["count"]
         # Complete a half-loaded furnace after interruption. Never reclaim or replace a working load.
         return contents,int(view.get("getStatus")=="WORKING")
 
     def load(self,s,items,batches):
-        needs=Counter({IRON:batches,COAL:2*batches})-items
+        needs=shortage(items,batches,self.route.owned()[COKE])
         if not needs: return
         start=time.monotonic()
         for _ in range(3):
             if needs[IRON]: self.factory.ensure(IRON,needs[IRON])
             if needs[COAL]: self.factory.ensure(COAL,needs[COAL])
+            if needs[COKE]: self.factory.ensure(COKE,needs[COKE])
             if not needs-self.factory.stock(): break
         else: raise Blocked("Insufficient iron and coal for the furnace")
         self.visit(s)
-        for item,n in needs.items(): self.driver.transfer("insert",s["pos"],"up",item,n)
-        if len(needs)==2:
+        for item,n in needs.items():
+            while n>0:
+                self.driver.transfer("insert",s["pos"],"up",item,min(64,n))
+                n-=64
+        if len(needs)>=2:
             elapsed=(time.monotonic()-start)/batches
             self.route.keep(feed_seconds=elapsed)
 
     def top_up(self):
         """Fill the furnaces before other long work, so that none of them runs dry in the meantime."""
+        self.due=time.monotonic()+600  # Also after a failure, so that a missing material is not asked for all the time.
         queue=[(s,*self.collect(s)) for s in self.stations()]
-        more=self.forecast-sum(min(items[IRON],items[COAL]//2)+busy for _,items,busy in queue)
-        coal,left=0,more
+        more=self.forecast-sum(fed(items)+busy for _,items,busy in queue)
+        cold=[(s,items) for s,items,busy in queue if not busy and not fed(items)]
+        if cold and more>=WORTH and (have:=min(more,fed(self.route.owned())))<min(more,FULL_LOAD*len(cold)):
+            # A trip takes a quarter of an hour. Whatever is here already can smelt in the meantime.
+            cold=cold[:max(1,have//WORTH)]
+            for i,(s,items) in enumerate(cold):
+                n=min(FULL_LOAD,have//len(cold)+(i<have%len(cold)))
+                if n<WORTH: break
+                try: self.load(s,items,n)
+                except Halt: raise
+                except Blocked as e:
+                    print("Left a furnace cold for now.",e,flush=True)
+                    break
+                more-=n
+            queue=[(s,*self.collect(s)) for s in self.stations()]
+        total,left,lots,coke=Counter(),more,[],self.route.owned()[COKE]
         for _,items,_ in queue:  # One trip for all furnaces.
-            loaded=min(items[IRON],items[COAL]//2)
+            loaded=fed(items)
             n=min(FULL_LOAD-loaded,left)
-            if n<FULL_LOAD//4: continue
-            coal+=max(0,2*(loaded+n)-items[COAL])
+            lots.append(loaded+(n if n>=WORTH else 0))
+            if n<WORTH: continue
+            needs=shortage(items,loaded+n,coke)
+            coke-=needs[COKE]
+            total+=needs
             left-=n
+        short=False
         try:
-            if coal: self.factory.ensure(COAL,coal)
+            for item in (COKE,COAL,IRON):
+                if total[item]: self.factory.ensure(item,total[item])
         except Halt: raise
-        except Blocked as e: print("Not enough coal for every furnace.",e,flush=True)
+        except Blocked as e:
+            print("Not enough iron or coal for every furnace.",e,flush=True)
+            short=True
+        lots=[]
         for s,items,_ in queue:
-            loaded=min(items[IRON],items[COAL]//2)
+            loaded=fed(items)
             n=min(FULL_LOAD-loaded,more)
-            if n<FULL_LOAD//4: continue  # Not worth the walk.
+            if short: n=min(n,fed(items+self.route.owned())-loaded)  # Whatever there is, so that it keeps running.
+            lots.append(loaded)
+            if n<WORTH: continue  # Not worth the walk.
             try: self.load(s,items,loaded+n)
             except Halt: raise
             except Blocked as e:
                 print("Left a furnace partly filled.",e,flush=True)
                 return
             more-=n
+            lots[-1]+=n
+        self.due=time.monotonic()+max(600,(min(lots)-8)*self.seconds)
 
     def ensure(self,target):
         deadline=time.monotonic()+self.seconds*max(2,target)*2+1800
@@ -143,10 +189,10 @@ class Foundry:
             queue=[self.collect(s) for s in self.stations()]
             held=self.factory.stock()[STEEL]
             if held>=target: break
-            pending=sum(min(items[IRON],items[COAL]//2)+busy for items,busy in queue)
+            pending=sum(fed(items)+busy for items,busy in queue)
             more=max(self.forecast,target-held)-pending
             empty=[(s,items) for s,(items,busy) in zip(self.stations(),queue)
-                   if not busy and not min(items[IRON],items[COAL]//2)]
+                   if not busy and not fed(items)]
             if more>0 and empty:
                 for i,(s,items) in enumerate(empty):
                     if more<=0: break
@@ -156,7 +202,7 @@ class Foundry:
                 continue
             if self.driver.meanwhile:
                 began=time.monotonic()
-                left=max(1,min((min(items[IRON],items[COAL]//2)+busy for items,busy in queue if busy),default=1))
+                left=max(1,min((fed(items)+busy for items,busy in queue if busy),default=1))
                 worked=self.driver.meanwhile(left*self.seconds,STEEL)
                 deadline+=time.monotonic()-began
                 if worked: continue

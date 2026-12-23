@@ -34,6 +34,8 @@ dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
     compileOnly files(baritone).builtBy(getBaritone)
     compileOnly files("${packMods}/appliedenergistics2-forge-15.4.6.jar", gtceu)
+    // For claiming chunks and keeping them loaded.
+    compileOnly files("${packMods}/ftb-chunks-forge-2001.3.6.jar", "${packMods}/ftb-library-forge-2001.2.9.jar", "${packMods}/ftb-teams-forge-2001.3.1.jar")
     // Forge loads this nested dependency at runtime. javac also needs it for PrimitiveWorkableMachine.
     compileOnly files(zipTree(gtceu).matching { include 'META-INF/jarjar/ldlib-forge-*.jar' })
     testImplementation 'junit:junit:4.13.2'

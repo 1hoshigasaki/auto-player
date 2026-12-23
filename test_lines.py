@@ -46,12 +46,13 @@ class Powered(World):
     CORNER=[8,64,8]
 
     def __init__(self,clock,bag,**args):
-        super().__init__(clock,bag,features=(*FULL_SET,"trash","platform","plant","raised"),**args)
+        super().__init__(clock,bag,features=(*FULL_SET,"trash","platform","plant","raised","bridge"),**args)
         self.recipes={r["id"]:r for r in (*RECIPES,*powered())}
         self.hill=0  # Blocks to dig away. Half of them drop as dirt.
         self.floor,self.fronts,self.open,self.settings=set(),{},set(),{}
         self.pushes,self.liquid={},Counter()
         self.fires,self.tank,self.energy,self.stock,self.work_left={},0,0,{},{}
+        self.river={(x,z) for x in range(3,7) for z in range(-60,60) if z!=11 or x<6}  # Narrower at one place.
         self.trashed,self.dropped,self.quarried=Counter(),Counter(),[]
         self.blocks.update({(1,64,0):BENCH,(0,64,1):FURNACE})
         from test_progress import Machine
@@ -61,7 +62,13 @@ class Powered(World):
 
     def plot(self,count): return dict(corner=self.CORNER,place=90,dig=self.hill,size=count)
     def cells(self,x,y,z,count): return [(x+i,y,z+j) for i in range(count) for j in range(count)]
-    def gaps(self,x,y,z,count): return dict(missing=sum(c not in self.floor for c in self.cells(x,y,z,count)),above=self.hill)
+    def gaps(self,x,y,z,count,side="up"):
+        if side=="up": return dict(missing=sum(c not in self.floor for c in self.cells(x,y,z,count)),above=self.hill)
+        way,lane=SIDES[side],(0,1) if side in ("east","west") else (1,0)
+        rows=[[(x+way[0]*i+lane[0]*j,y,z+way[2]*i+lane[1]*j) for j in (0,1)] for i in range(count)]
+        self.strip=[c for row in rows for c in row]
+        land=max((i+1 for i,row in enumerate(rows) if any((a,c) in self.river for a,_,c in row)),default=0)
+        return dict(missing=sum(c not in self.floor for c in self.strip),above=0,land=land if land<count else -1)
     def submit(self,action,session="",**a):
         if action!="platform": return super().submit(action,session,**a)
         self.tick()
@@ -69,7 +76,9 @@ class Powered(World):
         text="Platform finished"
         self.bag["minecraft:dirt"]+=self.hill//2
         self.hill=0
-        for cell in self.cells(**a):
+        side=a.pop("side",None)
+        if side: self.gaps(**a,side=side)
+        for cell in self.strip if side else self.cells(**a):
             if cell in self.floor: continue
             rock=next((k for k in STONES if self.bag[k]),None)
             if not rock:
@@ -140,8 +149,9 @@ class Powered(World):
 
     def wired(self,pos):
         """Follow open cable sides from a machine back to the front of the turbine."""
-        x,y,z=pos[0],pos[1],pos[2]+1
-        if ((x,y,z),"north") not in self.open: return False
+        x,y,z=pos
+        z,side=next(((z+d,s) for d,s in ((1,"north"),(-1,"south")) if ((x,y,z+d),s) in self.open),(0,""))
+        if not side: return False
         while self.blocks.get((x,y,z))==CABLE and ((x,y,z),"west") in self.open: x-=1
         return self.blocks.get((x,y,z))==TURBINE and self.fronts[x,y,z]=="east"
 
@@ -244,9 +254,9 @@ class Powered(World):
 
 KIT={"minecraft:iron_pickaxe":2,"minecraft:stone_pickaxe":1,"gtceu:iron_mining_hammer":1,"minecraft:iron_shovel":1,"gtceu:iron_axe":1,
      "gtceu:iron_hammer":1,"gtceu:iron_file":1,"gtceu:iron_wrench":1,"gtceu:iron_wire_cutter":1,"minecraft:coal":64,
-     "minecraft:bucket":4,TURBINE:1,HP_BOILER:3,CABLE:16,"gtceu:lv_bender":1,"gtceu:lv_macerator":1,"gtceu:lv_wiremill":1,"gtceu:lv_extractor":1,"gtceu:lv_assembler":1,"gtceu:iron_wrench":1,
+     "minecraft:bucket":4,TURBINE:1,HP_BOILER:3,CABLE:16,"gtceu:lv_bender":1,"gtceu:lv_macerator":1,"gtceu:lv_wiremill":1,"gtceu:lv_extractor":1,"gtceu:lv_assembler":1,"gtceu:lv_alloy_smelter":1,"gtceu:lv_compressor":1,"gtceu:lv_centrifuge":1,"gtceu:lv_polarizer":1,"gtceu:lv_lathe":1,"gtceu:iron_wrench":1,
      "gtceu:steel_ingot":20,"minecraft:stick":4}
-POWER_STAGES=("platform","power","gtceu:lv_bender","gtceu:lv_macerator","gtceu:lv_wiremill","gtceu:lv_extractor","gtceu:lv_assembler")
+POWER_STAGES=("platform","bridge","power","gtceu:lv_bender","gtceu:lv_macerator","gtceu:lv_wiremill","gtceu:lv_extractor","gtceu:lv_assembler","gtceu:lv_alloy_smelter","gtceu:lv_compressor","gtceu:lv_centrifuge","gtceu:lv_polarizer","gtceu:lv_lathe")
 
 
 class TestPlant(TestCase):
@@ -255,7 +265,7 @@ class TestPlant(TestCase):
         self.folder=tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
         self.save=Path(self.folder.name)/"runtime"/"progress.json"
-        for module in (runner,progress,lines):
+        for module in (runner,progress,lines,planner):
             p=patch.object(module,"time",self.clock)
             p.start()
             self.addCleanup(p.stop)
@@ -320,6 +330,22 @@ class TestPlant(TestCase):
         self.assertGreaterEqual(world.bag["minecraft:water_bucket"]+world.bag["minecraft:bucket"],4)
         self.assertIn("gtceu:bender",route.factory.stations)
 
+    def test_the_bender_gets_its_metal_in_one_trip(self):
+        world=Powered(self.clock,KIT)
+        route=self.build(world)
+        world.bag["gtceu:steel_ingot"]=60
+        route.store({"gtceu:steel_ingot":60})
+        trips=[]
+        fetch=route.fetch
+        def count(key,need):
+            before=world.bag[key]
+            fetch(key,need)
+            if key=="gtceu:steel_ingot" and world.bag[key]>before: trips.append(world.bag[key]-before)
+        route.fetch=count
+        have=world.bag["gtceu:steel_plate"]
+        route.factory.ensure("gtceu:steel_plate",have+45)
+        self.assertEqual((trips,world.bag["gtceu:steel_plate"]),([45],have+45))
+
     def test_a_leftover_in_the_output_does_not_block_a_machine(self):
         world=Powered(self.clock,KIT)
         route=self.build(world)
@@ -332,28 +358,43 @@ class TestPlant(TestCase):
         recipes=powered()
         source={r["id"]:r for r in recipes}
         coil=source["gtceu:assembler/coil_cupronickel"]
-        self.assertEqual(planner.melted(coil,source)["melt"],dict(item="gtceu:tin_alloy_ingot",count=1,eu=30,ticks=87))
+        self.assertEqual(planner.melted(coil,source)["melt"],dict(item="gtceu:tin_alloy_ingot",fluid="gtceu:tin_alloy",count=1,eu=30,ticks=87))
         coil["in"][-1]["count"]=100
         self.assertIsNone(planner.melted(coil,source))
 
     def test_a_machine_and_its_cables_are_planned_together(self):
-        route=self.build(Powered(self.clock,KIT))
+        world=Powered(self.clock,KIT)
+        route=self.build(world)
         plans=[]
         route.factory.unpack,route.factory.batch=lambda: None,lambda goals: plans.append(dict(goals))
-        cables,machine=lines.slot(6,"gtceu:lv_bender")
+        cables,machine=lines.slot(8,"gtceu:lv_bender")
+        for c in cables[-2:]:  # The first row is full in the end.
+            route.plant.data["placed"].pop(f"cable {c['at'][0]}")
+            del world.blocks[tuple(route.plant.spot(c["at"]))]
+        del world.blocks[tuple(route.plant.spot(machine["at"]))]
         rows=[(f"cable {c['at'][0]}",c) for c in cables]+[("another bender",machine)]
         route.plant.stockpile(rows)
         new=[n for n,_ in rows[:-1] if n not in route.plant.data["placed"]]
         self.assertTrue(new)
         self.assertEqual(plans,[{lines.CABLE:len(new),"gtceu:lv_bender":1}])
 
+    def test_machines_leave_room_for_the_storage_network(self):
+        spots=[lines.slot(lines.place_for(n),"x")[1]["at"] for n in range(lines.SLOTS+4)]
+        network=[lines.slot(lines.SLOTS+i,"x")[1]["at"] for i in range(3)]
+        self.assertFalse(set(spots)&set(network))
+        self.assertEqual(len(set(spots)),len(spots))
+        self.assertLess(lines.place_for(len(lines.MACHINES)+len(lines.LATER)),2*lines.SLOTS)
+
     def test_base_from_lawn_to_powered_bender(self):
         world=Powered(self.clock,KIT)
         route=self.build(world)
-        self.assertEqual(len(world.floor),256)
+        bridge={(x,z) for x,_,z in world.floor if x<8}
+        self.assertEqual((len(world.floor)-len(bridge),route.data["bridge"]["side"]),(256,"west"))
+        lane=min(z for _,z in bridge)
+        self.assertEqual(bridge,{(x,z) for x in range(3,8) for z in (lane,lane+1)})  # Over the river and not a block further.
         lamps=[p for p,b in world.blocks.items() if b==lines.TORCH]
         self.assertEqual(len(lamps),5)
-        for x,_,z in world.floor: self.assertLess(min(abs(x-p[0])+abs(z-p[2]) for p in lamps),14)
+        for x,_,z in (c for c in world.floor if c[0]>=8): self.assertLess(min(abs(x-p[0])+abs(z-p[2]) for p in lamps),14)
         self.assertEqual({world.fronts[p] for p in world.fires},{"west","north","south"})
         steel=lambda: route.owned()["gtceu:steel_ingot"]
         before=steel()
@@ -369,6 +410,56 @@ class TestPlant(TestCase):
             self.clock.now+=60
             world.tick()
         self.assertTrue(all(f.water and not f.temp for f in world.fires.values()))
+
+    def test_no_bridge_without_a_river(self):
+        world=Powered(self.clock,KIT)
+        world.river=set()
+        route=self.build(world)
+        self.assertEqual((len(world.floor),route.data["bridge"]["length"]),(256,0))
+        again=Powered(self.clock,KIT)
+        again.gaps=lambda **a: dict(missing=9,above=0,land=-1)  # The far side is a cliff.
+        route=self.open(again)
+        route.keep(platform=dict(corner=again.CORNER,size=16,laid=True,done=True))
+        route.bridge()
+        self.assertTrue(route.data["bridge"]["done"])
+
+    def test_boilers_stay_hot_while_electric_work_waits(self):
+        world=Powered(self.clock,{**KIT,"minecraft:coal":300})
+        route=self.build(world)
+        route.electric=3*lines.STEAM_TANKS
+        hot=[]
+        for i in range(90):  # An hour and a half of other work with a round between the parts.
+            self.clock.now+=60
+            world.tick()
+            route.rounds()
+            if i>20: hot.append(min(f.temp for f in world.fires.values()))
+        self.assertGreater(min(hot),400)
+        self.assertGreater(route.owned()["minecraft:coal"],150)
+        route.electric=0  # They stay hot without electric work too (user rule), until coal gets short.
+        for _ in range(30):
+            self.clock.now+=60
+            world.tick()
+            route.rounds()
+        self.assertGreater(min(f.temp for f in world.fires.values()),400)
+        world.bag["minecraft:coal"]=20
+        for _ in range(30):
+            self.clock.now+=60
+            world.tick()
+            route.rounds()
+        self.assertEqual(route.owned()["minecraft:coal"],20)
+
+    def test_cold_boilers_start_with_a_few(self):
+        """Full tanks take ten minutes. The steam for the first plates is there much sooner."""
+        plant=self.build(Powered(self.clock,KIT)).plant
+        plate=dict(tickIn=[dict(eu=24)],ticks=76)
+        look=lambda steam,heat: (plant.readings.update({i:(steam,2,9000) for i in range(3)}),plant.heat.update({i:heat for i in range(3)}))
+        plant.readings.clear(); plant.heat.clear()
+        look(0,120)
+        self.assertEqual(plant.fits(plate),4)
+        look(9000,400)
+        self.assertEqual(plant.fits(plate),6)
+        look(9000,900)
+        self.assertEqual(plant.fits(plate),32)
 
     def test_every_pause_resumes(self):
         for seed in range(4):
@@ -481,7 +572,7 @@ class TestPlant(TestCase):
         route=self.open(world)
         names=[s[0] for s in route.route()]
         self.assertGreater(names.index("platform"),names.index("gtceu:lp_steam_macerator"))
-        self.assertEqual(names[names.index("platform"):][:7],list(POWER_STAGES))
+        self.assertEqual(names[names.index("platform"):][:len(POWER_STAGES)],list(POWER_STAGES))
         self.assertEqual(names.count("gtceu:lv_macerator"),1)
         route.driver.features-={"plant"}  # An older bridge keeps the old route.
         self.assertNotIn("platform",[s[0] for s in route.route()])

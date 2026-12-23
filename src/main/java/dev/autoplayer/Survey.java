@@ -82,6 +82,8 @@ final class Survey {
         if (river!=null) result.put("river",river);
         var site = site(world,origin);
         if (site!=null) result.put("site",site);
+        var quad = quad(world,origin);
+        if (quad!=null) result.put("quad",quad);
         return result;
     }
 
@@ -165,6 +167,36 @@ final class Survey {
         }
         return null;
     }
+
+    /** Flat space for four blast furnaces that share walls: 5 by 5, with standing blocks in front of and behind both pairs. */
+    private static Map<String,Object> quad(Level world,BlockPos origin) {
+        for (var cursor : BlockPos.withinManhattan(origin,16,3,16)) {
+            var stand = cursor.immutable();
+            if (!world.hasChunkAt(stand) || !standable(world,stand)) continue;
+            for (var facing : Direction.Plane.HORIZONTAL)
+                if (quad(world,stand,facing))
+                    return Map.of("stand",xyz(stand),"back",xyz(stand.relative(facing.getOpposite())),"facing",facing.getName());
+        }
+        return null;
+    }
+
+    private static boolean quad(Level world,BlockPos stand,Direction facing) {
+        for (int depth=-1;depth<=7;depth++) for (int lat=-1;lat<=3;lat++) {
+            var base = stand.relative(facing,depth).relative(facing.getClockWise(),lat);
+            if (!world.hasChunkAt(base)) return false;
+            if (depth<1 || depth>5) {
+                if (lat>=0 && lat<=2 && !standable(world,base)) return false;
+                continue;
+            }
+            if (!ground(world,base)) return false;
+            for (int y=0;y<4;y++) {
+                boolean hollow = depth%2==0 && lat%2==0 && y>0;
+                if (hollow ? !world.getBlockState(base.above(y)).isAir() : !clear(world,base.above(y))) return false;
+            }
+        }
+        return true;
+    }
+
     /** Only scan a larger factory floor on request. Include walkways on the sides and a free exhaust. */
     static Map<String,Object> yard(ClientLevel world,BlockPos origin) {
         for (var cursor : BlockPos.withinManhattan(origin,16,3,16)) {
