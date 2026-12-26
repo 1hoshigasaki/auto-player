@@ -102,7 +102,7 @@ def migrate(world,name):
 
 def properties(world,port,difficulty):
     rows={"server-ip":"127.0.0.1","server-port":port,"online-mode":"false","level-name":world,"difficulty":difficulty,
-          "gamemode":"survival","force-gamemode":"false","max-players":3,"spawn-protection":0,"allow-flight":"true",
+          "gamemode":"survival","force-gamemode":"false","max-players":6,"spawn-protection":0,"allow-flight":"true",
           "view-distance":12,"simulation-distance":12,"enable-command-block":"false","enable-rcon":"false",
           "enable-query":"false","enforce-secure-profile":"false","motd":"Auto Player private server"}
     return f"# Written by server_world.py {datetime.now():%Y-%m-%d}. server-ip keeps this server on this PC only.\n"+"".join(

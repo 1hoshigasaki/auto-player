@@ -1,0 +1,28 @@
+{
+ "about": "Settings for bot copies only, written by nhworld.py. Reasons and later steps: docs/gtnh-light-client.md. Notes and later are for readers, the script ignores them.",
+ "options": {"mipmapLevels": 0, "soundCategory_master": 0.0, "maxFps": 30, "enableVsync": false, "fancyGraphics": false, "particles": 2, "ao": 0, "clouds": false},
+ "configs": [
+  {"file": "config/angelica-options.json", "key": "reducer.unfocused_fps_limit", "value": 30},
+  {"file": "config/angelica-options.json", "key": "performance.chunk_builder_threads", "value": 1},
+  {"file": "config/angelica-modules.cfg", "key": "chunkBuilderThreadCount", "value": 1},
+  {"file": "config/angelica-modules.cfg", "key": "workerThreadCount", "value": 2},
+  {"file": "config/angelica-modules.cfg", "key": "enableIris", "value": false},
+  {"file": "config/angelica-modules.cfg", "key": "enableEntityTextureAtlas", "value": false},
+  {"file": "config/angelica-modules.cfg", "key": "enableDynamicLights", "value": false},
+  {"file": "config/angelica-modules.cfg", "key": "enableHudCaching", "value": false}
+ ],
+ "leave_out": ["journeymap-", "betterloadingscreen-", "custommainmenu-", "gtnhcredits-", "bettercrashes-"],
+ "jvm": ["-Dautoplayer.dark=true", "-XX:ActiveProcessorCount=6", "-XX:+UseCompactObjectHeaders", "-XX:+UseStringDeduplication",
+  "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=30", "-XX:G1PeriodicGCInterval=300000", "-XX:ReservedCodeCacheSize=192m"],
+ "notes": {
+  "journeymap-": "Reads the 8192x8192 block atlas back into an int array: 256 MB of heap, and 256 MB more while it copies. CLIENT in the official list.",
+  "keep": {"txloader-": "Its folder ____gtnhoverridenames changes names of items, and the bridge sends names.", "NotEnoughItems-": "GregTech, Galacticraft, ModularUI and more require it.", "lwjgl3ify-": "Java 17+ needs it.", "duradisplay-, mousetweaks-, tictooltips-": "Classes of other mods name them, and nothing is won."},
+  "UseCompactObjectHeaders": "Needs Java 25. On an older Java the game does not start with it."
+ },
+ "later": [
+  {"step": "bare", "change": {"jvm": "-Dautoplayer.dark=bare in place of true"}, "after": "one good start with true"},
+  {"step": "heap", "change": {"memory in nhworld.py": 2560}, "after": "heap in the state stays under 1800 for an hour"},
+  {"step": "heap", "change": {"memory in nhworld.py": 2048}, "after": "heap in the state stays under 1400 for an hour"},
+  {"step": "angelica", "change": {"leave_out": "angelica-"}, "after": "the other steps, only when memory outside the heap is still the problem"}
+ ]
+}

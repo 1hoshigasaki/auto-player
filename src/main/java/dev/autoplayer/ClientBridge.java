@@ -36,7 +36,8 @@ public final class ClientBridge {
     private boolean dirty = true;
     private boolean stopKeyPressed;
     private boolean surfacing;
-    private Climb escape;
+    private Escape escape;
+    private boolean trapped, floating;
     private int dead;
     /** The session that ended with a death. The runner may go on from it. */
     private String revived = "";
@@ -60,6 +61,10 @@ public final class ClientBridge {
     private final Quit quit = System.getProperty("autoplayer.port")==null ? null : new Quit();
     private int joins, idle;
 
+    /** A menu that keeps us from acting. On a server the game goes on behind the pause menu, and a person needs that one to get the mouse out of our window. */
+    private static boolean menu(Minecraft mc) {
+        return mc.screen!=null && (mc.isPaused() || !(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen));
+    }
     /** The first login can time out while the game is still loading. Try again until it has worked once. */
     private void rejoin(Minecraft mc) {
         if (mc.player!=null) joins=5;
@@ -177,6 +182,8 @@ public final class ClientBridge {
             pilot.onBreak(sp.getUUID(),sp.level().dimension().location().toString(),e.getState().getBlock(),e.getPos());
     }
 
+    private int pictureIn;
+
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -187,6 +194,11 @@ public final class ClientBridge {
             return;
         }
         if (quit!=null) rejoin(mc);
+        // The frame of this tick shows the new view already. F2 does the same.
+        if (pictureIn>0 && --pictureIn==0) {
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory,mc.getMainRenderTarget(),text -> AutoPlayer.LOG.info("{}",text.getString()));
+            mc.options.hideGui=false;
+        }
         try {
             update(mc);
         } catch (RuntimeException | LinkageError problem) {
@@ -233,28 +245,33 @@ public final class ClientBridge {
             mc.setScreen(null);
         }
         // Holding jump does not help below a ceiling. Dig and climb straight up while there is air for it.
-        boolean calm = connected && player.isAlive() && !mc.isPaused() && mc.screen==null && !stopKeyPressed;
+        boolean calm = connected && player.isAlive() && !mc.isPaused() && !menu(mc) && !stopKeyPressed;
         if (escape==null && calm && remote && !pilot.diving() && player.isUnderWater() && player.getAirSupply()<200 && roofed()) {
+            var out = trapped ? null : Breath.find(mc,player.blockPosition());
             int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,player.getBlockX(),player.getBlockZ());
             try {
-                escape = new Climb(mc,player.blockPosition(),top,true);
+                escape = out!=null ? out : new Climb(mc,player.blockPosition(),top,true);
                 pilot.stop("Low air",false);
-                note("Digging up for air from "+player.getBlockY());
+                note(out!=null ? "Swimming "+out.length()+" blocks to the next air" : "Digging up for air from "+player.getBlockY());
             } catch (IllegalArgumentException problem) { note("Cannot dig up. "+problem.getMessage()); }
         }
         if (escape!=null) {
             String done = !calm ? "Stopped" : !player.isUnderWater() && player.getAirSupply()>=290 ? "Breathing again" : escape.tick(player);
             if (done!=null) {
                 escape.stop();
+                trapped = escape instanceof Breath && player.isUnderWater();  // Then only the way up is left.
                 escape = null;
                 note(done);
             }
         }
+        if (player==null || !player.isUnderWater()) trapped = false;
         // A stopped job leaves the player sinking. Hold jump until the head is out of the water.
         boolean rise = calm && escape==null && !pilot.diving()
                 && (player.getAirSupply()<80 || surfacing && player.isUnderWater());
-        if (rise || surfacing) mc.options.keyJump.setDown(rise);
+        boolean floats = calm && escape==null && remote && player.isInWater() && !player.onGround() && pilot.adrift();
+        if (rise || surfacing || floats || floating) mc.options.keyJump.setDown(rise || floats);
         surfacing = rise;
+        floating = floats;
         boolean emergency = stopKeyPressed;
         stopKeyPressed = false;
         Command cmd = server.poll();
@@ -274,7 +291,7 @@ public final class ClientBridge {
                 : escape!=null || surfacing || player.getAirSupply() < 40 && !pilot.diving() ? "Low air"
                 : dimension.equals("javd:void") ? "Void dimension · observation only"
                 : mc.isPaused() ? "Game paused"
-                : mc.screen != null ? "Close the in-game menu" : "";
+                : menu(mc) ? "Close the in-game menu" : "";
         if (emergency || (cmd != null && cmd.action().equals("stop"))) {
             if (connected && remote && ops.active()) Link.toServer(new Command("stop","",0,0,0,"",1,"up"),dimension);
             ops.cancel();
@@ -296,16 +313,24 @@ public final class ClientBridge {
                     receipt=Map.of("action","yard","ok",true,"time",System.currentTimeMillis(),
                             "data",Survey.yard(level,player.blockPosition()));
                 }
+                else if (cmd.action().equals("picture")) {
+                    player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,net.minecraft.world.phys.Vec3.atCenterOf(new BlockPos(cmd.x(),cmd.y(),cmd.z())));
+                    mc.options.hideGui=true;
+                    pictureIn=10;
+                    receipt=Map.of("action","picture","ok",true,"time",System.currentTimeMillis(),"data",Map.of("folder","screenshots"));
+                    note("Taking a picture");
+                }
                 else if (cmd.action().equals("survey")) {
                     var survey=Survey.read(level,player.blockPosition());
                     receipt=Map.of("action","survey","ok",true,"time",System.currentTimeMillis(),"data",survey);
                     note("Read ore types from loaded chunks");
                 }
-                else if (Set.of("probe","plot","gaps","gate","grove").contains(cmd.action())) {
+                else if (Set.of("probe","well","plot","gaps","gate","grove").contains(cmd.action())) {
                     var answer = new LinkedHashMap<String,Object>(Map.of("action",cmd.action(),"time",System.currentTimeMillis()));
                     try {
                         answer.put("data",switch (cmd.action()) {
                             case "probe" -> Shaft.probe(level,cmd.x(),cmd.y(),cmd.z());
+                            case "well" -> Well.find(level,net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(net.minecraft.resources.ResourceLocation.tryParse(cmd.block())),cmd.x(),cmd.z());
                             case "gate" -> Portal.spot(level,player.blockPosition());
                             case "grove" -> Grove.look(level,new BlockPos(cmd.x(),cmd.y(),cmd.z()),cmd.count());
                             case "plot" -> Floor.plot(level,player.blockPosition(),cmd.count());
@@ -317,9 +342,9 @@ public final class ClientBridge {
                         answer.put("error",ex.getMessage());
                     }
                     receipt=answer;
-                    note(cmd.action().equals("probe") ? "Checked columns for a shaft" : cmd.action().equals("grove") ? "Checked the tree farm" : "Checked ground for a platform");
+                    note(cmd.action().equals("probe") || cmd.action().equals("well") ? "Checked columns for a shaft" : cmd.action().equals("grove") ? "Checked the tree farm" : "Checked ground for a platform");
                 }
-                else if (!Set.of("walk","mine","return","scout","trek","shaft","tunnel","climb","dive","scoop","platform").contains(cmd.action())) {
+                else if (!Set.of("walk","mine","return","scout","trek","shaft","dig","tunnel","climb","dive","scoop","platform").contains(cmd.action())) {
                     if (host!=null) ops.send(cmd,player.getUUID(),dimension);
                     else ops.submit(cmd,player.getUUID(),dimension);
                     note("Started "+cmd.action()+" "+cmd.block());
@@ -347,7 +372,7 @@ public final class ClientBridge {
         state.put("reason",reason);
         state.put("session",session);
         state.put("versions",versions);
-        state.put("features",List.of("claim","loadout","longmine","discard","shaft","axe","industry","tunnel","patient","trash","platform","plant","raised","single","climb","dive","trek","scoop","nether","bridge","pipes","structures","veins","grove","liquids","anchor","unbuild","crafts","ticks","spent"));
+        state.put("features",List.of("toggle","covers","claim","loadout","longmine","discard","shaft","axe","industry","tunnel","patient","trash","platform","plant","raised","single","climb","dive","trek","scoop","nether","bridge","pipes","structures","veins","grove","liquids","anchor","unbuild","crafts","ticks","spent","soil","well"));
         state.put("tick",tick);
         state.put("crossed",crossed);
         state.put("events",history);
@@ -370,6 +395,7 @@ public final class ClientBridge {
                     .ifPresent(d -> state.put("death",List.of(d.pos().getX(),d.pos().getY(),d.pos().getZ())));
             state.put("yaw",Math.round(player.getYRot()));
             state.put("health",player.getHealth());
+            state.put("open",Shaft.open(player.level(),player.blockPosition()));
             state.put("maxHealth",player.getMaxHealth());
             state.put("food",player.getFoodData().getFoodLevel());
             state.put("armor",player.getArmorValue());

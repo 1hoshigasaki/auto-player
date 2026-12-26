@@ -123,9 +123,11 @@ def picture(route):
     for pos in route.chests(): add(pos,"gtceu:bronze_crate" if route.depot.done() else "minecraft:chest","storage","holds spare material")
     plant=d.get("plant",{})
     machines={r["block"]:k for k,r in plant.get("machines",{}).items()}
-    for name,pos in plant.get("placed",{}).items():
+    for full,pos in plant.get("placed",{}).items():
+        name=full.removeprefix("upper ")  # The second turbine and its boilers have the names of the first.
+        cable="gtceu:tin_double_cable" if full in plant.get("wide",[]) or full=="upper cable" else "gtceu:tin_single_cable"
         block=machines.get(name) and name or {"turbine":"gtceu:lv_steam_turbine","acceptor":"ae2:energy_acceptor","controller":"ae2:controller","drive":"ae2:drive"}.get(name)
-        block=block or ("gtceu:hp_steam_solid_boiler" if name.startswith("boiler") else "gtceu:tin_single_cable" if name.startswith("cable") else
+        block=block or ("gtceu:hp_steam_solid_boiler" if name.startswith("boiler") else cable if name.startswith(("cable","riser")) else "gtceu:bronze_crate" if " crate " in name else
                         "minecraft:torch" if name.startswith("torch") else name)
         area="ME network" if block.startswith("ae2:") else "power house" if "boiler" in name or name=="turbine" else "machine row"
         add(pos,block,area,f"runs {machines[name]} recipes" if name in machines else "")
@@ -151,7 +153,7 @@ def readings(route):
             if key in view: atlas.gauge(name,float("".join(c for c in str(view[key]) if c.isdigit()) or 0),"EU" if "Per" not in key else "EU/s")
     elif plant.powered():
         import lines, works
-        atlas.gauge("machine row power",lines.SUPPLY,"EU/t","estimate")
+        atlas.gauge("machine row power",lines.SUPPLY*(2 if plant.data.get("second") else 1),"EU/t","estimate")
         if route.works.done("turbines"): atlas.gauge("blast furnace line power",works.POWER,"EU/t","estimate")
         atlas.gauge("machine row work ahead",round(route.electric/2),"EU","estimate")
         atlas.gauge("waited for steam",round(plant.waited/60),"min this run")

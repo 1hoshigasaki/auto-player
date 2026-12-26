@@ -24,6 +24,7 @@ LONG=20  # Seconds without a command that count as a wait worth naming.
 
 class Quiet:
     """Used when nothing is recorded, for example in tests."""
+    desk=None
     def event(self,kind,**data): pass
     def action(self,name,args,seconds,**data): pass
 
@@ -31,6 +32,7 @@ class Quiet:
 class RunLog(Quiet):
     def __init__(self,folder=RUNS,clock=time,**about):
         self.clock,self.reads,self.read_seconds=clock,0,0.0
+        self.desk=None  # Tells the other agents and the website, see desk.py.
         folder=Path(folder)
         folder.mkdir(parents=True,exist_ok=True)
         stem=time.strftime("%Y%m%d-%H%M%S",time.localtime(clock.time()))
@@ -45,6 +47,7 @@ class RunLog(Quiet):
         try:
             with self.path.open("a",encoding="utf-8") as f: f.write(json.dumps(row,separators=(",",":"))+"\n")
         except OSError as e: print("Could not write the run log.",e,flush=True)  # Never stop a run for this.
+        if self.desk: self.desk.event(kind,data)
 
     def action(self,name,args,seconds,**data):
         if name in READS and "error" not in data:

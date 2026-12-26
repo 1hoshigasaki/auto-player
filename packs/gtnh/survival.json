@@ -1,0 +1,2793 @@
+{
+ "about": "What a bot must wear, carry and know before a planet, a ritual or a fight, and the order of armor upgrades. survival.py reads it. verified false means a guess or our own choice. Nothing was tried in the game. GregTech pollution is switched off in our run so it is not a danger here. Flux, taint and warp stay on",
+ "version": "GT New Horizons 2.9.3",
+ "ages": [
+  "stone",
+  "steam",
+  "lv",
+  "mv",
+  "hv",
+  "ev",
+  "iv",
+  "luv",
+  "zpm",
+  "uv"
+ ],
+ "items": {
+  "GalacticraftCore:item.oxygenMask": "oxygen_mask",
+  "GalacticraftCore:item.oxygenGear": "oxygen_gear",
+  "GalacticraftCore:item.oxygenTankLightFull": "tank_light",
+  "GalacticraftCore:item.oxygenTankMedFull": "tank_medium",
+  "GalacticraftCore:item.oxygenTankHeavyFull": "tank_heavy",
+  "GalacticraftCore:item.oxygenTankSuperHeavyFull": "tank_super",
+  "GalacticraftCore:item.oxygenTankUltraHeavyFull": "tank_ultra",
+  "GalacticraftCore:item.parachute": "parachute",
+  "GalacticraftCore:item.basicItem:19": "frequency_module",
+  "GalacticraftCore:tile.oxygenCollector": "oxygen_collector",
+  "GalacticraftCore:tile.oxygenCompressor": "oxygen_compressor",
+  "GalacticraftCore:tile.distributor": "oxygen_distributor",
+  "GalacticraftCore:tile.oxygenPipe": "oxygen_pipe",
+  "GalacticraftCore:tile.sealer": "oxygen_sealer",
+  "GalacticraftCore:tile.glowstoneTorch": "glowstone_torch",
+  "minecraft:leaves": "leaves",
+  "AWWayofTime:masterStone": "master_ritual_stone",
+  "AWWayofTime:ritualStone": "ritual_stone",
+  "AWWayofTime:activationCrystal:0": "activation_crystal_weak",
+  "AWWayofTime:activationCrystal:1": "activation_crystal_awakened",
+  "Thaumcraft:ItemSanitySoap": "sanitizing_soap"
+ },
+ "sets": {
+  "padding_t1": {
+   "item": "GalacticraftMars:item.thermalPadding",
+   "damage": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "padding_t2": {
+   "item": "GalaxySpace:item.ThermalPaddingT2",
+   "damage": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "spacesuit_set": {
+   "items": [
+    "GalaxySpace:item.spacesuit_helmet",
+    "GalaxySpace:item.spacesuit_plate",
+    "GalaxySpace:item.spacesuit_leg",
+    "GalaxySpace:item.spacesuit_boots"
+   ]
+  }
+ },
+ "oxygen": {
+  "ticks_per_unit": 9,
+  "tanks": {
+   "tank_light": 1000,
+   "tank_medium": 2000,
+   "tank_heavy": 4000,
+   "tank_super": 8000,
+   "tank_ultra": 16000
+  },
+  "compressor_units_per_tick": 2,
+  "damage": [
+   10,
+   15,
+   20
+  ],
+  "damage_every_seconds": 5,
+  "no_air_used_in": [
+   "rocket",
+   "lander",
+   "bubble"
+  ],
+  "note": "The quest says 8 min 20 s for a light tank, the code gives 7 min 30 s. We use the code",
+  "sources": [
+   "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/items/ItemOxygenTank",
+   "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/util/OxygenUtil",
+   "config/Galacticraft/core.conf",
+   "questbook:Space Race/0:824"
+  ],
+  "verified": true
+ },
+ "oxygen_regenerators": {
+  "answer": "No item or block has this name (language files of Galacticraft, GalaxySpace, AmunRa searched). What is meant is the group collector, compressor and bubble distributor. Later the Oxygen Sealer for a closed room. AmunRa's Hydroponics makes air from power and seeds alone, but comes after the T4 rocket",
+  "items": [
+   "GalacticraftCore:tile.oxygenCollector",
+   "GalacticraftCore:tile.oxygenCompressor",
+   "GalacticraftCore:tile.distributor",
+   "GalacticraftCore:tile.sealer",
+   "GalacticraftAmunRa:tile.machines4:1"
+  ],
+  "sources": [
+   "questbook:Space Race/0:1439",
+   "questbook:Space Race/-4603000547969448882:-8825008741784511339"
+  ],
+  "verified": true
+ },
+ "rockets": [
+  {
+   "tier": 1,
+   "age": "hv",
+   "item": "GalacticraftCore:item.spaceship",
+   "parts": {
+    "nose cone": 1,
+    "T1 heavy plates in the hull": 8,
+    "fins": 4,
+    "engine": 1,
+    "computer 1": 1,
+    "Moon lander": 1,
+    "small fuel canister": 2
+   },
+   "plates_in_all": 37,
+   "schematic": "none",
+   "fuel": "cetane-boosted diesel or RP-1",
+   "sources": [
+    "questbook:Space Race/0:810",
+    "questbook:Space Race/0:812"
+   ]
+  },
+  {
+   "tier": 2,
+   "age": "ev",
+   "item": "GalacticraftMars:item.spaceshipTier2",
+   "parts": {
+    "nose cone": 1,
+    "T2 heavy plates in the hull": 10,
+    "fins": 4,
+    "booster": 2,
+    "engine": 2,
+    "computer 2": 1,
+    "Mars lander": 1,
+    "small fuel canister": 3
+   },
+   "plates_in_all": 11,
+   "schematic": "Moon dungeon",
+   "fuel": "cetane-boosted diesel or RP-1",
+   "sources": [
+    "questbook:Space Race/0:1429",
+    "questbook:Space Race/0:1427",
+    "questbook:Space Race/0:1433"
+   ]
+  },
+  {
+   "tier": 3,
+   "age": "iv",
+   "item": "GalacticraftMars:item.itemTier3Rocket",
+   "parts": {
+    "heavy nose cone": 1,
+    "heavy engine": 1,
+    "heavy fins": 4,
+    "computer 3": 1,
+    "T3 lander": 1,
+    "medium fuel canister": 2
+   },
+   "plates_in_all": 38,
+   "schematic": "Mars dungeon",
+   "fuel": "dense hydrazine",
+   "sources": [
+    "questbook:Space Race/0:1454",
+    "questbook:Space Race/0:1453",
+    "questbook:Space Race/0:1446"
+   ]
+  },
+  {
+   "tier": 4,
+   "age": "iv",
+   "item": "GalaxySpace:item.Tier4Rocket",
+   "parts": {
+    "computer 4": 1
+   },
+   "plates_in_all": 13,
+   "schematic": "Ceres dungeon",
+   "fuel": "dense hydrazine",
+   "sources": [
+    "questbook:Space Race/0:1535",
+    "questbook:Space Race/0:1532",
+    "questbook:Space Race/0:1530"
+   ]
+  },
+  {
+   "tier": 5,
+   "age": "luv",
+   "item": "GalaxySpace:item.Tier5Rocket",
+   "parts": {
+    "nose cone 3": 1,
+    "engine 3": 4,
+    "fins 3": 6,
+    "booster 2": 4,
+    "large fuel canister": 2,
+    "computer 5": 1
+   },
+   "plates_in_all": 61,
+   "schematic": "Io dungeon",
+   "fuel": "CN3H7O3 (purple)",
+   "sources": [
+    "questbook:Space Race/0:1726",
+    "questbook:Space Race/0:1724",
+    "questbook:Space Race/0:1723"
+   ]
+  }
+ ],
+ "suits": {
+  "one_piece": [
+   "aug:spacesuit"
+  ],
+  "sets": [
+   "spacesuit_set",
+   "quantum_set",
+   "primordial_set",
+   "draconic_set"
+  ],
+  "note": "Four pieces from this list may also be mixed (IC2 quantum, Stellar, Ichorcloth, Primordial, Wyvern, Draconic, Infinity). It replaces only the pressure suit, never air or padding",
+  "sources": [
+   "jar:GalaxySpace-1.1.144.4 galaxyspace/core/handler/GSSpaceSuitHandler"
+  ],
+  "verified": true
+ },
+ "armor": {
+  "name": "Mechanical Armor",
+  "table": "gregtech:gt.blockmachines:12071",
+  "pieces": {
+   "helmet": [
+    "gregtech:itemHelmetMech",
+    15
+   ],
+   "chestplate": [
+    "gregtech:itemChestplateMech",
+    40
+   ],
+   "leggings": [
+    "gregtech:itemLeggingsMech",
+    30
+   ],
+   "boots": [
+    "gregtech:itemBootsMech",
+    15
+   ]
+  },
+  "pieces_made": "Forming press, HV: 96 stainless steel plates and 24 carbon plates for the four, 2,000 L IC2 coolant each, plus 4 molds",
+  "table_made": "4 energetic alloy plates, 2 HV robot arms, HV hull, computer monitor cover, Forestry worktable",
+  "cores": {
+   "nano": {
+    "tier": 1,
+    "age": "hv",
+    "item": "gregtech:gt.armorcore1",
+    "eu": 1000000,
+    "charge": "HV",
+    "made": "energy crystal, 64 fine energetic alloy wire, HV circuit"
+   },
+   "quantum": {
+    "tier": 2,
+    "age": "iv",
+    "item": "gregtech:gt.armorcore2",
+    "eu": 10000000,
+    "charge": "IV",
+    "made": "lapotronic orb, 64 fine HSS-G wire, 2 EV field generators"
+   },
+   "living": {
+    "tier": 3,
+    "age": "zpm",
+    "item": "gregtech:gt.armorcore3",
+    "eu": 100000000,
+    "charge": "ZPM",
+    "made": "energy module, 16 LuV superconductor wire, 2 ZPM field generators"
+   },
+   "singularity": {
+    "tier": 4,
+    "age": "uhv",
+    "item": "gregtech:gt.armorcore4",
+    "eu": null,
+    "charge": "never needed",
+    "made": "UHV parts and infinity"
+   }
+  },
+  "frames": {
+   "light": {
+    "tier": 1,
+    "protection": 1,
+    "movement": 2,
+    "utility": 0,
+    "prismatic": 0,
+    "block": 75
+   },
+   "medium": {
+    "tier": 1,
+    "protection": 1,
+    "movement": 0,
+    "utility": 2,
+    "prismatic": 0,
+    "block": 75
+   },
+   "heavy": {
+    "tier": 1,
+    "protection": 2,
+    "movement": 0,
+    "utility": 1,
+    "prismatic": 0,
+    "block": 75
+   },
+   "nimble": {
+    "tier": 2,
+    "protection": 1,
+    "movement": 3,
+    "utility": 1,
+    "prismatic": 0,
+    "block": 85
+   },
+   "adaptive": {
+    "tier": 2,
+    "protection": 2,
+    "movement": 1,
+    "utility": 1,
+    "prismatic": 1,
+    "block": 85
+   },
+   "tough": {
+    "tier": 2,
+    "protection": 3,
+    "movement": 0,
+    "utility": 2,
+    "prismatic": 0,
+    "block": 85
+   },
+   "lightning": {
+    "tier": 3,
+    "protection": 1,
+    "movement": 4,
+    "utility": 1,
+    "prismatic": 1,
+    "block": 95
+   },
+   "morphic": {
+    "tier": 3,
+    "protection": 2,
+    "movement": 1,
+    "utility": 2,
+    "prismatic": 2,
+    "block": 95
+   },
+   "bulwark": {
+    "tier": 3,
+    "protection": 4,
+    "movement": 1,
+    "utility": 1,
+    "prismatic": 1,
+    "block": 95
+   },
+   "infinity": {
+    "tier": 4,
+    "protection": 5,
+    "movement": 5,
+    "utility": 5,
+    "prismatic": 5,
+    "block": 100
+   }
+  },
+  "layout": {
+   "hv": {
+    "helmet": "medium",
+    "chestplate": "light",
+    "leggings": "medium",
+    "boots": "light"
+   },
+   "iv": {
+    "helmet": "adaptive",
+    "chestplate": "nimble",
+    "leggings": "adaptive",
+    "boots": "nimble"
+   },
+   "zpm": {
+    "helmet": "morphic",
+    "chestplate": "bulwark",
+    "leggings": "morphic",
+    "boots": "lightning"
+   }
+  },
+  "damage_eu": 100,
+  "rules": [
+   "Order in the table: armor, frame, core, augments. Take all augments out before changing frame or core",
+   "Each piece has its own core and its own charge",
+   "Below 100 EU for each point of damage it protects nothing",
+   "Falling out of the world, hunger, blood loss and lack of air go through it. Only the force field stops such damage",
+   "No augment gives food, more hearts or healing from EU. Food and hearts come from the healing axe, varied meals and heart canisters"
+  ],
+  "charging": "Like any electric tool: battery buffer or charger, on the ground. The armor does not give power away",
+  "sources": [
+   "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+   "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes",
+   "questbook:...Without Dying/651293234250794381:-6995168762643046700",
+   "questbook:...Without Dying/5597856868459694743:-6650389328785673046",
+   "questbook:...Without Dying/-3478160809996760788:-7993929316091213549",
+   "questbook:...Without Dying/313300031016551961:-7964363962430297176"
+  ],
+  "verified": true
+ },
+ "before": [
+  {
+   "id": "metal_armor",
+   "age": "steam",
+   "what": "Best metal armor there is",
+   "why": "Cheap protection until the electric age",
+   "sources": [],
+   "verified": false
+  },
+  {
+   "id": "heart_canisters",
+   "age": "lv",
+   "what": "Red Heart Canisters, up to 10",
+   "why": "One more heart each, stays in every later armor. Needs the 50 vis wand",
+   "sources": [
+    "questbook:Novice Thaumaturgy/5634689188638902693:-5362928539393889721"
+   ],
+   "verified": true
+  },
+  {
+   "id": "dark_steel_armor",
+   "age": "mv",
+   "what": "Dark steel armor (EnderIO)",
+   "why": "Can be upgraded. Skip it when HV is near",
+   "sources": [
+    "questbook:...Without Dying/0:139"
+   ],
+   "verified": false,
+   "optional": true
+  }
+ ],
+ "order": [
+  "table",
+  "pieces",
+  "core_nano",
+  "frames_hv",
+  "fallprotection",
+  "nightvision",
+  "hazmat",
+  "waterbreathing",
+  "magnet",
+  "soulbound",
+  "apprenticestriders",
+  "jetpack",
+  "core_quantum",
+  "frames_iv",
+  "spacesuit",
+  "milkinfusion",
+  "fireimmunity",
+  "vectoredjetpack",
+  "inertiacanceling",
+  "knockbackresistance",
+  "archmagestriders",
+  "core_living",
+  "frames_zpm",
+  "forcefield",
+  "creativeflight",
+  "eldritchstriders"
+ ],
+ "basics": {
+  "table": [
+   "hv",
+   "Modification Table"
+  ],
+  "pieces": [
+   "hv",
+   "The four armor pieces"
+  ],
+  "core_nano": [
+   "hv",
+   "Nano energy core in every piece"
+  ],
+  "frames_hv": [
+   "hv",
+   "Frames: medium, light, medium, light from head to feet"
+  ],
+  "core_quantum": [
+   "iv",
+   "Quantum energy core in every piece"
+  ],
+  "frames_iv": [
+   "iv",
+   "Frames: adaptive, nimble, adaptive, nimble"
+  ],
+  "core_living": [
+   "zpm",
+   "Living energy core in every piece"
+  ],
+  "frames_zpm": [
+   "zpm",
+   "Frames: morphic, bulwark, morphic, lightning"
+  ]
+ },
+ "augments": [
+  {
+   "id": "fallprotection",
+   "age": "hv",
+   "piece": "boots",
+   "slot": "protection",
+   "eu": "500 EU for each block fallen beyond the first",
+   "what": "Landing Gear",
+   "why": "First augment of all. The base in the garden world stands on a platform about 60 blocks up: a fall from there is about 57 damage and kills. With this it costs about 30,000 EU of the 1,000,000 in the boots",
+   "item": "gregtech:gt.augmentfallprotection",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "4 electrum frames, 2 HV pistons, wool, chip 1"
+  },
+  {
+   "id": "nightvision",
+   "age": "hv",
+   "piece": "helmet",
+   "slot": "utility",
+   "eu": "2 EU/t while on",
+   "what": "Optical Brightness Adjuster",
+   "why": "See in caves and in the Moon's night. Also takes blindness away. Has to be switched on",
+   "item": "gregtech:gt.augmentnightvision",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "IC2 night vision goggles, chip 1, HV circuit, stainless steel"
+  },
+  {
+   "id": "hazmat",
+   "age": "hv",
+   "piece": "chestplate",
+   "slot": "protection",
+   "eu": "none",
+   "what": "Protective Lining",
+   "why": "Full hazmat with one piece: radiation, gas, heat, cold, shock. Not against space",
+   "item": "gregtech:gt.augmenthazmat",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "IC2 hazmat suit, lead plates, chip 1"
+  },
+  {
+   "id": "waterbreathing",
+   "age": "hv",
+   "piece": "helmet",
+   "slot": "protection",
+   "eu": "5,000 EU for each refill of air",
+   "what": "Rebreather",
+   "why": "Ends drowning. Works in water only and gives no air in space",
+   "item": "gregtech:gt.augmentwaterbreathing",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "hazmat helmet, 2 HV pumps, 2 pufferfish, HV circuit, chip 1"
+  },
+  {
+   "id": "magnet",
+   "age": "hv",
+   "piece": "leggings",
+   "slot": "utility",
+   "eu": "8 EU/t only when items lie near",
+   "what": "Item Attractor",
+   "why": "Picks up drops within 8 blocks, so nothing is left behind in a shaft",
+   "item": "gregtech:gt.augmentmagnet",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true
+  },
+  {
+   "id": "soulbound",
+   "age": "hv",
+   "piece": "any",
+   "slot": "utility",
+   "eu": "none",
+   "what": "Soul Tether",
+   "why": "The piece stays with the player after a death. Put it on the helmet and the leggings first",
+   "item": "gregtech:gt.augmentsoulbound",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "4 dark steel, 2 EnderIO capacitors, name tag or similar, chip 1"
+  },
+  {
+   "id": "apprenticestriders",
+   "age": "hv",
+   "piece": "boots",
+   "slot": "movement",
+   "eu": "none stated",
+   "what": "Apprentice Striders",
+   "why": "Faster walk, higher jump, steps up a block, 4% vis discount",
+   "item": "gregtech:gt.augmentapprenticestriders",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "questbook:...Without Dying/5042306795224252994:-5054324916620002708"
+   ],
+   "verified": true
+  },
+  {
+   "id": "jetpack",
+   "age": "ev",
+   "piece": "chestplate",
+   "slot": "movement",
+   "eu": "20 EU/t while flying",
+   "what": "Jetpack",
+   "why": "Flight with hover. Ends most falls and climbing by ladder",
+   "item": "gregtech:gt.augmentjetpack",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "GraviSuite advanced jetpack, 4 tungstensteel plates, 2 rods, EV circuit, chip 1"
+  },
+  {
+   "id": "spacesuit",
+   "age": "iv",
+   "piece": "leggings",
+   "slot": "protection",
+   "eu": "none",
+   "what": "Astronaut's Equipment",
+   "why": "Stops the crushing pressure of Venus and Alpha Centauri Bb with one piece. It gives NO air and NO warmth: mask, gear, tanks and padding are still needed",
+   "item": "gregtech:gt.augmentspacesuit",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GalaxySpace-1.1.144.4 galaxyspace/core/handler/GSSpaceSuitHandler",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/util/OxygenUtil",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "4 EV circuits, 2 T2 and 2 T3 compressed plates, oxygen concentrator, chip 1"
+  },
+  {
+   "id": "swimspeed",
+   "age": "hv",
+   "piece": "leggings",
+   "slot": "movement",
+   "eu": "2 EU/t",
+   "what": "Fins",
+   "why": "Only for work under water. Two may be fitted",
+   "item": "gregtech:gt.augmentswimspeed",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true,
+   "optional": true
+  },
+  {
+   "id": "haste",
+   "age": "hv",
+   "piece": "chestplate",
+   "slot": "utility",
+   "eu": "4 EU/t",
+   "what": "Kinetic Actuators",
+   "why": "Haste II. The light frame of the chest has no room for it, so only with a medium frame and no jetpack",
+   "item": "gregtech:gt.augmenthaste",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true,
+   "optional": true
+  },
+  {
+   "id": "gogglesofrevealing",
+   "age": "hv",
+   "piece": "helmet",
+   "slot": "utility",
+   "eu": "none stated",
+   "what": "Goggles of Revealing",
+   "why": "For the bot that does Thaumcraft: sees nodes, 7% vis discount",
+   "item": "gregtech:gt.augmentgogglesofrevealing",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true,
+   "optional": true
+  },
+  {
+   "id": "apiarist",
+   "age": "hv",
+   "piece": "any",
+   "slot": "utility",
+   "eu": "none stated",
+   "what": "Bee Pacifier",
+   "why": "For the bee keeper: one piece counts as the whole suit",
+   "item": "gregtech:gt.augmentapiarist",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true,
+   "optional": true
+  },
+  {
+   "id": "cloak",
+   "age": "hv",
+   "piece": "chestplate",
+   "slot": "utility",
+   "eu": "8 EU/t",
+   "what": "Photon Diffraction Array",
+   "why": "Invisible. Little use for a worker",
+   "item": "gregtech:gt.augmentcloak",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true,
+   "optional": true
+  },
+  {
+   "id": "milkinfusion",
+   "age": "iv",
+   "piece": "helmet",
+   "slot": "utility",
+   "eu": "none in the code",
+   "what": "Milk Infusion",
+   "why": "Clears every bad effect twice a second: poison, wither, slowness. Also helps against many warp effects (our guess)",
+   "item": "gregtech:gt.augmentmilkinfusion",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true
+  },
+  {
+   "id": "fireimmunity",
+   "age": "iv",
+   "piece": "leggings",
+   "slot": "protection",
+   "eu": "2 EU/t",
+   "what": "Heat Dispersion System",
+   "why": "Fire and lava do nothing any more. The best single piece for miners and the Nether",
+   "item": "gregtech:gt.augmentfireimmunity",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "chip 2, mica foil, 4 ZPM fluid pipes, 4,000 L pyrotheum"
+  },
+  {
+   "id": "terrasteel",
+   "age": "iv",
+   "piece": "chestplate",
+   "slot": "utility",
+   "eu": "mana, not EU",
+   "what": "Terrestrial Enhancement",
+   "why": "Heals 1 point every 4 s while hunger is between 1 and 17. Needs Botania, which we leave out",
+   "item": "gregtech:gt.augmentterrasteel",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true,
+   "optional": true
+  },
+  {
+   "id": "vectoredjetpack",
+   "age": "iv",
+   "piece": "chestplate",
+   "slot": "movement",
+   "eu": "20 EU/t while flying",
+   "what": "Vectored Jetpack",
+   "why": "Better control. Uses the old jetpack up",
+   "item": "gregtech:gt.augmentvectoredjetpack",
+   "needs": [
+    "jetpack"
+   ],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "jetpack augment, chip 2, 4 IV motors, IV field generator, HSS-S rotors",
+   "replaces": "jetpack"
+  },
+  {
+   "id": "inertiacanceling",
+   "age": "iv",
+   "piece": "chestplate",
+   "slot": "movement",
+   "eu": "none stated",
+   "what": "Inertia Canceling",
+   "why": "Stops at once in the air, which makes flying by code exact",
+   "item": "gregtech:gt.augmentinertiacanceling",
+   "needs": [
+    "vectoredjetpack"
+   ],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true
+  },
+  {
+   "id": "knockbackresistance",
+   "age": "iv",
+   "piece": "leggings",
+   "slot": "protection",
+   "eu": "none stated",
+   "what": "Inertial Dampers",
+   "why": "No knockback. Useful in dungeons with lava",
+   "item": "gregtech:gt.augmentknockbackresistance",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true
+  },
+  {
+   "id": "archmagestriders",
+   "age": "iv",
+   "piece": "boots",
+   "slot": "movement",
+   "eu": "none stated",
+   "what": "Archmage Striders",
+   "why": "Faster still, 5% vis discount",
+   "item": "gregtech:gt.augmentarchmagestriders",
+   "needs": [
+    "apprenticestriders"
+   ],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "questbook:...Without Dying/-131871118535211501:-8356368985822588714"
+   ],
+   "verified": true,
+   "replaces": "apprenticestriders"
+  },
+  {
+   "id": "forcefield",
+   "age": "zpm",
+   "piece": "chestplate",
+   "slot": "protection",
+   "eu": "100,000 EU for each point of damage",
+   "what": "Force Field",
+   "why": "Blocks everything, also damage that goes through armor, as long as there is charge",
+   "item": "gregtech:gt.augmentforcefield",
+   "needs": [],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "jar:GTNewHorizonsCoreMod com/dreammaster/gthandler/MechanicalArmorRecipes"
+   ],
+   "verified": true,
+   "made": "chip 3, 4 ZPM emitters, 2 ZPM field generators, high-tier fluids"
+  },
+  {
+   "id": "creativeflight",
+   "age": "zpm",
+   "piece": "chestplate",
+   "slot": "movement",
+   "eu": "75 EU/t while flying",
+   "what": "Gravitational Control Module",
+   "why": "Free flight",
+   "item": "gregtech:gt.augmentcreativeflight",
+   "needs": [
+    "vectoredjetpack"
+   ],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "verified": true,
+   "replaces": "vectoredjetpack"
+  },
+  {
+   "id": "eldritchstriders",
+   "age": "zpm",
+   "piece": "boots",
+   "slot": "movement",
+   "eu": "none stated",
+   "what": "Eldritch Striders",
+   "why": "Fastest boots, 10% vis discount",
+   "item": "gregtech:gt.augmenteldritchstriders",
+   "needs": [
+    "archmagestriders"
+   ],
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor",
+    "questbook:...Without Dying/1061172869645287917:-5042745972489073782"
+   ],
+   "verified": true,
+   "replaces": "archmagestriders"
+  }
+ ],
+ "space_checks": [
+  {
+   "id": "rocket",
+   "need": {
+    "state": "rocket_tier",
+    "at_least": "tier"
+   },
+   "why": "A rocket reaches only planets up to its own tier",
+   "runs_out": "Do not fly. Build the next tier",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Rockets"
+   ]
+  },
+  {
+   "id": "fuel",
+   "need": {
+    "state": "fuel_percent",
+    "at_least": 100
+   },
+   "why": "Fuel for the way back is in the same tank. A full tank is enough for both ways",
+   "runs_out": "Stay beside the base on the planet. Another bot brings fuel and a loader with its own rocket",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/entities/EntityTier1Rocket"
+   ]
+  },
+  {
+   "id": "sky",
+   "need": {
+    "state": "sky_clear",
+    "is": true
+   },
+   "why": "The rocket flies straight up. A block in the way destroys it",
+   "runs_out": "Before the launch: clear the column up to the sky limit",
+   "sources": [
+    "questbook:Space Race/0:820"
+   ]
+  },
+  {
+   "id": "mask",
+   "need": {
+    "wear": [
+     "oxygen_mask"
+    ]
+   },
+   "why": "Without mask, gear or air the player takes 10 damage at once, 15 after 5 s, then more. No armor of the pack replaces the mask",
+   "runs_out": "Sit in the rocket at once. Nobody needs air in there",
+   "sources": [
+    "questbook:Space Race/0:823",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/entities/player/GCPlayerHandler"
+   ],
+   "when": {
+    "no_air": true
+   }
+  },
+  {
+   "id": "gear",
+   "need": {
+    "wear": [
+     "oxygen_gear"
+    ]
+   },
+   "why": "It joins the tanks to the mask. No armor replaces it",
+   "runs_out": "Sit in the rocket at once",
+   "sources": [
+    "questbook:Space Race/0:822",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/util/OxygenUtil"
+   ],
+   "when": {
+    "no_air": true
+   }
+  },
+  {
+   "id": "tanks_worn",
+   "need": {
+    "wear": [
+     "tank_light",
+     "tank_medium",
+     "tank_heavy",
+     "tank_super",
+     "tank_ultra"
+    ],
+    "count": 2
+   },
+   "why": "Two tanks fit. When the first is empty the second goes on alone",
+   "runs_out": "Change tanks when the first is empty, not when both are",
+   "sources": [
+    "questbook:Space Race/0:824",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/entities/player/GCPlayerHandler"
+   ],
+   "when": {
+    "no_air": true
+   }
+  },
+  {
+   "id": "air",
+   "need": {
+    "state": "air",
+    "at_least": 4000
+   },
+   "why": "4,000 units last 30 minutes: 1 unit every 9 ticks. That is 4 light tanks, as the wiki list says. The bubble has to stand before that is over",
+   "runs_out": "Under 1,000 left: go back to the base or the rocket. Empty: get into the rocket or lander, there no air is used",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/util/OxygenUtil"
+   ],
+   "when": {
+    "no_air": true
+   }
+  },
+  {
+   "id": "oxygen_base",
+   "need": {
+    "carry": {
+     "oxygen_collector": 1,
+     "oxygen_compressor": 1,
+     "oxygen_distributor": 1,
+     "oxygen_pipe": 10,
+     "leaves": 64
+    }
+   },
+   "why": "This is the machine group that makes air on site. Leaves give the oxygen, the compressor fills a light tank in 25 s, the distributor makes a bubble to breathe in",
+   "runs_out": "No collector: open a LOX canister in the compressor or fly home",
+   "sources": [
+    "questbook:Space Race/0:1439",
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/tile/TileEntityOxygenCompressor"
+   ],
+   "when": {
+    "no_air": true
+   }
+  },
+  {
+   "id": "power",
+   "need": {
+    "carry": {
+     "generator": 1,
+     "generator_fuel": 1,
+     "battery": 2
+    }
+   },
+   "why": "Oxygen machines take batteries or RF, not GregTech cables. Miners need the generator",
+   "runs_out": "Batteries empty: charge at the generator. No fuel: stop the miners first, keep the oxygen",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "questbook:Space Race/0:2848"
+   ]
+  },
+  {
+   "id": "padding_1",
+   "need": {
+    "wear": [
+     "padding_t1",
+     "padding_t2"
+    ]
+   },
+   "why": "All four pieces. Without them body heat falls or rises until 1.5 damage comes again and again",
+   "runs_out": "Go into a breathable bubble: there the heat goes back to normal",
+   "sources": [
+    "questbook:Space Race/0:1462",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/entities/player/GCPlayerHandler"
+   ],
+   "when": {
+    "padding": 1
+   }
+  },
+  {
+   "id": "padding_2",
+   "need": {
+    "wear": [
+     "padding_t2"
+    ]
+   },
+   "why": "All four pieces of tier 2. They also stop radiation",
+   "runs_out": "Go into a breathable bubble: it stops the radiation too",
+   "sources": [
+    "questbook:Space Race/0:1473",
+    "questbook:Space Race/0:2072",
+    "jar:GalaxySpace-1.1.144.4 galaxyspace/core/handler/GSEventHandler"
+   ],
+   "when": {
+    "padding": 2
+   }
+  },
+  {
+   "id": "pressure",
+   "need": {
+    "suit": true
+   },
+   "why": "Above pressure 50 every missing piece costs 100 damage each tick, above 60 it is 1,000. Armor does not help",
+   "runs_out": "Nothing helps up there. Never take a piece off outside",
+   "sources": [
+    "questbook:Space Race/0:1733",
+    "jar:GalaxySpace-1.1.144.4 galaxyspace/core/handler/GSEventHandler"
+   ],
+   "when": {
+    "pressure": 16
+   }
+  },
+  {
+   "id": "parachute",
+   "need": {
+    "wear": [
+     "parachute"
+    ]
+   },
+   "why": "The way home ends in a fall from the top of the Overworld",
+   "runs_out": "No parachute: jetpack or landing gear with charge. Else do not fly home, ask for one",
+   "sources": [
+    "questbook:Space Race/0:830",
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ]
+  },
+  {
+   "id": "flight",
+   "need": {
+    "wear": [
+     "aug:jetpack",
+     "aug:vectoredjetpack",
+     "aug:creativeflight",
+     "jetpack"
+    ]
+   },
+   "why": "There is no ground between the asteroids",
+   "runs_out": "Stay on the rock where the rocket stands",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ],
+   "when": {
+    "void": true
+   }
+  },
+  {
+   "id": "food",
+   "need": {
+    "carry": {
+     "food": 16
+    },
+    "or_hold": [
+     "healing_axe"
+    ]
+   },
+   "why": "Nothing grows up there. A healing axe does the same",
+   "runs_out": "Under 6 hunger with no food: fly home while the health still fills",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ]
+  },
+  {
+   "id": "health",
+   "need": {
+    "state": "health",
+    "at_least": 20
+   },
+   "why": "One missed breath costs 10",
+   "runs_out": "Eat and wait in the bubble",
+   "sources": [
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/entities/player/GCPlayerHandler"
+   ]
+  },
+  {
+   "id": "weapon",
+   "need": {
+    "hold": [
+     "crossbow",
+     "sword"
+    ]
+   },
+   "why": "Evolved mobs hunt at night and carry their own air",
+   "runs_out": "Go into the lit base and close it",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ]
+  },
+  {
+   "id": "light",
+   "need": {
+    "carry": {
+     "glowstone_torch": 32
+    }
+   },
+   "why": "Normal torches go out where there is no air",
+   "runs_out": "Use lamps or glowstone",
+   "sources": [
+    "questbook:Space Race/0:1441",
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ]
+  },
+  {
+   "id": "tools",
+   "need": {
+    "carry": {
+     "pickaxe": 1,
+     "wrench": 1
+    }
+   },
+   "why": "To take machines down again for the way home",
+   "runs_out": "Leave the machines, never the rocket",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ],
+   "verified": false
+  },
+  {
+   "id": "armor_charge",
+   "need": {
+    "state": "armor_charge_percent",
+    "at_least": 80
+   },
+   "why": "Empty armor protects nothing",
+   "runs_out": "Charge at the battery box in the base",
+   "sources": [
+    "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+   ],
+   "when": {
+    "_powered_armor": true
+   }
+  },
+  {
+   "id": "landing",
+   "need": {
+    "state": "can_land",
+    "is": true
+   },
+   "why": "Hold space in the lander until it falls slower than 20 m/s. Above 40 m/s it explodes and the rocket in it is lost",
+   "runs_out": "Lander gone: sit in the bubble and ask for a second rocket",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core/entities/EntityLander"
+   ]
+  },
+  {
+   "id": "unload",
+   "need": {
+    "state": "free_slots",
+    "at_least": 12
+   },
+   "why": "The lander hands back the rocket, its fuel and the 9 pads. Take them first of all: they are the way home",
+   "runs_out": "Put a hopper under the lander if its window does not open",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Space",
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ]
+  }
+ ],
+ "space_advice": [
+  {
+   "id": "frequency",
+   "need": {
+    "wear": [
+     "frequency_module"
+    ]
+   },
+   "why": "Without it there is no sound. A bot does not need it, but the Moon lander recipe does",
+   "runs_out": "-",
+   "sources": [
+    "questbook:Space Race/0:818"
+   ],
+   "when": {
+    "no_air": true
+   }
+  },
+  {
+   "id": "day",
+   "need": {
+    "state": "moon_day",
+    "is": true
+   },
+   "why": "Land when the overlay shows D",
+   "runs_out": "At night stay in the closed base",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ],
+   "only": [
+    "moon"
+   ]
+  },
+  {
+   "id": "soulbound",
+   "need": {
+    "wear": [
+     "aug:soulbound"
+    ]
+   },
+   "why": "A death on the Moon sends the player home without the things",
+   "runs_out": "The rocket stays on the Moon. Note its place before each trip",
+   "sources": [
+    "questbook:Space Race/0:1068"
+   ]
+  }
+ ],
+ "goals": {
+  "moon": {
+   "kind": "space",
+   "dim": 28,
+   "tier": 1,
+   "age": "hv",
+   "no_air": true,
+   "padding": 0,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [
+    "ilmenite and bauxite (titanium)",
+    "meteoric iron from small ores, Y 50-70",
+    "bastnasite, chromite",
+    "512 each of moon turf, dirt, rock",
+    "T2 schematic from the dungeon"
+   ],
+   "dangers": [
+    "Night lasts 80 minutes and is full of mobs. Land in the day",
+    "Meteors fall and break blocks",
+    "Normal torches go out"
+   ],
+   "sources": [
+    "questbook:Space Race/0:1072",
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "jar:Galacticraft-3.4.41-GTNH micdoodle8/mods/galacticraft/core WorldProviderMoon"
+   ]
+  },
+  "mars": {
+   "kind": "space",
+   "dim": 29,
+   "tier": 2,
+   "age": "ev",
+   "no_air": true,
+   "padding": 1,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [
+    "desh",
+    "tungstate, scheelite",
+    "T3 schematic from the dungeon",
+    "bacterial sludge"
+   ],
+   "dangers": [
+    "Cold: without padding the player freezes",
+    "Vines in caves poison",
+    "Boss: Evolved Creeper, 600 health, weapons do nothing. Hit his TNT back"
+   ],
+   "sources": [
+    "questbook:Space Race/0:1446",
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "phobos": {
+   "kind": "space",
+   "dim": 38,
+   "tier": 2,
+   "age": "ev",
+   "no_air": true,
+   "padding": 1,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [],
+   "dangers": [
+    "Low gravity: long jumps, slow falls"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "deimos": {
+   "kind": "space",
+   "dim": 40,
+   "tier": 2,
+   "age": "ev",
+   "no_air": true,
+   "padding": 1,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [
+    "scheelite"
+   ],
+   "dangers": [
+    "Low gravity"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "asteroids": {
+   "kind": "space",
+   "dim": 30,
+   "tier": 3,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [
+    "naquadah",
+    "ilmenite, titanium"
+   ],
+   "dangers": [
+    "No ground: a wrong step is a fall into the void. Jetpack or tether first",
+    "Meteors"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ],
+   "void": true
+  },
+  "ceres": {
+   "kind": "space",
+   "dim": 42,
+   "tier": 3,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 1,
+   "bring_home": [
+    "T4 schematic from the dungeon"
+   ],
+   "dangers": [
+    "Radiation",
+    "Boss: Evolved Blaze, 900 health"
+   ],
+   "sources": [
+    "questbook:Space Race/0:1530",
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "callisto": {
+   "kind": "space",
+   "dim": 45,
+   "tier": 3,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [
+    "callisto ice",
+    "platinum, chromite",
+    "ledox"
+   ],
+   "dangers": [
+    "Cold"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "ganymede": {
+   "kind": "space",
+   "dim": 43,
+   "tier": 3,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [
+    "bauxite, titanium",
+    "platinum, scheelite"
+   ],
+   "dangers": [
+    "Cold"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "europa": {
+   "kind": "space",
+   "dim": 35,
+   "tier": 3,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 1,
+   "bring_home": [
+    "ledox",
+    "chrome",
+    "salt water"
+   ],
+   "dangers": [
+    "Radiation",
+    "Cold Blazes spawn everywhere"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "ross128b": {
+   "kind": "space",
+   "dim": 64,
+   "tier": 3,
+   "age": "iv",
+   "no_air": false,
+   "padding": 0,
+   "pressure": 0,
+   "radiation": 0,
+   "bring_home": [],
+   "dangers": [
+    "Air can be breathed. Other dangers not read"
+   ],
+   "sources": [
+    "questbook:Space Race/0:2072"
+   ],
+   "verified": false
+  },
+  "io": {
+   "kind": "space",
+   "dim": 36,
+   "tier": 4,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 1,
+   "bring_home": [
+    "T5 schematic from the dungeon",
+    "mytryl, infused gold, iridium"
+   ],
+   "dangers": [
+    "Radiation",
+    "Boss: Evolved Ghast, 1350 health. The glass floor over lava breaks"
+   ],
+   "sources": [
+    "questbook:Space Race/0:1723",
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "mercury": {
+   "kind": "space",
+   "dim": 37,
+   "tier": 4,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 1,
+   "bring_home": [
+    "naquadah, draconium, iridium",
+    "helium-3"
+   ],
+   "dangers": [
+    "Heat and radiation"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "venus": {
+   "kind": "space",
+   "dim": 39,
+   "tier": 4,
+   "age": "iv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 90,
+   "radiation": 0,
+   "bring_home": [
+    "quantium, naquadah, iridium",
+    "rutile"
+   ],
+   "dangers": [
+    "Pressure 90: kills at once if a single suit piece is missing",
+    "Heat +5, the worst there is",
+    "Lightning"
+   ],
+   "sources": [
+    "questbook:Space Race/0:1733",
+    "https://wiki.gtnewhorizons.com/wiki/Planets",
+    "jar:GalaxySpace-1.1.144.4 galaxyspace WorldProviderVenus, GSEventHandler"
+   ]
+  },
+  "titan": {
+   "kind": "space",
+   "dim": 44,
+   "tier": 5,
+   "age": "luv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 2,
+   "radiation": 0,
+   "bring_home": [
+    "naquadah, iridium, osmium",
+    "methane"
+   ],
+   "dangers": [
+    "Cold"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "enceladus": {
+   "kind": "space",
+   "dim": 41,
+   "tier": 5,
+   "age": "luv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 1,
+   "bring_home": [
+    "T6 schematic from the dungeon",
+    "ledox, osmium, vanadium"
+   ],
+   "dangers": [
+    "Radiation",
+    "Boss: Evolved Crystal Ghast, 1950 health"
+   ],
+   "sources": [
+    "questbook:Space Race/0:2752",
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "miranda": {
+   "kind": "space",
+   "dim": 86,
+   "tier": 5,
+   "age": "luv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 1,
+   "bring_home": [
+    "draconium, desh, iridium"
+   ],
+   "dangers": [
+    "Radiation, strong cold"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "oberon": {
+   "kind": "space",
+   "dim": 46,
+   "tier": 5,
+   "age": "luv",
+   "no_air": true,
+   "padding": 2,
+   "pressure": 0,
+   "radiation": 1,
+   "bring_home": [
+    "naquadah, tungsten, osmium"
+   ],
+   "dangers": [
+    "Radiation, strong cold"
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "well_of_suffering": {
+   "kind": "ritual",
+   "age": "ev",
+   "checks": [
+    {
+     "id": "orb",
+     "need": {
+      "state": "orb_max",
+      "at_least": 50000
+     },
+     "why": "The ritual costs 50,000 LP to start. A Magician orb holds 150,000",
+     "runs_out": "-",
+     "sources": [
+      "config/BloodMagic"
+     ]
+    },
+    {
+     "id": "lp",
+     "need": {
+      "state": "lp",
+      "at_least": 60000
+     },
+     "why": "Below the price only nausea happens and the try is lost",
+     "runs_out": "Bleed into the altar, or wait",
+     "sources": [
+      "questbook:Paying the Highest Price/0:2454"
+     ]
+    },
+    {
+     "id": "crystal",
+     "need": {
+      "carry": {
+       "activation_crystal_weak": 1
+      }
+     },
+     "why": "The weak crystal is enough, bound to the player",
+     "runs_out": "-",
+     "sources": [
+      "jar:BloodMagic-1.9.21 AlchemicalWizardry"
+     ]
+    },
+    {
+     "id": "stones",
+     "need": {
+      "carry": {
+       "master_ritual_stone": 1,
+       "ritual_stone": 36
+      }
+     },
+     "why": "32 plain and 4 dusk stones. Use the dusk ritual diviner",
+     "runs_out": "-",
+     "sources": [
+      "questbook:Paying the Highest Price/0:2454",
+      "questbook:Paying the Highest Price/0:712"
+     ]
+    },
+    {
+     "id": "altar",
+     "need": {
+      "state": "altar_within_5",
+      "is": true
+     },
+     "why": "The ritual looks for an altar within 5 blocks",
+     "runs_out": "-",
+     "sources": [
+      "jar:BloodMagic-1.9.21 RitualEffectWellOfSuffering"
+     ]
+    },
+    {
+     "id": "day_cycle",
+     "need": {
+      "state": "daylight_cycle",
+      "is": true
+     },
+     "why": "With a frozen sun the ritual does nothing",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Blood_Altar"
+     ]
+    }
+   ],
+   "sources": [
+    "questbook:Paying the Highest Price/0:2454"
+   ]
+  },
+  "meteor": {
+   "kind": "ritual",
+   "age": "ev",
+   "checks": [
+    {
+     "id": "orb",
+     "need": {
+      "state": "orb_max",
+      "at_least": "cost"
+     },
+     "why": "100,000 LP for the ritual and the price of the meteor. The orb must hold the bigger of both. Take the price from magic.json, field lp",
+     "runs_out": "-",
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "config/BloodMagic/meteors",
+      "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+     ]
+    },
+    {
+     "id": "lp",
+     "need": {
+      "state": "lp",
+      "at_least": "cost_all"
+     },
+     "why": "With too little the ritual is paid for and no meteor comes",
+     "runs_out": "Fill up first",
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "config/BloodMagic/meteors",
+      "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+     ]
+    },
+    {
+     "id": "crystal",
+     "need": {
+      "carry": {
+       "activation_crystal_awakened": 1
+      }
+     },
+     "why": "This ritual needs the second crystal. It is made with a demon blood shard and a Master orb",
+     "runs_out": "-",
+     "sources": [
+      "jar:BloodMagic-1.9.21 AlchemicalWizardry",
+      "jar:GTNewHorizonsCoreMod ScriptBloodMagic"
+     ]
+    },
+    {
+     "id": "stones",
+     "need": {
+      "carry": {
+       "master_ritual_stone": 1,
+       "ritual_stone": 108
+      }
+     },
+     "why": "The ritual pattern",
+     "runs_out": "-",
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "config/BloodMagic/meteors",
+      "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+     ]
+    },
+    {
+     "id": "catalyst",
+     "need": {
+      "carry": {
+       "meteor_catalyst": 1
+      }
+     },
+     "why": "The item chooses the meteor",
+     "runs_out": "-",
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "config/BloodMagic/meteors",
+      "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+     ]
+    },
+    {
+     "id": "sky",
+     "need": {
+      "state": "sky_clear",
+      "is": true
+     },
+     "why": "The meteor comes down from the top",
+     "runs_out": "-",
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "config/BloodMagic/meteors",
+      "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+     ]
+    },
+    {
+     "id": "air_below",
+     "need": {
+      "state": "open_air_at_target",
+      "is": true
+     },
+     "why": "The meteor only fills air. In solid ground the ore is lost",
+     "runs_out": "-",
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "config/BloodMagic/meteors",
+      "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+     ]
+    },
+    {
+     "id": "distance",
+     "need": {
+      "state": "distance",
+      "at_least": "danger"
+     },
+     "why": "The blast breaks no blocks, but it hurts everything out to 8 times the radius",
+     "runs_out": "Move people, animals and villagers first",
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "config/BloodMagic/meteors",
+      "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+     ]
+    }
+   ],
+   "sources": [
+    "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+    "config/BloodMagic/meteors",
+    "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor"
+   ],
+   "cost": 300000,
+   "radius": 18
+  },
+  "platform_work": {
+   "kind": "work",
+   "age": "hv",
+   "checks": [
+    {
+     "id": "fall",
+     "need": {
+      "hold": [
+       "aug:fallprotection",
+       "aug:jetpack",
+       "aug:vectoredjetpack",
+       "aug:creativeflight",
+       "jetpack"
+      ]
+     },
+     "why": "About 60 blocks to the ground: 57 damage. Things that fall are not lost, the bot is",
+     "runs_out": "Go in from the edge. Walk only where there is a rail",
+     "sources": [
+      "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+     ],
+     "verified": false
+    },
+    {
+     "id": "armor_charge",
+     "need": {
+      "state": "boots_eu",
+      "at_least": 60000
+     },
+     "why": "One fall costs 500 EU for each block, about 30,000 in all. This is room for two",
+     "runs_out": "Charge before going near the edge again",
+     "sources": [
+      "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+     ]
+    },
+    {
+     "id": "way_up",
+     "need": {
+      "state": "way_up_known",
+      "is": true
+     },
+     "why": "After a fall the bot stands on the ground and must get back",
+     "runs_out": "Use the ladder or lift. Without one ask for help",
+     "sources": [
+      "our choice"
+     ]
+    }
+   ],
+   "sources": [
+    "our choice"
+   ],
+   "height": 60
+  },
+  "infusion": {
+   "kind": "ritual",
+   "age": "lv",
+   "checks": [
+    {
+     "id": "essentia",
+     "need": {
+      "state": "essentia_ready",
+      "is": true
+     },
+     "why": "The altar starts without checking. When something is missing it goes unstable",
+     "runs_out": "Finish the supply at once, or take the items off",
+     "sources": [
+      "guide:thaumcraft/infusion_crafting"
+     ]
+    },
+    {
+     "id": "stable",
+     "need": {
+      "state": "altar_symmetric",
+      "is": true
+     },
+     "why": "Every pedestal and stabilizer needs a twin on the other side",
+     "runs_out": "Stop and correct the altar",
+     "sources": [
+      "guide:thaumcraft/infusion_crafting"
+     ]
+    },
+    {
+     "id": "wand",
+     "need": {
+      "state": "wand_vis",
+      "at_least": 50
+     },
+     "why": "The quest line asks for the 50 vis wand before infusion",
+     "runs_out": "-",
+     "sources": [
+      "questbook:Novice Thaumaturgy/0:238"
+     ]
+    },
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 14
+     },
+     "why": "An unstable infusion hurts whoever stands near",
+     "runs_out": "Step back 10 blocks",
+     "sources": [
+      "guide:thaumcraft/infusion_crafting"
+     ]
+    }
+   ],
+   "sources": [
+    "guide:thaumcraft/infusion_crafting"
+   ]
+  },
+  "warp_work": {
+   "kind": "ritual",
+   "age": "mv",
+   "checks": [
+    {
+     "id": "warp",
+     "need": {
+      "state": "warp",
+      "at_most": 50
+     },
+     "why": "From 50 on wands are drained, from 160 on there are explosions, from 200 a Wither",
+     "runs_out": "Stop all forbidden research. Soap in purifying fluid, then wait",
+     "sources": [
+      "guide:thaumcraft/warp_eldritch"
+     ]
+    },
+    {
+     "id": "place",
+     "need": {
+      "state": "distance_to_base",
+      "at_least": 100
+     },
+     "why": "Explosions and withers must not hit machines. The distance is our choice",
+     "runs_out": "-",
+     "sources": [
+      "guide:thaumcraft/warp_eldritch"
+     ],
+     "verified": false
+    },
+    {
+     "id": "soap",
+     "need": {
+      "carry": {
+       "sanitizing_soap": 4
+      }
+     },
+     "why": "Takes all temporary warp away and often 1 of the normal",
+     "runs_out": "-",
+     "sources": [
+      "guide:thaumcraft/warp_eldritch"
+     ]
+    }
+   ],
+   "sources": [
+    "guide:thaumcraft/warp_eldritch"
+   ]
+  },
+  "moon_boss": {
+   "kind": "fight",
+   "age": "hv",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 30
+     },
+     "why": "Our choice: ten hearts and five more from food or canisters",
+     "runs_out": "Leave the room only if death is certain: the boss comes back at full health",
+     "sources": [
+      "questbook:Space Race/0:1433"
+     ],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 60
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [
+      "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+     ],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    },
+    {
+     "id": "blocks",
+     "need": {
+      "carry": {
+       "block": 64
+      }
+     },
+     "why": "To close holes and to block lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+     ],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "crossbow"
+      ]
+     },
+     "why": "Shoot from far. He throws players into the lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons",
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    }
+   ],
+   "sources": [
+    "questbook:Space Race/0:1433",
+    "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+   ],
+   "place": "moon",
+   "boss_health": 450
+  },
+  "mars_boss": {
+   "kind": "fight",
+   "age": "ev",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 30
+     },
+     "why": "Our choice: ten hearts and five more from food or canisters",
+     "runs_out": "Leave the room only if death is certain: the boss comes back at full health",
+     "sources": [
+      "questbook:Space Race/0:1433"
+     ],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 60
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [
+      "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+     ],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    },
+    {
+     "id": "blocks",
+     "need": {
+      "carry": {
+       "block": 64
+      }
+     },
+     "why": "To close holes and to block lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+     ],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "sword"
+      ]
+     },
+     "why": "Weapons do not hurt him. Hit the TNT he throws back at him",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+     ]
+    }
+   ],
+   "sources": [
+    "questbook:Space Race/0:1446",
+    "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+   ],
+   "place": "mars",
+   "boss_health": 600
+  },
+  "ceres_boss": {
+   "kind": "fight",
+   "age": "iv",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 30
+     },
+     "why": "Our choice: ten hearts and five more from food or canisters",
+     "runs_out": "Leave the room only if death is certain: the boss comes back at full health",
+     "sources": [
+      "questbook:Space Race/0:1433"
+     ],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 60
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [
+      "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+     ],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    },
+    {
+     "id": "blocks",
+     "need": {
+      "carry": {
+       "block": 64
+      }
+     },
+     "why": "To close holes and to block lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+     ],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "crossbow"
+      ]
+     },
+     "why": "Shoot from far. He throws players into the lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons",
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    }
+   ],
+   "sources": [
+    "questbook:Space Race/0:1530",
+    "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+   ],
+   "place": "ceres",
+   "boss_health": 900
+  },
+  "io_boss": {
+   "kind": "fight",
+   "age": "iv",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 30
+     },
+     "why": "Our choice: ten hearts and five more from food or canisters",
+     "runs_out": "Leave the room only if death is certain: the boss comes back at full health",
+     "sources": [
+      "questbook:Space Race/0:1433"
+     ],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 60
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [
+      "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+     ],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    },
+    {
+     "id": "blocks",
+     "need": {
+      "carry": {
+       "block": 64
+      }
+     },
+     "why": "To close holes and to block lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+     ],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "crossbow"
+      ]
+     },
+     "why": "Shoot from far. He throws players into the lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons",
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    },
+    {
+     "id": "flight",
+     "need": {
+      "wear": [
+       "aug:jetpack",
+       "aug:vectoredjetpack",
+       "aug:fireimmunity"
+      ]
+     },
+     "why": "The floor over the lava breaks",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+     ]
+    }
+   ],
+   "sources": [
+    "questbook:Space Race/0:1723",
+    "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+   ],
+   "place": "io",
+   "boss_health": 1350
+  },
+  "enceladus_boss": {
+   "kind": "fight",
+   "age": "luv",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 30
+     },
+     "why": "Our choice: ten hearts and five more from food or canisters",
+     "runs_out": "Leave the room only if death is certain: the boss comes back at full health",
+     "sources": [
+      "questbook:Space Race/0:1433"
+     ],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 60
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [
+      "jar:gregtech-5.09.54.279 gregtech/api/items/armor"
+     ],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    },
+    {
+     "id": "blocks",
+     "need": {
+      "carry": {
+       "block": 64
+      }
+     },
+     "why": "To close holes and to block lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+     ],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "crossbow"
+      ]
+     },
+     "why": "Shoot from far. He throws players into the lava",
+     "runs_out": "-",
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons",
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+     ]
+    }
+   ],
+   "sources": [
+    "questbook:Space Race/0:2752",
+    "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"
+   ],
+   "place": "enceladus",
+   "boss_health": 1950
+  },
+  "wither": {
+   "kind": "fight",
+   "age": "hv",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 30
+     },
+     "why": "Our choice",
+     "runs_out": "Leave, eat, come again",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 60
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "Leave",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "sword"
+      ]
+     },
+     "why": "The last half only a sword does",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "cage",
+     "need": {
+      "carry": {
+       "EnderIO:blockReinforcedObsidian": 38
+      }
+     },
+     "why": "37 for the cage and one to spare",
+     "runs_out": "Never without",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "skulls",
+     "need": {
+      "carry": {
+       "minecraft:skull:1": 3
+      }
+     },
+     "why": "Three for one Wither",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "away",
+     "need": {
+      "state": "distance_to_base",
+      "at_least": 200
+     },
+     "why": "It breaks what is near",
+     "runs_out": "Go further",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "way_out",
+     "need": {
+      "state": "way_up_known",
+      "is": true
+     },
+     "why": "A way out behind you, not through the cage",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    }
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Nether_Star"
+   ],
+   "boss_health": 300
+  },
+  "naga": {
+   "kind": "fight",
+   "age": "lv",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 20
+     },
+     "why": "Our choice",
+     "runs_out": "Leave, eat, come again",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 40
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "Leave",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "crossbow",
+       "sword"
+      ]
+     },
+     "why": "Shoot from a pillar, or hit and step aside",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    }
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Twilight_Forest"
+   ]
+  },
+  "nether_fight": {
+   "kind": "fight",
+   "age": "steam",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 20
+     },
+     "why": "Our choice",
+     "runs_out": "Leave, eat, come again",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 40
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "Leave",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "sword"
+      ]
+     },
+     "why": "The last half only a sword does",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "blocks",
+     "need": {
+      "carry": {
+       "block": 64
+      }
+     },
+     "why": "To wall in",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    }
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Tinkers_Tools"
+   ]
+  },
+  "ender_dragon": {
+   "kind": "fight",
+   "age": "hv",
+   "checks": [
+    {
+     "id": "health",
+     "need": {
+      "state": "health",
+      "at_least": 30
+     },
+     "why": "Our choice",
+     "runs_out": "Leave, eat, come again",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "armor",
+     "need": {
+      "state": "armor_block_percent",
+      "at_least": 60
+     },
+     "why": "Our choice",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "food",
+     "need": {
+      "carry": {
+       "food": 16
+      },
+      "or_hold": [
+       "healing_axe"
+      ]
+     },
+     "why": "The fight is long",
+     "runs_out": "Leave",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "weapon",
+     "need": {
+      "hold": [
+       "crossbow"
+      ]
+     },
+     "why": "The crystals stand on towers",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "flight",
+     "need": {
+      "hold": [
+       "aug:jetpack",
+       "aug:vectoredjetpack",
+       "aug:creativeflight",
+       "jetpack",
+       "aug:fallprotection"
+      ]
+     },
+     "why": "It throws players high",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    },
+    {
+     "id": "blocks",
+     "need": {
+      "carry": {
+       "block": 64
+      }
+     },
+     "why": "A roof",
+     "runs_out": "-",
+     "sources": [],
+     "verified": false
+    }
+   ],
+   "sources": [
+    "questbook:Kill All the Things"
+   ]
+  }
+ },
+ "unverified": [
+  "Fuel use of rockets above tier 1",
+  "Whether damage from lack of air goes through normal armor (we assume yes)",
+  "Whether the boots and jetpack augments work with the walking code of our bot",
+  "The exact name of the knockback and swim augments in the game",
+  "Recipes of magnet, haste, cloak, goggles, milk and striders augments"
+ ],
+ "words": {
+  "about": "What a check calls something, by a pattern on the name that the game shows or on the ID.",
+  "sword": "sword|rapier|cleaver|katana",
+  "crossbow": "crossbow",
+  "pickaxe": "pickaxe|hammer$",
+  "wrench": "wrench",
+  "jetpack": "jetpack",
+  "battery": "battery|lapotron",
+  "generator": "generator|turbine",
+  "generator_fuel": "diesel|benzene|ethanol|gasoline|coal",
+  "healing_axe": "^extrautilities:defoliageaxe"
+ }
+}

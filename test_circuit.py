@@ -15,17 +15,20 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 from nether import SULFUR, Nether
-from planner import BENCH, CRAFT, FURNACE, HARVEST, MILESTONES, PICKS, PREFERRED, TOOLS
-from planner import Factory, Graph, output_count, requirements
+from planner import UNIVERSAL, BENCH, CRAFT, FURNACE, HARVEST, MILESTONES, PICKS, PREFERRED, TOOLS
+from planner import UNIVERSAL, Factory, Graph, output_count, requirements
 from progress import BOILER, BUCKET, CHEST, CIRCUIT, COMPRESSOR, FULL, MOLDS, PBF, STEAM
 from progress import STEEL, TOOLKIT, Progress, reach, remaining
-from runner import Blocked
+from runlog import Quiet
+from runner import Driver, Blocked
 
 CATALOG=Path(os.getenv("AUTO_PLAYER_TEST_CATALOG",Path(__file__).resolve().parents[1]/".cache/auto-player/catalog.json.gz"))
 
 
 class Workshop:
     CHESTS=1
+
+    draw=Driver.draw
 
     def build(self,block): return self.do("build",item=block)["pos"]
 
@@ -151,6 +154,7 @@ class Equipped(Workshop):
     def __init__(self,graph):
         super().__init__(graph)
         self.features={"longmine","loadout"}
+        self.log=Quiet()
         self.blocks[3,64,0]=CHEST
         self.chest.update({"minecraft:copper_ingot":110,"gtceu:tin_ingot":142,"minecraft:iron_ingot":186,STEEL:100})
 
@@ -210,8 +214,8 @@ class LiveCatalogRoute(TestCase):
     def setUpClass(cls):
         with gzip.open(CATALOG) as source: cls.graph=Graph(json.load(source))
         # The trip itself is covered in test_nether.
-        def deliver(self,count): self.driver.inv[SULFUR]=max(count,self.driver.inv[SULFUR])
-        trip=patch.object(Nether,"sulfur",deliver)
+        def deliver(self,goal,count): self.driver.inv[goal]=max(count,self.driver.inv[goal])
+        trip=patch.object(Nether,"trip",deliver)
         trip.start()
         cls.addClassCleanup(trip.stop)
 
@@ -226,6 +230,13 @@ class LiveCatalogRoute(TestCase):
             self.assertFalse(plan["unresolved"])
             self.assertGreaterEqual(plan["raw"]["minecraft:clay_ball"],528)
             self.assertEqual(sum(j["made"] for j in plan["jobs"] if j["item"]==STEEL),28)
+
+    def test_no_plastic_of_the_endgame_for_a_cell(self):
+        """A bender makes sixteen fluid cells from one plate of a plastic that only much later machines make."""
+        stations={"gtceu:bender":dict(electric=True,volts=32),"gtceu:primitive_blast_furnace":{}}
+        made={j["item"] for j in self.graph.expand(UNIVERSAL,1,Counter({STEEL:9}),stations)["jobs"]}
+        self.assertIn("gtceu:steel_plate",made)
+        self.assertFalse([i for i in made if "benzimidazole" in i or "silicone" in i or "styrene" in i])
 
     def test_goals_say_what_is_missing(self):
         self.assertEqual(reach(self.graph,"minecraft:bucket"),"tools")
@@ -300,6 +311,6 @@ class LiveCatalogRoute(TestCase):
             self.assertEqual(route.through,"steam")
             route.run()
             self.assertEqual(world.inv["gtceu:lv_machine_hull"],3)
-            with self.assertRaisesRegex(Blocked,"working gtceu:electric_blast_furnace"):
+            with self.assertRaisesRegex(Blocked,"working gtceu:assembler station for gtceu:diode"):
                 Progress(Factory(self.graph,world),save).run()
             self.assertNotIn("gtceu:aluminium_ingot",json.loads(save.read_text())["done"])

@@ -1,0 +1,55 @@
+{
+ "about": "Fights on the way, each as steps for a bot. The commands are fight, pattern, use and place of docs/gtnh-bridge.md. For one that is not here the lead reads the wiki and the quest, writes the plan in the same form and tries it with an exit first.",
+ "fights": {
+  "wither": {
+   "what": "The Wither, for nether stars", "age": "hv", "goal": "wither", "health": 300, "creature": "WitherBoss", "trap": true,
+   "why": "The first star starts the null catalyst, which copies more. Fight again only when copying is slower: compare both",
+   "steps": [
+    "Get 3 wither skeleton skulls for each one: a cleaver in a nether fortress, or a skull recipe, look in NEI. Also 4 soul sand and 40 reinforced obsidian (obsidian and dark steel)",
+    "Choose a place 200 blocks from the base and from the others, in solid stone at about y 40. It blows up once when it wakes and hurts far around",
+    "Dig a room 3 wide, 4 high and 1 deep, and a corridor of 6 blocks to its south side, 3 high at the room. Build the cage with fights.py cage X Y Z: first shell, then body, then the two outer skulls",
+    "Stand in the corridor. Clear the way behind you, eat, wear the best armor. Put the last skull through the window, then the last block into the window at once. It sleeps for 11 seconds. That is the time to walk 6 blocks back and round a corner",
+    "Wait for the blast. Look with compare whether every block of the shell still stands. If one is missing, leave and close the corridor",
+    "Go to the slit and fight with creature WitherBoss, kind stay, and a sword. Below half health a bow does nothing any more, a sword does. Step back round the corner when health is under half, eat, come again. It heals slowly, so do not stay away long",
+    "Take the star through the slit. Leave the cage: for the next one only sand, skulls and the window are new"
+   ],
+   "danger": ["Never in the open and never near the base: it breaks nearly every block", "The withering takes health for some seconds after a hit, so leave earlier than usual", "Skulls that it shoots can come through the slit: stand beside it between hits"],
+   "sources": ["https://wiki.gtnewhorizons.com/wiki/Nether_Star", "questbook:Tier 2 - MV/0:1527", "questbook:Kill All the Things/0:916"], "verified": false, "note": "The size of the cage is ours and was never tried. Wiki: 15 blocks can hold it, one layer above its head may not be enough"
+  },
+  "wither_skeletons": {
+   "what": "Wither skeletons, for skulls", "age": "hv", "goal": "nether_fight", "health": 20, "creature": "Skeleton", "trap": false,
+   "why": "Skulls are rare. A cleaver takes heads by itself, beheading adds to it",
+   "steps": ["Find a fortress. Wall in a corridor so that only one way stays open, 2 high", "Fight with the cleaver, kind stay. They are taller than two blocks: a ceiling at 2 keeps them out and their legs in reach", "Go back when the bag is full or two meals are left"],
+   "danger": ["Pigmen leave you alone until one of them is hit. Never name PigZombie", "Fire and blazes: fire resistance or a wall"], "sources": ["https://wiki.gtnewhorizons.com/wiki/Tinkers_Tools", "questbook:Kill All the Things/0:563"], "verified": false
+  },
+  "naga": {
+   "what": "Naga in the Twilight Forest", "age": "lv", "goal": "naga", "health": 200, "creature": "Naga", "trap": false,
+   "why": "Its scales begin Thaumcraft",
+   "steps": ["Come in by day with full health. Its courtyard has a fence: that fence is also the way to safety, it stays inside", "Shoot from a pillar 3 blocks high at the edge. With a sword: hit, then step aside, it runs straight", "Leave over the fence at half health and come again"],
+   "danger": ["It throws players. No fight beside a drop"], "sources": ["https://wiki.gtnewhorizons.com/wiki/Twilight_Forest"], "verified": false
+  },
+  "lich": {
+   "what": "Lich in the Twilight Forest", "age": "mv", "goal": "naga", "health": 100, "creature": "Lich", "trap": false,
+   "why": "Its bones make the stronger wand",
+   "steps": ["Go up the tower with torches and blocks, the roof is the arena", "First it has shields that only its own balls take off: hit them back. Our fight command cannot aim at a ball yet, so ask the lead before the start", "Then it calls helpers: kill them. At the end it fights with a sword, and so do you"],
+   "danger": ["The edge of the roof: put a wall of 2 around it first"], "sources": ["https://wiki.gtnewhorizons.com/wiki/Twilight_Forest", "questbook:Novice Thaumaturgy/0:236"], "verified": false
+  },
+  "ender_dragon": {
+   "what": "Ender dragon", "age": "hv", "goal": "ender_dragon", "health": 200, "creature": "EnderDragon", "trap": false,
+   "why": "Not needed for the end stone. Only for the egg, the quest or the way to outer islands",
+   "steps": ["Shoot or break the crystals on the towers first, or it heals. Read the wiki for how this pack changed them", "Stand under a small roof of end stone, shoot when it comes near, hit when it sits", "Keep a jetpack or a water bucket for the fall"],
+   "danger": ["Endermen: never look at one, never hit one", "The edge of the island is the void"], "sources": ["questbook:Kill All the Things", "https://wiki.gtnewhorizons.com/wiki/Planets"], "verified": false
+  },
+  "space_dungeons": {
+   "what": "Bosses of the space dungeons", "age": "hv", "goal": "moon_boss", "health": 450, "creature": "", "trap": false,
+   "why": "Their schematics open the next rocket",
+   "steps": ["survival.py check moon_boss, mars_boss, ceres_boss and so on has to say go", "Block the lava pits of the room first, he throws players in", "Shoot from the far side, creature by its name in foes. Leave only if death is certain, he comes back at full health"],
+   "danger": ["Air runs out: watch the tanks"], "sources": ["https://wiki.gtnewhorizons.com/wiki/Space_Dungeons"], "verified": false
+  },
+  "chaos_guardian": {
+   "what": "Chaos dragon of Draconic Evolution", "age": "after uv", "goal": "", "health": 2000, "creature": "ChaosGuardian", "trap": false,
+   "why": "Far after our goal. Only here so that nobody goes near its islands, at x and z that are both multiples of 10,000 in the End",
+   "steps": ["Do not go. When the lead plans it one day: draconic or better armor, creative flight, crystals first, and a plan of its own"], "danger": ["It cannot be trapped"], "sources": ["https://wiki.gtnewhorizons.com/wiki/Planets"], "verified": false
+  }
+ }
+}

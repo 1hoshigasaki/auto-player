@@ -92,6 +92,38 @@ class TestDepot(Route):
         bank=route.smeltery.build()
         self.assertEqual((bank["built"],bank["stand"]),(6,[23,64,13]))
 
+    def test_a_worn_tool_does_not_fill_the_storage(self):
+        """The bag still showed a hammer that had just broken. All crates refused it, and the bot went mining for another crate."""
+        world,route=self.settle()
+        route.depot.build()
+        crates,asked=len(route.chests()),[]
+        route.add_chest=lambda: asked.append(route.storing)
+        world.bag["gtceu:iron_hammer"]=1
+        stock=route.factory.stock
+        ghost=[2]
+        def seen():
+            out=stock()
+            if ghost[0]:
+                ghost[0]-=1
+                out["gtceu:iron_hammer"]+=1
+            return out
+        route.factory.stock=seen
+        world.bag["minecraft:egg"]=3
+        route.store({"gtceu:iron_hammer":2,"minecraft:egg":3})
+        self.assertEqual((asked,len(route.chests()),route.data["stored"]["gtceu:iron_hammer"],route.data["stored"]["minecraft:egg"]),([],crates,1,3))
+        # Full for real: the next crate comes after storing, so that its parts can be fetched, and then takes the rest.
+        for p in route.chests(): world.boxes[tuple(p)]=Counter({f"g:clutter{p}{i}":1 for i in range(54)})
+        del route.add_chest
+        make=route.add_chest
+        def add():
+            asked.append(route.storing)
+            world.bag[depot.CRATE]+=1
+            return make()
+        route.add_chest=add
+        world.bag["minecraft:apple"]=5
+        route.store({"minecraft:apple":5})
+        self.assertEqual((asked,len(route.chests()),route.data["stored"]["minecraft:apple"],world.bag["minecraft:apple"]),([False],crates+1,5,0))
+
     def test_the_first_wall_is_regrouped(self):
         """Single chests stood between the drawers, and the stop came while the old chests were being emptied."""
         for stop in (None,*range(1,16)):
@@ -221,6 +253,7 @@ class TestQuad(Route):
                     want={"up":("minecraft:iron_ingot","minecraft:coal"),"down":("gtceu:steel_ingot",)}[side]
                     return dict(block=PBF,isFormed="true",slots=3,tanks=[],getStatus="IDLE",items=[dict(item=k,count=n,extractable=True,nbt="") for k,n in c.items() if k in want])
                 def extract(x,y,z,side,item,count):
+                    if world.blocks.get((x,y,z))!=PBF: return World.extract(world,x,y,z,side,item,count)
                     contents[x,y,z][item]-=count
                     world.bag[item]+=count
                     return dict(moved=count)
@@ -258,19 +291,21 @@ class TestQuad(Route):
 class TestSteamWorks(TestCase):
     def test_grinder_and_oven_match_their_patterns(self):
         site=Site()
-        for plan in works.PLANS.values():
+        for name,plan in works.PLANS.items():
+            if name=="row turbines": site.machine_row()
             for s in plan(): site.step(s)
         b=site.blocks
-        cube=lambda z,y: Counter(b.get((x,y,c)) for x in (5,6,7) for c in range(z,z+3))
-        whole=sum((cube(-16,y) for y in (1,2,3)),Counter())
+        cube=lambda at,y: Counter(b.get((x,y,z)) for x in range(at,at+3) for z in (-12,-11,-10))
+        whole=sum((cube(0,y) for y in (1,2,3)),Counter())
         self.assertEqual(whole,Counter({works.BRONZE:22,works.GRINDER:1,works.STEAM_IN:1,works.STEAM_OUT:1,works.STEAM_HATCH:1,None:1}))
-        self.assertNotIn((6,2,-15),b)
-        self.assertEqual(cube(-12,1),Counter({works.FIREBOX:8,works.STEAM_HATCH:1}))
-        self.assertEqual(cube(-12,2),Counter({works.BRONZE:5,works.OVEN:1,works.STEAM_IN:1,works.STEAM_OUT:1,None:1}))
+        self.assertNotIn((1,2,-11),b)
+        self.assertEqual(cube(5,1),Counter({works.FIREBOX:8,works.STEAM_HATCH:1}))
+        self.assertEqual(cube(5,2),Counter({works.BRONZE:5,works.OVEN:1,works.STEAM_IN:1,works.STEAM_OUT:1,None:1}))
+        self.assertNotIn((6,2,-11),b)
         self.assertEqual([b.get((x,3,-11)) for x in (5,6,7)],[works.BRONZE]*3)
-        self.assertEqual(sum(cube(-12,3).values())-cube(-12,3)[None],3)
-        self.assertEqual((site.front[7,2,-15],site.front[7,2,-11],site.front[5,1,-14],site.front[5,1,-12]),("east","east","south","north"))
-        seen,todo=set(),[(3,2,-8)]
+        self.assertEqual(sum(cube(5,3).values())-cube(5,3)[None],3)
+        self.assertEqual((site.front[2,2,-11],site.front[5,2,-11],site.front[0,1,-12],site.front[7,1,-12]),("east","west","north","north"))
+        seen,todo=set(),[(3,1,-13)]
         back={"up":"down","down":"up","north":"south","south":"north","east":"west","west":"east"}
         while todo:
             p=todo.pop()
@@ -279,7 +314,7 @@ class TestSteamWorks(TestCase):
                 if q in b and q not in seen and ((p,side) in site.open or (q,back[side]) in site.open):
                     seen.add(q)
                     if thin(b[q]): todo.append(q)
-        self.assertLessEqual({(5,1,-14),(5,1,-12)},seen)
+        self.assertLessEqual({(0,1,-12),(7,1,-12),*((x,1,-14) for x in works.KETTLES)},seen)
 
     def test_the_grinder_never_takes_ore(self):
         w=works.Works.__new__(works.Works)
@@ -289,14 +324,7 @@ class TestSteamWorks(TestCase):
         self.assertIsNone(w.larger(grind("gtceu:cassiterite_ore"),64))
         self.assertIsNone(w.larger(grind("gtceu:copper_ingot"),4))
         self.assertIsNone(w.larger(grind("gtceu:copper_ingot","gtceu:bender"),64))
-        self.assertEqual(w.larger(grind("minecraft:copper_ingot"),64)["pos"],[7,2,-16])
-
-    def test_a_big_smelt_is_shared_with_the_oven(self):
-        w=works.Works.__new__(works.Works)
-        w.route=SimpleNamespace(data={"works":{"steam oven":dict(done=True)}})
-        self.assertEqual([w.oven_share(n,12) for n in (32,64,192,400)],[0,16,56,64])
-        w.route.data={}
-        self.assertEqual(w.oven_share(400,12),0)
+        self.assertEqual(w.larger(grind("minecraft:copper_ingot"),64)["pos"],[2,2,-12])
 
 
 class TestLand(TestCase):

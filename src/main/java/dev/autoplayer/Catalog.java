@@ -81,7 +81,8 @@ final class Catalog {
                 part.put("eu",e.getTotalEU());
                 part.put("voltage",e.voltage());
                 part.put("amps",e.amperage());
-            } else part.put("unknown",value.getClass().getSimpleName());
+            } else if (value instanceof Integer n) part.put("computing",n);  // CWU per tick, only research stations take it.
+            else part.put("unknown",value.getClass().getSimpleName());
             if (entry.chance != entry.maxChance) {
                 part.put("chance",entry.chance);
                 part.put("maxChance",entry.maxChance);
@@ -102,6 +103,14 @@ final class Catalog {
             row.put("tickIn",contents(gt.tickInputs.values()));
             row.put("tickOut",contents(gt.tickOutputs.values()));
             row.put("ticks",gt.duration);
+            if (gt.data.contains("ebf_temp")) row.put("heat",gt.data.getInt("ebf_temp"));  // Degrees that the coils have to reach.
+            if (gt.data.contains("eu_to_start")) row.put("start",gt.data.getLong("eu_to_start"));  // What a fusion reactor must have stored.
+            for (var need : gt.conditions) if (need instanceof com.gregtechceu.gtceu.common.recipe.condition.CleanroomCondition room) row.put("clean",room.getCleanroom().getName());
+            for (var need : gt.conditions) if (need instanceof com.gregtechceu.gtceu.common.recipe.condition.ResearchCondition research) {
+                var ids = new java.util.ArrayList<String>();
+                research.getData().forEach(e -> ids.add(e.getResearchId()));
+                row.put("research",ids);
+            }
             if (!gt.conditions.isEmpty()) row.put("conditions",gt.conditions.stream().map(Object::toString).toList());
         } else {
             var out = recipe.getResultItem(registries);

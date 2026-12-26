@@ -13,7 +13,7 @@ DRAWERS=("gtstoragedrawers:gtceu_rubber_full_drawers_2","storagedrawers:oak_full
 KINDS=2
 HOME=(9,1,11)  # Everything in the wall is within reach from here.
 WALL=14
-CRATES=[(x,y,WALL) for x in (12,11) for y in (1,2,3)]  # The first ones come with the wall, the others when they are needed.
+CRATES=[*((x,y,WALL) for x in (12,11) for y in (1,2,3)),*((x,4,WALL) for x in (10,9,8,11,7))]  # The first ones come with the wall, the others when they are needed.
 FIRST=4
 BOXES=[(x,y,WALL) for x in range(6,11) for y in (1,2,3)]  # One solid block of drawers.
 BANKS={"smeltery":dict(stand=(3,1,13),positions=[(1,y,z) for y in (1,2) for z in (12,13,14)]),

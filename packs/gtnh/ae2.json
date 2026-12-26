@@ -1,0 +1,264 @@
+{
+ "about": "Facts for ae2.py. One section for each version of AE2. Numbers were read in the source file behind the link next to them. verified false means from memory or our own choice. AE is the energy unit of AE2, t a game tick",
+ "versions": {
+  "modern": {
+   "name": "AE2 15.4.6, Minecraft 1.20.1, GregTech Community Pack Modern",
+   "source": "https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/forge/v15.4.6",
+   "guide": "https://guide.appliedenergistics.org/1.20.1/",
+   "channels": {
+    "normal": 8, "dense": 32, "face": 32, "adhoc": 8, "power_per_channel": 0.0078125,
+    "link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/me/GridNode.java#L638",
+    "modes": {"default": 1, "x2": 2, "x3": 3, "x4": 4, "infinite": 0},
+    "modes_link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/api/networking/pathing/ChannelMode.java",
+    "modes_note": "The guide says 92 for a dense cable at x3, the code gives 96",
+    "setting": "general.channels in config/ae2/common.json, or the operator command /ae2 channelmode default. The pack ships infinite, so channels do not count until it is changed. Change it only in the test world",
+    "routing": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/me/pathfinding/PathingCalculation.java"
+   },
+   "controller": {"size": 7, "cross": "The whole network goes red", "ae": 3, "stores": 8000, "link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/me/pathfinding/ControllerValidator.java", "ae_note": "The guide says 6 AE/t for a block, the code sets 3"},
+   "power": {"ae_per_eu": 2, "usage": 1, "node_buffer": 25, "energy_cell": 200000, "dense_energy_cell": 1600000,
+    "link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/core/AEConfig.java",
+    "note": "1 EU is 4 FE in config/gtceu.yaml of the installed pack, 2 FE are 1 AE. So 1 EU is 2 AE. A network can take in no more in a tick than it can store"},
+   "cells": {
+    "item": {"types": 63, "per_byte": 8, "unit": "items", "sizes": {"1k": [1024, 8, 0.5], "4k": [4096, 32, 1.0], "16k": [16384, 128, 1.5], "64k": [65536, 512, 2.0], "256k": [262144, 2048, 2.5]}},
+    "fluid": {"types": 18, "per_byte": 8000, "unit": "mB", "sizes": {"1k": [1024, 8, 0.5], "4k": [4096, 32, 1.0], "16k": [16384, 128, 1.5], "64k": [65536, 512, 2.0], "256k": [262144, 2048, 2.5]}},
+    "slots": 10, "drive_ae": 2.0, "what": "size: bytes, bytes for each type, AE/t", "note": "The guide says 5 types for a fluid cell, the code of 15.4.6 gives 18",
+    "link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/core/definitions/AEItems.java#L251"
+   },
+   "cpu": {"storage": {"1k": 1024, "4k": 4096, "16k": 16384, "64k": 65536, "256k": 262144}, "threads": {"crafting_accelerator": 1}, "max_side": 17, "node_bytes": 8, "bytes_per_item": 1, "mb_per_byte": 1000, "ticks": 4,
+    "link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/crafting/inv/ICraftingSimulationState.java#L33",
+    "ticks_link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/crafting/execution/CraftingCpuLogic.java",
+    "what": "A job costs 1 byte for each item asked for in the tree, 1 for each run of a pattern and 8 for each node. A CPU may push co-processors + 1 patterns in 4 ticks"},
+   "patterns": {"endless": ["water"], "host": "provider", "per_host": 9, "mixed_fluids": true, "blocks_on": "pattern inputs",
+    "link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/helpers/patternprovider/PatternProviderLogic.java",
+    "what": "Blocking looks only for the inputs of its own patterns in the machine, so a byproduct or a stranger does not block. A programmed circuit inside a pattern would block, because it stays in the machine"},
+   "stock": {"how": "bot", "per_device": 0, "what": "The pack has no level maintainer. The bot asks for a craft when the stock is low. An interface with a crafting card only fills its own 9 slots"},
+   "kinds": {
+    "controller": {"id": "ae2:controller", "dense": true, "ae": 3},
+    "glass": {"id": "ae2:{color}_glass_cable", "cable": true}, "smart": {"id": "ae2:{color}_smart_cable", "cable": true},
+    "dense": {"id": "ae2:{color}_covered_dense_cable", "cable": true, "dense": true},
+    "drive": {"id": "ae2:drive", "channel": true, "ae": 2}, "acceptor": {"id": "ae2:energy_acceptor", "feeds": true}, "energy_cell": {"id": "ae2:energy_cell"},
+    "cpu": {"id": "ae2:crafting_unit", "channel": true, "multi": true, "ae": 1},
+    "provider": {"id": "ae2:cable_pattern_provider", "channel": true, "ae": 1, "part": true},
+    "interface": {"id": "ae2:cable_interface", "channel": true, "ae": 1, "part": true},
+    "storage_bus": {"id": "ae2:storage_bus", "channel": true, "ae": 1, "part": true}, "import_bus": {"id": "ae2:import_bus", "channel": true, "ae": 1, "part": true}, "export_bus": {"id": "ae2:export_bus", "channel": true, "ae": 1, "part": true},
+    "level_emitter": {"id": "ae2:level_emitter", "ae": 1, "part": true},
+    "terminal": {"id": "ae2:crafting_terminal", "channel": true, "ae": 0.5, "part": true}, "pattern_terminal": {"id": "ae2:pattern_encoding_terminal", "channel": true, "ae": 0.5, "part": true}, "access_terminal": {"id": "ae2:pattern_access_terminal", "channel": true, "ae": 0.5, "part": true},
+    "p2p": {"id": "ae2:me_p2p_tunnel", "channel": true, "ae": 1, "part": true}, "fiber": {"id": "ae2:quartz_fiber", "part": true}, "anchor": {"id": "ae2:cable_anchor", "part": true},
+    "hull": {"id": "gtceu:hv_machine_hull", "note": "A machine hull carries the network through the wall of a cleanroom, 8 channels"}, "hatch": {"id": "gtceu:me_output_bus", "channel": true, "ae": 4, "block": true, "note": "ME hatches of GregTech join the network only at their front"}
+   },
+   "kinds_link": "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/forge/v15.4.6/src/main/java/appeng/api/ids/AEPartIds.java"
+  },
+  "gtnh": {
+   "name": "AE2 Unofficial rv3-beta-1104-GTNH, Minecraft 1.7.10, GTNH 2.9.3",
+   "source": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/tree/rv3-beta-1104-GTNH",
+   "guide": "https://wiki.gtnewhorizons.com/wiki/Applied_Energistics_2",
+   "channels": {
+    "normal": 8, "dense": 32, "face": 32, "adhoc": 8, "power_per_channel": 0.0078125,
+    "link": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/me/GridNode.java",
+    "modes": {"default": 1, "infinite": 0},
+    "setting": "Channels=true in config/AppliedEnergistics2/AppliedEnergistics2.cfg of 2.9.3, so channels are on from the start",
+    "routing": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/me/cache/PathGridCache.java",
+    "routing_note": "PathGridCache uses a PathingCalculation of the same name and the same bookkeeping in GridNode. That file itself was not read"
+   },
+   "controller": {"size": 7, "cross": "The block in the middle of the cross cuts itself off, and the network falls into pieces", "ae": 3, "stores": 8000, "link": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/tile/networking/TileController.java", "ae_note": "The size is checked in ControllerValidator.java, the cross in TileController.java"},
+   "power": {"ae_per_eu": 2, "usage": 10, "node_buffer": 0, "node_buffer_note": "Not read, so we count none", "energy_cell": 200000, "dense_energy_cell": 1600000,
+    "link": "https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/blob/2.9.3/config/AppliedEnergistics2/AppliedEnergistics2.cfg",
+    "note": "UsageMultiplier is 10 in the pack. EnergyGridCache takes the idle use and the channel use through it, so everything costs ten times as much as the block says"},
+   "cells": {
+    "item": {"types": 63, "per_byte": 8, "unit": "items", "sizes": {"1k": [1024, 8, 0.5], "4k": [4096, 32, 1.0], "16k": [16384, 128, 1.5], "64k": [65536, 512, 2.0], "256k": [262144, 2048, 2.5], "1024k": [1048576, 8192, 3.0], "4096k": [4194304, 32768, 3.5], "16384k": [16777216, 131072, 4.0]}},
+    "fluid": {"types": 5, "per_byte": 2048, "unit": "L", "sizes": {"1k": [1024, 8, 0.5], "4k": [4096, 32, 1.0], "16k": [16384, 128, 1.5], "64k": [65536, 512, 2.0], "256k": [262144, 2048, 2.5]}, "note": "5 types is the multi fluid cell, the plain one holds 1. Bytes for each type follow the wiki (1/128 of the cell). ItemBasicFluidStorageCell of AE2FluidCraft says 8 for all sizes, so we plan with the larger number"},
+    "slots": 10, "drive_ae": 2.0, "what": "size: bytes, bytes for each type, AE/t",
+    "link": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/items/AEBaseCell.java", "fluid_link": "https://wiki.gtnewhorizons.com/wiki/Applied_Energistics_2"
+   },
+   "cpu": {"storage": {"1k": 1024, "4k": 4096, "16k": 16384, "64k": 65536, "256k": 262144, "1024k": 1048576, "4096k": 4194304, "16384k": 16777216}, "threads": {"accelerator": 1, "accelerator_4x": 4, "accelerator_16x": 16}, "max_side": 17, "node_bytes": 8, "bytes_per_item": 1, "mb_per_byte": 1000, "ticks": 4, "verified_bytes": false,
+    "link": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/tile/crafting/TileCraftingStorageTile.java",
+    "ticks_link": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/me/cluster/implementations/CraftingCPUCluster.java#L792",
+    "what": "The bytes of a job use the formula of 15.4.6. The one of GTNH was not read"},
+   "patterns": {"endless": ["water"], "host": "provider", "per_host": 9, "per_host_cards": 36, "mixed_fluids": true, "blocks_on": "anything",
+    "link": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/helpers/DualityInterface.java",
+    "what": "Patterns sit in ME interfaces, recipes with fluids need the dual interface. Blocking stops at any item in the target that is not on a short list of ignored ones, so a left over item stops the line. Smart blocking lets the same pattern through again"},
+   "stock": {"how": "level_maintainer", "per_device": 5, "link": "https://github.com/GTNewHorizons/AE2FluidCraft-Rework/blob/1.6.3-gtnh/src/main/java/com/glodblock/github/common/tile/TileLevelMaintainer.java", "what": "One maintainer holds 5 requests and takes 1 channel"},
+   "kinds": {
+    "controller": {"id": "appliedenergistics2:tile.BlockController", "dense": true, "ae": 3},
+    "glass": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 0, "cable": true}, "smart": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 40, "cable": true},
+    "dense": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 60, "cable": true, "dense": true},
+    "drive": {"id": "appliedenergistics2:tile.BlockDrive", "channel": true, "ae": 2}, "acceptor": {"id": "appliedenergistics2:tile.BlockEnergyAcceptor", "feeds": true}, "energy_cell": {"id": "appliedenergistics2:tile.BlockEnergyCell"},
+    "cpu": {"id": "appliedenergistics2:tile.BlockCraftingUnit", "channel": true, "multi": true, "ae": 1},
+    "provider": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 440, "channel": true, "ae": 1, "part": true}, "interface": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 440, "channel": true, "ae": 1, "part": true},
+    "storage_bus": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 220, "channel": true, "ae": 1, "part": true}, "import_bus": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 240, "channel": true, "ae": 1, "part": true}, "export_bus": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 260, "channel": true, "ae": 1, "part": true},
+    "level_emitter": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 280, "channel": true, "ae": 1, "part": true, "note": "Takes a channel here, unlike in 15.4.6. PartBasicState asks for one and PartLevelEmitter does not take it back"},
+    "terminal": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 360, "channel": true, "ae": 0.5, "part": true}, "pattern_terminal": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 340, "channel": true, "ae": 0.5, "part": true}, "access_terminal": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 480, "channel": true, "ae": 0.5, "part": true},
+    "p2p": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 460, "channel": true, "ae": 1, "part": true}, "fiber": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 140, "part": true}, "anchor": {"id": "appliedenergistics2:item.ItemMultiPart", "meta": 120, "part": true},
+    "hatch": {"id": "gregtech:gt.blockmachines", "channel": true, "ae": 1, "block": true, "note": "ME hatches join at the front only, a wire cutter opens all sides"},
+    "level_maintainer": {"id": "ae2fc:level_maintainer", "channel": true, "ae": 1, "block": true}
+   },
+   "kinds_link": "https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/blob/rv3-beta-1104-GTNH/src/main/java/appeng/items/parts/PartType.java",
+   "ids_verified": false, "ids_note": "The meta numbers are from PartType.java, a coloured cable adds the number of its colour. The registry names are from memory"
+  }
+ },
+ "colors": ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black", "fluix"],
+ "stages": {
+  "note": "How the network of GTNH grows with the ages. The numbers of channels are our own steps, the rules come from the guide and the source",
+  "list": [
+   {
+    "age": "ev",
+    "name": "Starter network",
+    "build": "One small controller with dense cables straight to the halls, no tunnels",
+    "channels": 192,
+    "command": "ae2.py support",
+    "has": [
+     "2 to 4 drives, 1 large CPU and a few small ones",
+     "Terminals at the machines people walk to",
+     "Circuits and hulls are the first patterns"
+    ],
+    "why": "AE2 opens with titanium. Six dense cables are enough and it stands in an hour"
+   },
+   {
+    "age": "iv",
+    "name": "Halls with subnets",
+    "build": "The core of base plan: main controller, a small carrier with up to 28 tunnels, one subnet for each hall",
+    "channels": 896,
+    "command": "ae2.py base --version gtnh",
+    "has": [
+     "Bulk goods in 256k and 1024k cells with a filter and a higher priority",
+     "A subnet for each multiblock with many inputs: interface on interface and a quartz fibre, one main channel",
+     "ME output and stocking hatches on the multiblocks"
+    ],
+    "why": "Tunnels save dense cable, subnets save channels"
+   },
+   {
+    "age": "luv",
+    "name": "Main controller",
+    "build": "The comb of backbone.py beside the old core, with room for a second layer or a tower on top from the first day, then hall after hall moves over and the old core goes last",
+    "channels": 2560,
+    "command": "backbone.py --full",
+    "has": [
+     "One layer has 80 tunnels, 2560 channels. A second layer on top makes it 5056",
+     "224 more channels at the free spine faces for drives, CPUs and terminals",
+     "A second dense cable for a hall long before the first one is full",
+     "Crafting input buses hold the patterns inside the multiblock, one channel each"
+    ],
+    "why": "The assembly line and all circuit lines run on demand from here on"
+   }
+  ],
+  "parts": {
+   "p2p_interface": {
+    "id": "ae2fc:part_fluid_p2p_interface",
+    "meta": 471,
+    "does": "One set of patterns at the input end works for the machines at all other ends. Blocking is set at each end",
+    "age": "ev"
+   },
+   "wireless_connector": {
+    "does": "32 channels between two blocks in one dimension, takes no channel. Costs 10 + d x ln(d x d + 3) AE a tick at each end. Good for a cleanroom",
+    "age": "iv"
+   },
+   "wireless_hub": {
+    "does": "One block for many connectors, sits well on controller faces",
+    "age": "luv"
+   },
+   "quantum_ring": {
+    "does": "32 channels into another dimension for about 1000 EU/t each ring. Both sides need loaded chunks",
+    "age": "ev",
+    "use": "Void or garden world, mines, old base. Let it carry the carrier network and it moves up to 32 tunnels"
+   },
+   "output_hatch": {
+    "id": "gregtech:gt.blockmachines",
+    "meta": [
+     2710,
+     2713
+    ],
+    "does": "Multiblock puts goods straight into the network, one channel each"
+   },
+   "stocking_hatch": {
+    "id": "gregtech:gt.blockmachines",
+    "meta": [
+     2718,
+     2717
+    ],
+    "does": "Multiblock takes goods from the network without a craft. For lines that never stop"
+   },
+   "crafting_input_bus": {
+    "id": "gregtech:gt.blockmachines",
+    "meta": [
+     2715
+    ],
+    "does": "Holds patterns inside the multiblock. No fluids. Needs the assembly line",
+    "age": "luv"
+   },
+   "crafting_input_buffer": {
+    "id": "gregtech:gt.blockmachines",
+    "meta": [
+     2714
+    ],
+    "does": "The same with fluids",
+    "age": "uev"
+   },
+   "pattern_repeater": {
+    "id": "appliedenergistics2:item.ItemMultiPart",
+    "meta": 473,
+    "does": "Shows the patterns of one network to another",
+    "age": "luv",
+    "verified": false
+   }
+  },
+  "avoid": [
+   "A ninth device on a network without controller switches all off",
+   "No tunnel for channels inside another one. Items, fluids and power may go through",
+   "Never two networks that look into each other",
+   "GregTech power through a tunnel loses 5% of its voltage"
+  ],
+  "links": [
+   "GuideNH: appliedenergistics2",
+   "https://wiki.gtnewhorizons.com/wiki/Applied_Energistics_2"
+  ]
+ },
+ "rules": {
+  "note": "True in both versions",
+  "list": [
+   "A pattern never promises a side product that the same chain needs first, or a large job stands still for ever. ae2.py works that out for each set of patterns, and ae_pattern leaves a good out when its wish begins with a minus",
+   "A controller is one connected body of at most 7x7x7. No block of it may have controller blocks on both sides in two directions. Every face gives 32 channels",
+   "Without a controller 8 devices work together. The ninth switches all of them off",
+   "Channels take the shortest way: device, normal cable, dense cable, controller. They do not look for a free cable when that way is full. So the cables have to form a tree",
+   "Whole blocks (drives, assemblers, block interfaces) pass 8 channels on like a cable. Two that touch are joined, whatever the colour",
+   "Cables of two colours do not join. Fluix joins with all. An anchor on one side cuts a joint, also on dense cable. All other parts, fibre and tunnels too, need a normal cable",
+   "A crafting CPU is a solid box with at least one storage block. It takes one channel",
+   "A P2P tunnel carries the 32 channels of a face and takes one channel at each end in the carrier network. The channel of one ME tunnel cannot run through another. So one dense cable carries at most 32 x 32 channels",
+   "Quartz fibre passes power and nothing else",
+   "A storage bus on an empty interface sees the whole other network. If the interface has items set in its slots, it only shows those. Two networks that see each other both ways count items twice",
+   "The result of a craft has to enter the main network itself. A storage bus that sees it in a subnet does not finish the job",
+   "Items go to the storage with the highest priority first and are taken from the lowest first. A filtered cell comes first among equals"
+  ],
+  "links": ["https://github.com/AppliedEnergistics/Applied-Energistics-2/tree/forge/v15.4.6/guidebook", "https://wiki.gtnewhorizons.com/wiki/Applied_Energistics_2"]
+ },
+ "plan": {
+  "note": "Our own choices", "verified": false,
+  "passive_halls": ["ore", "tanks", "power", "crops"],
+  "passive_why": "Nobody asks these halls for a craft. They run all the time and fill their own storage, the main network only looks in",
+  "fluids": {"from": "hv", "on_network": "ev", "store": "super tank", "by": "our choice", "rule": "From HV on every fluid gets a super tank of its own. When AE2 stands in EV, a fluid storage bus on each tank shows it to the main network, so all lines share one stock and cells hold only the rare ones. Overflow stays with the rule in layout.json: by-products only, never what the line is there for and never a fuel"},
+  "keep": 1000,
+  "priority": {"bulk": 20, "general": 0, "fluid": 10, "overflow": -10}
+ },
+ "commands": {
+  "note": "Commands of the 1.20.1 mod, written in Wiring.java. They compile, but none of them was run in a game",
+  "ready": {
+     "block_on_ground": "place puts a whole block on solid ground in reach",
+     "cells": "insert puts a storage cell into a drive",
+     "feed": "place and connect lay a GregTech cable to the energy acceptor",
+     "measure": "ae_info gives power, channels used and allowed at one face, bytes, types and CPUs",
+     "move": "ae_store and ae_take move a stack between bag and network",
+     "craft": "ae_request orders up to 1,000,000 of an item or fluid",
+     "cable": "ae_place puts a cable into any free place that has a block beside it",
+     "part": "ae_place puts a part on a named side of a cable",
+     "block_in_air": "ae_place clicks the side of any neighbour",
+     "remove": "ae_remove takes a part, a cable or an empty AE2 block back into the bag",
+     "link_p2p": "ae_tunnel with 0 gives the input a number, with that number the other end becomes its output. Needs a memory card in the bag",
+     "encode": "ae_pattern turns a blank pattern into one for a live recipe, with circuits and molds left out. Needs an encoding terminal on the network",
+     "configure": "ae_filter sets filters and stock, ae_setting changes blocking, priority, emitter level and the rest, ae_card puts in an upgrade",
+     "inspect_network": "ae_nodes lists every node with place, side, channels and state, 500 to a page"
+  },
+  "missing": {
+     "partition": "No command for the cell workbench, so cells cannot be filtered yet",
+     "fluid_move": "ae_store and ae_take know items only"
+  }
+ }
+}

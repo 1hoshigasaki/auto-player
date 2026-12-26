@@ -5,12 +5,21 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 import static org.junit.Assert.*;
 
 public class BridgeServerTest {
     private final HttpClient http = HttpClient.newHttpClient();
     private static final String WALK = "{\"action\":\"walk\",\"session\":\"abc\",\"x\":15,\"y\":64,\"z\":-5}";
+    /** The same numbers as in test_lineplan.py. */
+    @Test public void aLotPromisesWhatAlwaysComes() {
+        assertEquals(7,Odds.least(64,.35));
+        assertEquals(3,Odds.least(64,.25));
+        assertEquals(13,Odds.least(64,.45));
+        assertEquals(0,Odds.least(64,.1));
+        assertEquals(8,Odds.least(8,1));
+    }
     private static final String STOP = "{\"action\":\"stop\"}";
     private static final String MINE = "{\"action\":\"mine\",\"session\":\"abc\",\"block\":\"gtceu:tin_ore\",\"count\":2}";
 
@@ -60,6 +69,31 @@ public class BridgeServerTest {
             assertNull(bridge.poll());
         }
     }
+    @Test public void networkCommands() {
+        String at="{\"action\":\"ACT\",\"session\":\"a\",\"x\":1,\"y\":64,\"z\":-7,\"side\":\"up\"";
+        for (var op : new String[]{"ae_place","ae_remove","ae_card","ae_cancel","ae_abort"})
+            assertEquals("ae2:pattern_provider",Command.parse(at.replace("ACT",op)+",\"item\":\"ae2:pattern_provider\"}").block());
+        assertEquals("ae2:priority/-10",Command.parse(at.replace("ACT","ae_setting")+",\"setting\":\"ae2:priority/-10\"}").block());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("ACT","ae_setting")+",\"setting\":\"say hello\"}"));
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("ACT","ae_setting")+",\"item\":\"ae2:priority/1\"}"));
+        assertEquals(32,Command.parse(at.replace("ACT","ae_pattern")+",\"recipe\":\"gtceu:bender/iron_plate\",\"count\":32}").count());
+        assertEquals("gtceu:electrolyzer/a|gtceu:rutile_dust",Command.parse(at.replace("ACT","ae_pattern")+",\"recipe\":\"gtceu:electrolyzer/a\",\"count\":1,\"product\":\"gtceu:rutile_dust\"}").block());
+        assertEquals("a:b|c:d|e:f",Command.parse(at.replace("ACT","ae_pattern")+",\"recipe\":\"a:b\",\"count\":1,\"product\":\"c:d|e:f\"}").block());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("ACT","ae_pattern")+",\"recipe\":\"a:b\",\"count\":1,\"product\":\"c:d|say hello\"}"));
+        assertEquals("a:b|c:d",Command.parse(at.replace("ACT","ae_forget")+",\"recipe\":\"a:b\",\"product\":\"c:d\"}").block());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("ACT","ae_forget")+",\"recipe\":\"a:b\"}"));
+        String bus=at.replace("ACT","ae_filter")+",\"item\":\"gtceu:oxygen\",\"count\":";
+        assertTrue(Command.parse(bus+"64000}").sound());
+        assertTrue(Command.parse(bus+"0}").sound());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(bus+"1000001}"));
+        String tunnel=at.replace("ACT","ae_tunnel")+",\"count\":";
+        assertEquals(65535,Command.parse(tunnel+"65535}").count());
+        assertEquals(0,Command.parse(tunnel+"0}").count());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(tunnel+"65536}"));
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("ACT","ae_nodes")+",\"count\":0}"));
+        assertFalse(new Command("ae_store","a",0,0,0,"minecraft:coal",65,"up").sound());
+        assertFalse(new Command("ae_request","a",0,0,0,"minecraft:coal",0,"up").sound());
+    }
     @Test public void commandValidation() {
         for (var op : new String[]{"prospect","yard"}) {
             String cmd="{\"action\":\""+op+"\",\"session\":\"abc\"";
@@ -81,6 +115,8 @@ public class BridgeServerTest {
             assertEquals("west",Command.parse(side.replace("walk",op)).side());
             assertThrows(IllegalArgumentException.class,() -> Command.parse(at.replace("walk",op)));
         }
+        for (String way : new String[]{"down","east"})  // Soil for trees, and a bridge.
+            assertEquals(way,Command.parse(at.replace("walk","platform").replace("}",",\"side\":\""+way+"\"}")).side());
         String cell = WALK.replace("}",",\"side\":\"up\",\"item\":\"gtceu:universal_fluid_cell\"}");
         assertEquals(0,Command.parse(cell.replace("walk","fill")).count());
         for (String action : new String[]{"fill","drain"}) assertTrue(Command.parse(cell.replace("walk",action)).sound());
@@ -145,12 +181,17 @@ public class BridgeServerTest {
             assertEquals(-7,Command.parse("{\"action\":\""+action+"\",\"session\":\"a\",\"x\":1,\"y\":64,\"z\":-7}").z());
         assertEquals("claim",Command.parse("{\"action\":\"claim\",\"session\":\"a\"}").action());
         assertEquals(15,Command.parse(WALK.replace("walk","shaft")).x());
+        assertEquals(15,Command.parse(WALK.replace("walk","dig")).x());
         assertEquals(-5,Command.parse("{\"action\":\"trek\",\"session\":\"a\",\"x\":-5,\"z\":7}").x());
         assertEquals("minecraft:clay",Command.parse("{\"action\":\"scoop\",\"session\":\"a\",\"block\":\"minecraft:clay\",\"count\":16}").block());
         String gaps = WALK.replace("walk","gaps").replace("}",",\"count\":20}");
         assertEquals("up",Command.parse(gaps).side());
         assertEquals("east",Command.parse(gaps.replace("}",",\"side\":\"east\"}")).side());
         assertEquals("north",Command.parse(WALK.replace("walk","shutter").replace("}",",\"side\":\"north\"}")).side());
+        assertEquals(0,Command.parse(WALK.replace("walk","toggle").replace("}",",\"count\":0}")).count());
+        assertEquals("down",Command.parse(WALK.replace("walk","uncover").replace("}",",\"side\":\"down\"}")).side());
+        assertEquals("gtceu:lv_conveyor_module",Command.parse(WALK.replace("walk","cover").replace("}",",\"side\":\"down\",\"item\":\"gtceu:lv_conveyor_module\"}")).block());
+        assertThrows(IllegalArgumentException.class,() -> Command.parse(WALK.replace("walk","cover").replace("}",",\"side\":\"down\"}")));
         assertEquals("grove",Command.parse(gaps.replace("gaps","grove")).action());
         assertEquals("maintain",Command.parse(WALK.replace("walk","maintain")).action());
         assertEquals("up",Command.parse(WALK.replace("walk","face").replace("}",",\"side\":\"up\"}")).side());
@@ -174,5 +215,11 @@ public class BridgeServerTest {
         for (String bad : new String[]{fields.replace("north","arbitrary"),fields.replace("3}","0}"),
                 fields.replace("minecraft:stone","/give"),fields.replace("insert","inspect"),craft.replace("recipe","item")})
             assertThrows(IllegalArgumentException.class,() -> Command.parse(bad));
+    }
+    @Test public void severalAutoPlayersShareOneServer() {
+        assertEquals(List.of(),Host.names(""));
+        assertEquals(List.of("AutoPlayer","AutoMiner"),Host.names("AutoPlayer,AutoMiner,AutoPlayer"));
+        for (String bad : new String[]{"AutoPlayer,","a b c","Auto-Player","ab"})
+            assertThrows(IllegalArgumentException.class,() -> Host.names(bad));
     }
 }

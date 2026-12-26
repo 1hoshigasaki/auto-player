@@ -1,0 +1,1339 @@
+{
+ "pack": "gtnh",
+ "version": "2.9.3",
+ "about": "Food from the first minute to the healing axe, and hearts afterwards. verified false means from memory or an estimate.",
+ "before_axe": {
+  "unit": "A shank here is 1 hunger point, the full bar has 20 (wiki table, Food).",
+  "levels": {
+   "eat_from": 14,
+   "no_sprint": 6,
+   "slow_mining": 4,
+   "heart_loss": 0,
+   "link": "https://wiki.gtnewhorizons.com/wiki/Food"
+  },
+  "steps": [
+   {
+    "step": "first_minutes",
+    "do": "Right-click gardens to carry them, keep up to 8 of each. Break only the surplus: 3 foods each. Break berry bushes' fruit, take fruit from trees, loot village chests. Do not sprint or jump without need"
+   },
+   {
+    "step": "first_quests",
+    "do": "Claim the food rewards of early quests. Claim the lunch bag at the start of the Stone Age tab and keep 3 kinds in it"
+   },
+   {
+    "step": "cheap_meals",
+    "do": "Berry medley (3 berries and a bowl, 3 shanks), smoothie (mallet, berry, snowball, 3 shanks), roasted potato on a stick (baked potato and stick, 3 shanks), cantaloupe (2 shanks raw). Most other raw food gives 1"
+   },
+   {
+    "step": "seeds",
+    "do": "Put garden drops into the crafting grid to get seeds. Hoe or mattock grass that has no water within reach: 1 in 4 gives wheat, barley, cotton or witchery seeds. Tall grass gives nothing"
+   },
+   {
+    "step": "first_fields",
+    "do": "Till within 4 blocks of water at the same height. Plant at least 5 food crops with different nutrients, and soybeans in a 9x9 (water in the middle, 80 plants)",
+    "amounts": {
+     "soybean plants": 80,
+     "barley or wheat plants": 40,
+     "other food crops, at least 5 kinds": "9 each"
+    },
+    "verified": false
+   },
+   {
+    "step": "animals",
+    "do": "Lead cows, chickens, pigs and sheep into a 2 deep pit or a pen, keep at least 4 of each. Kill surplus only with a GregTech or butchery knife, else they may explode. Squids give calamari"
+   },
+   {
+    "step": "garden_yard",
+    "do": "Put gardens over 8 on cleared dirt round the base, at least 6 blocks apart, so they spread. Keep the rest for the healing axe"
+   },
+   {
+    "step": "kitchen",
+    "do": "Kitchenware quest: saucepan, pot, skillet, mixing bowl, rolling pin, mortar, soft mallet, knife. Flour from the mortar into a water cauldron gives dough. Bread, toast, tofu, juices"
+   }
+  ],
+  "diet": {
+   "window": 20,
+   "most_of_one_food": 4,
+   "nutrients": [
+    "dairy",
+    "fruit",
+    "grain",
+    "protein",
+    "vegetable"
+   ],
+   "keep_each_above_percent": 20,
+   "link": "https://wiki.gtnewhorizons.com/wiki/Food"
+  },
+  "stock": {
+   "meals_per_trip": 8,
+   "kinds_per_trip": 3,
+   "verified": false
+  },
+  "turn_back": "Eat at 14 shanks or less. Go home when 2 meals are left in the bag, and at once at 10 shanks with no food. Below 7 there is no sprinting"
+ },
+ "healing_axe": {
+  "quest": {
+   "name": "Hunger No More",
+   "after": "SO...TIRED...MUST...SLEEP...",
+   "chapter": "Feeding Yourself",
+   "gives": {
+    "id": "ExtraUtilities:defoliageAxe",
+    "amount": 1
+   },
+   "link": "questbook:Feeding Yourself/0:600"
+  },
+  "items": [
+   {
+    "id": "harvestcraft:leafygarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:mushroomgarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:stalkgarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:textilegarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:tropicalgarden",
+    "amount": 8
+   },
+   {
+    "id": "fether:nether_garden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:groundgarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:berrygarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:desertgarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:grassgarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:gourdgarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:herbgarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:watergarden",
+    "amount": 8
+   },
+   {
+    "id": "harvestcraft:firmtofuItem",
+    "amount": 128
+   },
+   {
+    "id": "harvestcraft:silkentofuItem",
+    "amount": 128
+   },
+   {
+    "id": "harvestcraft:delightedmealItem",
+    "amount": 20
+   },
+   {
+    "id": "harvestcraft:heartybreakfastItem",
+    "amount": 20
+   },
+   {
+    "id": "harvestcraft:rainbowcurryItem",
+    "amount": 20
+   },
+   {
+    "id": "harvestcraft:supremepizzaItem",
+    "amount": 20
+   },
+   {
+    "id": "harvestcraft:sausageinbreadItem",
+    "amount": 20
+   },
+   {
+    "id": "harvestcraft:beefwellingtonItem",
+    "amount": 20
+   }
+  ],
+  "gardens": [
+   {
+    "name": "leafy",
+    "id": "harvestcraft:leafygarden",
+    "amount": 8,
+    "biome_tags": "FOREST, not COLD, not WET",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "mushroom",
+    "id": "harvestcraft:mushroomgarden",
+    "amount": 8,
+    "biome_tags": "FOREST or WET, not COLD, not MOUNTAIN",
+    "grows_on": "logs"
+   },
+   {
+    "name": "stalk",
+    "id": "harvestcraft:stalkgarden",
+    "amount": 8,
+    "biome_tags": "PLAINS or FOREST, not COLD",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "textile",
+    "id": "harvestcraft:textilegarden",
+    "amount": 8,
+    "biome_tags": "COLD, HILLS or WET",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "tropical",
+    "id": "harvestcraft:tropicalgarden",
+    "amount": 8,
+    "biome_tags": "WET or HOT",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "nether",
+    "id": "fether:nether_garden",
+    "amount": 8,
+    "biome_tags": "NETHER",
+    "grows_on": "netherrack, soul sand"
+   },
+   {
+    "name": "ground",
+    "id": "harvestcraft:groundgarden",
+    "amount": 8,
+    "biome_tags": "MOUNTAIN, HILLS, MESA or SAVANNA",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "berry",
+    "id": "harvestcraft:berrygarden",
+    "amount": 8,
+    "biome_tags": "FOREST, HILLS, COLD or WET",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "desert",
+    "id": "harvestcraft:desertgarden",
+    "amount": 8,
+    "biome_tags": "SANDY",
+    "grows_on": "sand"
+   },
+   {
+    "name": "grass",
+    "id": "harvestcraft:grassgarden",
+    "amount": 8,
+    "biome_tags": "PLAINS, not COLD",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "gourd",
+    "id": "harvestcraft:gourdgarden",
+    "amount": 8,
+    "biome_tags": "PLAINS or FOREST",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "herb",
+    "id": "harvestcraft:herbgarden",
+    "amount": 8,
+    "biome_tags": "FOREST, not COLD, not WET",
+    "grows_on": "grass, dirt"
+   },
+   {
+    "name": "water",
+    "id": "harvestcraft:watergarden",
+    "amount": 8,
+    "biome_tags": "OCEAN or RIVER, not COLD (rare; Shield and Lush Swamp are good)",
+    "grows_on": "water"
+   }
+  ],
+  "garden_tips": [
+   "A Nature's Compass lists biomes by tag. No gardens in DEAD biomes",
+   "A water garden can be crafted from one tropical, leafy, herb and ground garden",
+   "Gardens spread slowly on a free block (desert on sand or garden soil); at most 4 of a kind close together",
+   "Lootbag (Gardens) in the vending machine: 5 Farmer coins, one random garden, needs quest Oak Trees are Not Apple Trees. Also quest Garden Bags"
+  ],
+  "raw_total": {
+   "amounts": {
+    "water bucket": 656,
+    "soybean": 396,
+    "barley or wheat": 160,
+    "onion": 60,
+    "spice leaf": 60,
+    "tomato": 60,
+    "apple or other fruit": 40,
+    "potato": 40,
+    "milk bucket": 40,
+    "lettuce": 20,
+    "spinach": 20,
+    "white or other mushroom": 20,
+    "bell pepper": 20,
+    "chili pepper": 20,
+    "rice": 20,
+    "coconut": 20,
+    "maple syrup": 20,
+    "snowball": 20,
+    "grass": 20,
+    "dandelion": 20,
+    "poppy": 20,
+    "blue orchid": 20,
+    "lavender": 20,
+    "burning blossom": 20
+   },
+   "note": "Lowest cost of all items with tofu as meat, from the wiki table. Adds 256 soybeans for tofu and 140 for the dishes",
+   "link": "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+   "verified": true
+  },
+  "dishes": [
+   {
+    "id": "harvestcraft:heartybreakfastItem",
+    "amount": 20,
+    "parts": {
+     "cooked pork (tofu counts as any meat)": 1,
+     "fried egg (egg, skillet)": 1,
+     "toast (bread baked again)": 1,
+     "potato cakes (potato, onion, butter, skillet)": 1,
+     "any juice, or chocolate milk": 1
+    },
+    "verified": true,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack"
+   },
+   {
+    "id": "harvestcraft:supremepizzaItem",
+    "amount": 20,
+    "parts": {
+     "pizza (dough, tomato, cheese, raw pork, rolling pin)": 1,
+     "bell pepper": 1,
+     "onion": 1,
+     "spice leaf": 1,
+     "knife": 1
+    },
+    "verified": true,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack"
+   },
+   {
+    "id": "harvestcraft:beefwellingtonItem",
+    "amount": 20,
+    "parts": {
+     "raw beef (tofu counts)": 1,
+     "dough": 1,
+     "any mushroom": 1,
+     "spinach": 1
+    },
+    "verified": true,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack"
+   },
+   {
+    "id": "harvestcraft:sausageinbreadItem",
+    "amount": 20,
+    "parts": {
+     "maple sausage (raw beef, spice leaf, maple syrup)": 1,
+     "bread": 1,
+     "ketchup (tomato, soft mallet)": 1,
+     "onion": 1
+    },
+    "verified": true,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack"
+   },
+   {
+    "id": "harvestcraft:rainbowcurryItem",
+    "amount": 20,
+    "parts": {
+     "curry": 1,
+     "bowl": 1,
+     "red flower, plain": 1,
+     "grass": 1,
+     "Biomes O' Plenty flower": 2,
+     "blue orchid": 1,
+     "dandelion": 1,
+     "skillet": 1
+    },
+    "verified": false,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack. Which Biomes O' Plenty flowers is only a number there: read NEI"
+   },
+   {
+    "id": "harvestcraft:delightedmealItem",
+    "amount": 20,
+    "parts": {
+     "deluxe cheeseburger (hamburger, cheese, lettuce, tomato)": 1,
+     "fries (potato, salt, rolling pin), or zucchini fries": 1,
+     "any smoothie (fruit and a snowball or ice)": 1
+    },
+    "verified": true,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack"
+   },
+   {
+    "id": "harvestcraft:epicbaconItem",
+    "amount": 16,
+    "for": "only for more axes from the vending machine",
+    "parts": {
+     "cooked pork": 1,
+     "dye: red, orange, yellow, green, blue, purple, magenta, one each": 7
+    },
+    "verified": true,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack"
+   },
+   {
+    "id": "harvestcraft:meatfeastpizzaItem",
+    "amount": 16,
+    "for": "only for more axes from the vending machine",
+    "parts": {
+     "pizza": 1,
+     "pepperoni (cooked pork, spice, bell pepper, salt)": 1,
+     "pork sausage (cooked pork, spice, salt)": 1,
+     "cooked beef": 1,
+     "cooked chicken": 1,
+     "pot": 1
+    },
+    "verified": true,
+    "note": "Read from harvestcraft-1.3.15-GTNH.jar and the GTNH script of the installed pack"
+   }
+  ],
+  "tofu": {"firm": 128, "silken": 128, "from": "soybean and water make wet tofu, a soft mallet makes it firm, a rolling pin makes firm tofu silken", "soybeans": 256, "verified": true},
+  "farm": [
+   {
+    "crop": "soybean",
+    "plants": 100,
+    "verified": false
+   },
+   {
+    "crop": "barley or wheat",
+    "plants": 40,
+    "verified": false
+   },
+   {
+    "crop": "onion",
+    "plants": 16,
+    "verified": false
+   },
+   {
+    "crop": "spice leaf",
+    "plants": 16,
+    "verified": false
+   },
+   {
+    "crop": "tomato",
+    "plants": 16,
+    "verified": false
+   },
+   {
+    "crop": "potato",
+    "plants": 10,
+    "verified": false
+   },
+   {
+    "crop": "lettuce",
+    "plants": 6,
+    "verified": false
+   },
+   {
+    "crop": "spinach",
+    "plants": 6,
+    "verified": false
+   },
+   {
+    "crop": "white mushroom",
+    "plants": 6,
+    "verified": false
+   },
+   {
+    "crop": "bell pepper",
+    "plants": 6,
+    "verified": false
+   },
+   {
+    "crop": "chili pepper",
+    "plants": 6,
+    "verified": false
+   },
+   {
+    "crop": "rice",
+    "plants": 6,
+    "verified": false
+   },
+   {
+    "crop": "apple tree",
+    "plants": 4,
+    "verified": false
+   },
+   {
+    "crop": "maple tree",
+    "plants": 2,
+    "verified": false,
+    "how": "sapling from the coin trades"
+   },
+   {
+    "crop": "coconut tree",
+    "plants": 2,
+    "verified": false,
+    "how": "find on jungle leaves in a warm forest, or trade with a farmer or lumberjack villager"
+   },
+   {
+    "crop": "cows",
+    "plants": 4,
+    "verified": false,
+    "how": "milk"
+   }
+  ],
+  "farm_note": "Sized for about 3 harvests of one item per plant. Harvest amounts are not measured",
+  "flowers": "Bees that like standard flowers, in a bee house with much grass around, give the rainbow curry flowers; lavender also grows in Lavender Fields, burning blossom only in the Nether",
+  "tools": {
+   "soft mallet": "476 uses",
+   "rolling pin": "188 uses",
+   "mortar": "160 uses",
+   "bowls": 20,
+   "knife": "20 uses",
+   "saucepan": 1,
+   "skillet": 1,
+   "pot": 1,
+   "link": "https://wiki.gtnewhorizons.com/wiki/Healing_Axe"
+  },
+  "split": [
+   {
+    "part": "gardens, one bot per group of biomes",
+    "hands": 2
+   },
+   {
+    "part": "crop fields and harvest",
+    "hands": 1
+   },
+   {
+    "part": "cows, chickens, milk",
+    "hands": 1
+   },
+   {
+    "part": "bees or flower search, coconut and maple",
+    "hands": 1
+   },
+   {
+    "part": "Nether: nether gardens and burning blossom, after steel",
+    "hands": 2
+   },
+   {
+    "part": "one cook who makes tofu and the dishes and hands in",
+    "hands": 1
+   }
+  ],
+  "trade": {
+   "machine": "gregtech:gt.blockmachines:2741",
+   "where": "Vending Machine, category Cook",
+   "needs_quest": "Hunger No More",
+   "inputs": {
+    "Cook coins": 100,
+    "delightedmeal": 16,
+    "heartybreakfast": 16,
+    "rainbowcurry": 16,
+    "supremepizza": 16,
+    "sausageinbread": 16,
+    "beefwellington": 16,
+    "epicbacon": 16,
+    "meatfeastpizza": 16
+   },
+   "gives": "1 Healing Axe",
+   "repeatable": true,
+   "cooldown": "not known; in a team it scales with the team size",
+   "verified": false,
+   "link": "https://wiki.gtnewhorizons.com/wiki/Vending_Machine",
+   "coins": {
+    "from_simple_food_quests": 240,
+    "note": "Sum of Cook coins of the plain Feeding Yourself quests (kitchenware to sandwiches), claimed once: enough for 2 trades. If each party member can claim rewards, 5 members have enough for all. Not checked in game",
+    "verified": false
+   },
+   "order": "First axe from the quest, to the miner who is away longest. Then one trade for each further bot, one dish batch of 16 at a time"
+  },
+  "use": {
+   "hold": "Hold the axe when hunger is 14 or less until the bar is full, then take the tool back. Always fill up before leaving the base",
+   "hotbar": "Every owner keeps it in one fixed hotbar slot",
+   "nutrition": "Holding it raises each nutrient by 0.4% per shank, never above 50%. So no strength or haste buff, and no hearts",
+   "never": "Do not attack with it: hits heal mobs and cost hunger",
+   "durability": "unbreakable",
+   "link": "https://wiki.gtnewhorizons.com/wiki/Food"
+  },
+  "other_way": {
+   "what": "Crafting from unstable ingots and obsidian rods needs a division sigil or a wither. Not for bots",
+   "link": "https://wiki.gtnewhorizons.com/wiki/Healing_Axe"
+  }
+ },
+ "hearts": {
+  "rule": {
+   "shank_points_for_a_heart": 50,
+   "each_food_counts_once": true,
+   "per_player": true,
+   "most": 64,
+   "other_value": "The wiki also says up to 61",
+   "note": "50 hunger points are 25 drumstick icons. 3201 obtainable points give 64 hearts",
+   "links": [
+    "https://wiki.gtnewhorizons.com/wiki/Food",
+    "questbook:Tier 0 - Stone Age/0:2737"
+   ],
+   "verified": true
+  },
+  "check": "/foodlist size tells the total and the way to the next heart; the Food Journal lists what was eaten",
+  "best_cheap": [
+   "Jelly sandwiches: 190 shank points in all of them, from fruit, sugar and bread (wiki)",
+   "Smoothies: 3 each from one berry and a snowball",
+   "Big meals from the fields: beef wellington 16, curry rice 10, BLT 9",
+   "Dough and bread foods, potato foods, jerky: many foods from one crop"
+  ],
+  "foods": [
+   {
+    "name": "Cantaloupe",
+    "from": "gourd garden",
+    "shanks": 2,
+    "verified": true
+   },
+   {
+    "name": "Blackberry",
+    "from": "berry garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Blueberry",
+    "from": "berry garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Candleberry",
+    "from": "berry garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Grape",
+    "from": "berry garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Strawberry",
+    "from": "berry garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Raspberry",
+    "from": "berry garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Cucumber",
+    "from": "gourd garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Winter squash",
+    "from": "gourd garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Zucchini",
+    "from": "gourd garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Beet",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Carrot",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Onion",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Parsnip",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Peanut",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Radish",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Rhubarb",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Rutabaga",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Sweet potato",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Turnip",
+    "from": "ground garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Asparagus",
+    "from": "grass garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Bamboo shoot",
+    "from": "grass garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Corn",
+    "from": "grass garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Celery",
+    "from": "herb garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Spice leaf",
+    "from": "herb garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Edible root",
+    "from": "herb garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Artichoke",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Broccoli",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Brussel sprout",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Cabbage",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Cauliflower",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Leek",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Lettuce",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Scallion",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Spinach",
+    "from": "leafy garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Bell pepper",
+    "from": "stalk garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Chili pepper",
+    "from": "stalk garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Eggplant",
+    "from": "stalk garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Okra",
+    "from": "stalk garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Peas",
+    "from": "stalk garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Tomato",
+    "from": "stalk garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Beans",
+    "from": "stalk garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Kiwi",
+    "from": "tropical garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Melon",
+    "from": "tropical garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Pineapple",
+    "from": "tropical garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Apple",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Coconut",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Cherry",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Orange",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Peach",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Pear",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Plum",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Banana",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Lemon",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Lime",
+    "from": "fruit tree",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Cactus fruit",
+    "from": "desert garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Seaweed",
+    "from": "water garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Water chestnut",
+    "from": "water garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Cranberry",
+    "from": "water garden",
+    "shanks": 1,
+    "verified": false
+   },
+   {
+    "name": "Apple smoothie",
+    "from": "apple, snowball, soft mallet",
+    "shanks": 3,
+    "verified": false
+   },
+   {
+    "name": "Apple juice",
+    "from": "apple, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Apple jelly",
+    "from": "apple, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Apple jelly sandwich",
+    "from": "apple jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Blackberry smoothie",
+    "from": "blackberry, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Blackberry juice",
+    "from": "blackberry, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Blackberry jelly",
+    "from": "blackberry, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Blackberry jelly sandwich",
+    "from": "blackberry jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Blueberry smoothie",
+    "from": "blueberry, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Blueberry juice",
+    "from": "blueberry, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Blueberry jelly",
+    "from": "blueberry, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Blueberry jelly sandwich",
+    "from": "blueberry jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Raspberry smoothie",
+    "from": "raspberry, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Raspberry juice",
+    "from": "raspberry, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Raspberry jelly",
+    "from": "raspberry, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Raspberry jelly sandwich",
+    "from": "raspberry jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Strawberry smoothie",
+    "from": "strawberry, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Strawberry juice",
+    "from": "strawberry, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Strawberry jelly",
+    "from": "strawberry, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Strawberry jelly sandwich",
+    "from": "strawberry jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Grape smoothie",
+    "from": "grape, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Grape juice",
+    "from": "grape, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Grape jelly",
+    "from": "grape, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Grape jelly sandwich",
+    "from": "grape jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Cherry smoothie",
+    "from": "cherry, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Cherry juice",
+    "from": "cherry, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Cherry jelly",
+    "from": "cherry, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Cherry jelly sandwich",
+    "from": "cherry jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Orange smoothie",
+    "from": "orange, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Orange juice",
+    "from": "orange, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Orange jelly",
+    "from": "orange, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Orange jelly sandwich",
+    "from": "orange jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Peach smoothie",
+    "from": "peach, snowball, soft mallet",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Peach juice",
+    "from": "peach, soft mallet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Peach jelly",
+    "from": "peach, sugar, saucepan",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Peach jelly sandwich",
+    "from": "peach jelly, bread",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Berry medley",
+    "from": "3 berries of any kind, bowl",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Roasted potato on a stick",
+    "from": "baked potato, stick",
+    "shanks": 3,
+    "verified": true
+   },
+   {
+    "name": "Beef wellington",
+    "from": "see the axe dishes",
+    "shanks": 16,
+    "verified": true
+   },
+   {
+    "name": "Curry rice",
+    "from": "rice, curry, see NEI",
+    "shanks": 10,
+    "verified": true
+   },
+   {
+    "name": "BLT",
+    "from": "bacon or tofu, lettuce, tomato, bread",
+    "shanks": 9,
+    "verified": true
+   },
+   {
+    "name": "Pizza",
+    "from": "dough, cheese, meat, bakeware",
+    "shanks": 8,
+    "verified": true
+   },
+   {
+    "name": "Veggie stirfry",
+    "from": "vegetables, cooking oil, pot",
+    "shanks": 8,
+    "verified": true
+   },
+   {
+    "name": "Beans and rice",
+    "from": "beans, rice, pot",
+    "shanks": 7,
+    "verified": true
+   },
+   {
+    "name": "Fried rice",
+    "from": "rice, egg, carrot, skillet",
+    "shanks": 7,
+    "verified": true
+   },
+   {
+    "name": "Garlic chicken",
+    "from": "chicken, garlic, skillet",
+    "shanks": 7,
+    "verified": true
+   },
+   {
+    "name": "Pot roast",
+    "from": "meat, vegetables, pot",
+    "shanks": 6,
+    "verified": true
+   },
+   {
+    "name": "Stuffed eggplant",
+    "from": "eggplant, cheese, meat, bakeware",
+    "shanks": 6,
+    "verified": true
+   },
+   {
+    "name": "Cooked porkchop",
+    "from": "porkchop, furnace",
+    "shanks": 2,
+    "verified": true
+   },
+   {
+    "name": "Bread",
+    "from": "dough, furnace",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Toast",
+    "from": "bread, furnace",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Fried egg",
+    "from": "egg, skillet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Cooked beef",
+    "from": "beef, furnace",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Cooked chicken",
+    "from": "chicken, furnace",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Baked potato",
+    "from": "potato, furnace",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Potato cakes",
+    "from": "potato, onion, butter, skillet",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Hearty breakfast",
+    "from": "see the axe dishes",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Pumpkin pie",
+    "from": "pumpkin, sugar, egg",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Raisins",
+    "from": "grapes, furnace",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Tea",
+    "from": "boiling water, tea leaf",
+    "shanks": null,
+    "verified": false
+   },
+   {
+    "name": "Jerky",
+    "from": "raw meat, drying rack",
+    "shanks": null,
+    "verified": false
+   }
+  ],
+  "foods_note": "Raw food with 1 shank point is the wiki's rule for most raw food, not checked for each. Null means not known: read the tooltip",
+  "share": [
+   "The cook keeps one eaten list per bot",
+   "Cook one of a food for every bot that has not eaten it, in one batch: a food is new for each bot by itself",
+   "Cook first what many bots miss, then the most shank points per ingredient",
+   "Put portions on a marked shelf or into each lunch bag; a bot eats it at its next meal when it is hungry enough",
+   "Surplus of raw crops goes to the healing axe stock first"
+  ],
+  "stop": [
+   "Stop at once when there is real work: this is never a progression task",
+   "Stop when the fields and the pantry allow no food that any bot still misses",
+   "Stop when every bot has the most hearts",
+   "Do not explore, fight, or use coins or rare materials for hearts"
+  ]
+ },
+ "sources": [
+  "https://wiki.gtnewhorizons.com/wiki/Food",
+  "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+  "https://wiki.gtnewhorizons.com/wiki/Garden",
+  "https://wiki.gtnewhorizons.com/wiki/Stone_Age",
+  "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips",
+  "https://wiki.gtnewhorizons.com/wiki/Vending_Machine",
+  "https://wiki.gtnewhorizons.com/wiki/Enhanced_Lootbags",
+  "quest book 2.9.3: chapter Feeding Yourself; More Food, More Hearts; Gardener"
+ ]
+}

@@ -1,0 +1,4290 @@
+{
+ "pack": "gtnh",
+ "version": "2.9.3",
+ "ages": [
+  "stone",
+  "steam",
+  "lv",
+  "mv",
+  "hv",
+  "ev",
+  "iv",
+  "luv"
+ ],
+ "about": "Kinds of tasks for workers until LuV. A number as {value, verified: false} is an estimate that has to be measured in the game. Facts in the notes come from the pages in sources. Limits: minutes are work without the way, still is how many minutes without progress are normal.",
+ "team": {
+  "speed_blocks_a_minute": {
+   "value": 250,
+   "verified": false
+  },
+  "food_shelf_kinds": {
+   "value": 5,
+   "verified": false
+  },
+  "roles": {
+   "about": "Who may do what. A starter gives each worker one role. Whatever is not listed is refused, also when a model asks nicely. Nothing here starts a program.",
+   "commands": {
+    "office": [
+     "inbox",
+     "mine",
+     "show",
+     "take",
+     "finish",
+     "back",
+     "fail",
+     "doing",
+     "answer",
+     "dm",
+     "say"
+    ],
+    "move": [
+     "state",
+     "survey",
+     "walk",
+     "scout",
+     "return",
+     "trek",
+     "eat",
+     "stop"
+    ],
+    "dig": [
+     "mine",
+     "dig",
+     "tunnel",
+     "shaft",
+     "climb",
+     "drift",
+     "probe",
+     "harvest",
+     "scoop",
+     "dive",
+     "seal",
+     "loadout",
+     "trash"
+    ],
+    "make": [
+     "inspect",
+     "insert",
+     "extract",
+     "fill",
+     "drain",
+     "craft",
+     "equip",
+     "cook",
+     "menu",
+     "circuit",
+     "toggle",
+     "maintain",
+     "submit",
+     "claim",
+     "loot"
+    ],
+    "build": [
+     "place",
+     "platform",
+     "gaps",
+     "build",
+     "connect",
+     "output_items",
+     "output_fluids",
+     "face",
+     "cover",
+     "uncover",
+     "unbuild",
+     "pour",
+     "bucket",
+     "bonsai"
+    ],
+    "bees": [
+     "bee_bag",
+     "bee_read",
+     "bee_scan",
+     "bee_scoop",
+     "bee_put",
+     "bee_take",
+     "bee_fetch"
+    ],
+    "ae": [
+     "ae_info",
+     "ae_store",
+     "ae_take",
+     "ae_request"
+    ],
+    "suit": [
+     "vitals",
+     "wear",
+     "doff",
+     "augment",
+     "charge",
+     "modify",
+     "strip",
+     "use"
+    ],
+    "space": [
+     "launch",
+     "land",
+     "unload",
+     "refuel",
+     "board"
+    ],
+    "magic": [
+     "pedestal",
+     "toss",
+     "pattern",
+     "compare"
+    ],
+    "library": [
+     "brief",
+     "read",
+     "card",
+     "learned"
+    ],
+    "tinker": [
+     "tinker"
+    ],
+    "fight": [
+     "fight"
+    ]
+   },
+   "roles": {
+    "outside": {
+     "what": "Trips: ore, wood, exploring, fighting",
+     "commands": [
+      "office",
+      "library",
+      "move",
+      "dig",
+      "make",
+      "suit",
+      "space",
+      "tinker",
+      "fight"
+     ],
+     "can": [
+      "checkup",
+      "quests",
+      "haul",
+      "clean_up",
+      "gather",
+      "farm",
+      "food",
+      "cook_hearts",
+      "fill_bank",
+      "machine_batch",
+      "mine",
+      "prospect",
+      "clay_sand",
+      "gardens",
+      "tree_farm",
+      "explore",
+      "fight",
+      "space_trip",
+      "space_base",
+      "dungeon",
+      "meteor_dig",
+      "site_choice",
+      "fuel_keeper",
+      "fuel_run",
+      "charge_armor",
+      "armor_upgrade",
+      "crop_harvest",
+      "tool_care"
+     ]
+    },
+    "builder": {
+     "what": "Halls, multiblocks, cables, pipes",
+     "commands": [
+      "office",
+      "library",
+      "move",
+      "dig",
+      "make",
+      "build",
+      "ae",
+      "suit",
+      "space",
+      "tinker",
+      "fight"
+     ],
+     "can": [
+      "checkup",
+      "quests",
+      "haul",
+      "clean_up",
+      "gather",
+      "farm",
+      "food",
+      "cook_hearts",
+      "fill_bank",
+      "machine_batch",
+      "build_plot",
+      "connect",
+      "maintenance",
+      "solar_boilers",
+      "refuel",
+      "coke",
+      "steel",
+      "ore_processing",
+      "fuel_run",
+      "mine",
+      "clay_sand",
+      "tree_farm",
+      "site_choice",
+      "charge_armor",
+      "armor_upgrade",
+      "prospect",
+      "tool_care",
+      "tool_make"
+     ]
+    },
+    "keeper": {
+     "what": "Near home: fuel, food, crops, bees, magic, repairs",
+     "commands": [
+      "office",
+      "library",
+      "move",
+      "dig",
+      "make",
+      "build",
+      "bees",
+      "suit",
+      "magic",
+      "tinker",
+      "fight"
+     ],
+     "can": [
+      "checkup",
+      "quests",
+      "haul",
+      "clean_up",
+      "gather",
+      "farm",
+      "food",
+      "cook_hearts",
+      "fill_bank",
+      "machine_batch",
+      "refuel",
+      "fuel_keeper",
+      "fuel_run",
+      "maintenance",
+      "crop_breeding",
+      "crop_harvest",
+      "seed_analysis",
+      "bees",
+      "frame_repair",
+      "magic_research",
+      "infusion",
+      "blood_craft",
+      "meteor",
+      "cook_axe",
+      "coke",
+      "steel",
+      "ore_processing",
+      "connect",
+      "solar_boilers",
+      "build_plot",
+      "mine",
+      "clay_sand",
+      "tree_farm",
+      "gardens",
+      "site_choice",
+      "charge_armor",
+      "armor_upgrade",
+      "tool_care"
+     ]
+    }
+   },
+   "workers": [
+    {
+     "name": "Worker-1",
+     "role": "outside",
+     "port": 8791
+    },
+    {
+     "name": "Worker-2",
+     "role": "builder",
+     "port": 8792
+    },
+    {
+     "name": "Worker-3",
+     "role": "keeper",
+     "port": 8793
+    }
+   ],
+   "lead": {
+    "name": "Lead",
+    "what": "Reads the age, writes the lessons, answers what the program passes on. Hands out extra work with assign",
+    "commands": {
+     "office": [
+      "inbox",
+      "mine",
+      "show",
+      "answer",
+      "dm",
+      "say",
+      "thread",
+      "close",
+      "doing",
+      "assign"
+     ],
+     "library": [
+      "brief",
+      "read",
+      "card",
+      "learned",
+      "due"
+     ],
+     "deaths": [
+      "open",
+      "cases",
+      "lessons",
+      "learn"
+     ],
+     "rollback": [
+      "cases",
+      "learn"
+     ],
+     "sources": [
+      "compare",
+      "note",
+      "hints",
+      "notes"
+     ]
+    }
+   },
+   "verified": false
+  }
+ },
+ "kinds": {
+  "mine": {
+   "title": "Mine a vein",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 45,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1024,
+     "verified": false
+    },
+    "unit": "raw ore"
+   },
+   "inputs": [
+    "Position of a vein that is not marked as depleted",
+    "Free room for one full bag"
+   ],
+   "tools": [
+    "pickaxe"
+   ],
+   "food": "At least 8 meals of 3 kinds, more than the trip needs",
+   "armour": "Best metal armour there is",
+   "steps": [
+    "Take two tools, torches, food and an empty ore backpack",
+    "Walk to the vein and drop the stairs or ladder down",
+    "Dig the ore in layers from the top with a 3x3 hammer, throw stone away",
+    "Take the small ores that lie on the way",
+    "Mark the vein as depleted when nothing is left",
+    "Bring everything to the ore input, not to a random chest"
+   ],
+   "done": "The bag is full or the vein is empty, and the ore is in storage",
+   "progress": "Ore in the bag plus ore delivered",
+   "still": {
+    "value": 6,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Below 6 shanks there is no sprinting, below 4 mining gets slow",
+     "do": "Eat at 10 shanks, turn back when the last two meals are left"
+    },
+    {
+     "what": "Dark nights and infernal mobs",
+     "do": "Be home or walled in before dusk, sleep, and never fight an infernal mob"
+    },
+    {
+     "what": "Lava and gravel below ground",
+     "do": "Keep blocks at hand, close lava at once, never dig straight down"
+    },
+    {
+     "what": "Tool almost broken",
+     "do": "Go home at 10% durability"
+    }
+   ],
+   "goes_with": [
+    "mine",
+    "prospect",
+    "clay_sand"
+   ],
+   "slots": 32,
+   "fills": 16,
+   "notes": "A vein holds several hundred ores (wiki, Ore Generation), so an order of more than one batch often needs a second vein. One worker for each vein.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Ore_Generation",
+    "https://wiki.gtnewhorizons.com/wiki/Tinkers_Tools",
+    "https://wiki.gtnewhorizons.com/wiki/Food",
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age"
+   ]
+  },
+  "prospect": {
+   "title": "Find ore veins",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 30,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 8,
+     "verified": false
+    },
+    "unit": "vein centres looked at"
+   },
+   "inputs": [
+    "Which ores are wanted",
+    "Map with the centres seen so far"
+   ],
+   "tools": [
+    "ore_finder"
+   ],
+   "food": "At least 8 meals of 3 kinds, more than the trip needs",
+   "armour": "Leather or better, light enough to run",
+   "steps": [
+    "Plan a loop over vein centres, which lie three chunks apart",
+    "Hold the ore finder with the wanted ore and walk the loop",
+    "Left-click or scan one ore of every vein so that the map keeps it",
+    "Write name, position, height and biome of every find on the common map",
+    "Pick up gardens, seeds and saplings on the way"
+   ],
+   "done": "Every centre of the loop is on the map as a vein or as empty",
+   "progress": "Vein centres with a result",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Dark nights and infernal mobs",
+     "do": "Be home or walled in before dusk, sleep, and never fight an infernal mob"
+    },
+    {
+     "what": "Below 6 shanks there is no sprinting, below 4 mining gets slow",
+     "do": "Eat at 10 shanks, turn back when the last two meals are left"
+    },
+    {
+     "what": "Hungry nodes, tainted land and eldritch obelisks",
+     "do": "Walk around them with a wide berth and mark them on the map"
+    },
+    {
+     "what": "Lost",
+     "do": "Follow the waypoint home"
+    }
+   ],
+   "goes_with": [
+    "mine",
+    "gather",
+    "explore"
+   ],
+   "slots": 8,
+   "notes": "The ore finder sees 60 blocks down but only 3 blocks to each side, so walk over the exact centre. The LV scanner of the prospector replaces it.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Ore_Generation",
+    "https://wiki.gtnewhorizons.com/wiki/Ore_Finder_Wand",
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age"
+   ]
+  },
+  "haul": {
+   "title": "Carry goods between places",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 10,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 27,
+     "verified": false
+    },
+    "unit": "stacks"
+   },
+   "inputs": [
+    "From where, to where, what"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Check first that the target has room",
+    "Fill the whole bag, one kind of goods at a time",
+    "Unload into the sorted place",
+    "Report what did not fit"
+   ],
+   "done": "The source is empty or the target is full",
+   "progress": "Stacks that reached the target",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Target full",
+     "do": "Stop, report how many slots are missing, never wait beside it"
+    }
+   ],
+   "goes_with": [
+    "haul",
+    "clean_up",
+    "fuel_run",
+    "machine_batch"
+   ],
+   "slots": 27,
+   "frees": true,
+   "notes": "Only a patch. A line that is hauled three times gets a pipe or conveyor instead. The dolly moves whole chests.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age",
+    "https://wiki.gtnewhorizons.com/wiki/Dolly"
+   ]
+  },
+  "tree_farm": {
+   "title": "Cut and replant trees",
+   "ages": [
+    "stone",
+    "mv"
+   ],
+   "minutes": {
+    "value": 15,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 512,
+     "verified": false
+    },
+    "unit": "logs"
+   },
+   "inputs": [
+    "Saplings or bonsais on crop sticks"
+   ],
+   "tools": [
+    "axe"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Cut the grown trees with a lumber axe, or harvest the bonsais",
+    "Collect saplings and apples",
+    "Replant every free spot at once",
+    "Bring logs to the coke ovens first, the rest to storage"
+   ],
+   "done": "All grown trees are cut and every spot is planted",
+   "progress": "Logs delivered",
+   "still": {
+    "value": 5,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Sapling stock runs out",
+     "do": "Keep 64 before anything is burned"
+    },
+    {
+     "what": "Fast leaf decay is not certain",
+     "do": "Look for saplings again on the next visit"
+    }
+   ],
+   "goes_with": [
+    "coke",
+    "crop_harvest",
+    "fuel_run"
+   ],
+   "slots": 10,
+   "fills": 8,
+   "notes": "Give this to a machine early: spruce or jungle bonsais with a crop manager in LV.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Coke_Oven",
+    "https://wiki.gtnewhorizons.com/wiki/CropsNH",
+    "https://wiki.gtnewhorizons.com/wiki/Multifarm",
+    "https://wiki.gtnewhorizons.com/wiki/Low_Voltage_(LV)"
+   ]
+  },
+  "coke": {
+   "title": "Fill and empty the coke ovens",
+   "ages": [
+    "stone",
+    "mv"
+   ],
+   "minutes": {
+    "value": 6,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 8,
+     "verified": false
+    },
+    "unit": "ovens served"
+   },
+   "inputs": [
+    "Logs or coal",
+    "Empty tank or cells for creosote"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Take out charcoal or coke",
+    "Fill each oven with a full stack",
+    "Drain the creosote before the tank is full",
+    "Leave, the next visit is due after 96 minutes for 64 logs"
+   ],
+   "done": "Every oven has 64 inputs and room for the output",
+   "progress": "Ovens served",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Creosote tank full, so the oven stops",
+     "do": "Drain first, then fill"
+    }
+   ],
+   "goes_with": [
+    "tree_farm",
+    "steel",
+    "fuel_run",
+    "haul"
+   ],
+   "slots": 8,
+   "notes": "90 s for a log or coal (wiki), so 64 take 96 minutes. Hatches and a hopper end this task.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Coke_Oven"
+   ]
+  },
+  "steel": {
+   "title": "Serve the bricked blast furnaces",
+   "ages": [
+    "steam",
+    "lv"
+   ],
+   "minutes": {
+    "value": 8,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 8,
+     "verified": false
+    },
+    "unit": "furnaces served"
+   },
+   "inputs": [
+    "Iron ingots or dust",
+    "Coal coke, 2 for each ingot, or charcoal"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Take out steel and ash",
+    "Fill iron and coke to a full load in every furnace",
+    "Write down when each one runs dry",
+    "Leave, never wait beside them"
+   ],
+   "done": "Every furnace is loaded and burning",
+   "progress": "Furnaces served",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Iron or coke short",
+     "do": "Report it, load the furnaces that can be filled completely"
+    }
+   ],
+   "goes_with": [
+    "coke",
+    "tree_farm",
+    "machine_batch",
+    "fuel_run"
+   ],
+   "slots": 12,
+   "notes": "240 s for an ingot with coke, 360 s with coal or charcoal (wiki). So 64 ingots take 4.3 hours with coke. The visit is short, the furnace works alone.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Bricked_Blast_Furnace",
+    "https://wiki.gtnewhorizons.com/wiki/Pollution"
+   ]
+  },
+  "ore_processing": {
+   "title": "Turn raw ore into clean dust and ingots",
+   "ages": [
+    "steam",
+    "luv"
+   ],
+   "minutes": {
+    "value": 20,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 512,
+     "verified": false
+    },
+    "unit": "ore"
+   },
+   "inputs": [
+    "Raw or crushed ore",
+    "Steam or power that lasts for the batch",
+    "Water for washing"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Check steam or power and the free room behind the last machine",
+    "Load one kind of ore for the whole chain",
+    "Move the output on whenever a machine is done",
+    "Do other work of the trip while the machines run",
+    "Put dust and ingots in their fixed places"
+   ],
+   "done": "The batch is in storage as dust or ingots",
+   "progress": "Items out of the last machine",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Steam or power runs out in the middle",
+     "do": "Stop loading, report the shortage as urgent"
+    },
+    {
+     "what": "A by-product fills the output",
+     "do": "Empty that slot, give it a place of its own"
+    }
+   ],
+   "goes_with": [
+    "steel",
+    "machine_batch",
+    "haul"
+   ],
+   "slots": 16,
+   "frees": true,
+   "waits": true,
+   "needs": {
+    "ore line": 1
+   },
+   "notes": "Frees storage because raw ore of many kinds takes far more slots than ingots.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Ore_Processing_Concepts",
+    "https://wiki.gtnewhorizons.com/wiki/Steam_Grinder",
+    "https://wiki.gtnewhorizons.com/wiki/Steam_Purifier"
+   ]
+  },
+  "fuel_run": {
+   "title": "Bring fuel for days to the power house",
+   "ages": [
+    "steam",
+    "hv"
+   ],
+   "minutes": {
+    "value": 8,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 16,
+     "verified": false
+    },
+    "unit": "stacks of fuel"
+   },
+   "inputs": [
+    "Charcoal, coke or fuel in cells"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Read how many hours of fuel are left",
+    "Fill the feeding chest or tank to the top",
+    "Check that pipe or hopper moves it on"
+   ],
+   "done": "The buffer is full",
+   "progress": "Fuel in the buffer",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Boiler is hot and has run dry",
+     "do": "Never add water. Let it cool first (below 100 degrees for a small GregTech boiler, 300 for a Railcraft one) or it explodes, tell the lead at once"
+    }
+   ],
+   "goes_with": [
+    "refuel",
+    "coke",
+    "haul",
+    "maintenance"
+   ],
+   "slots": 18,
+   "frees": true,
+   "notes": "Below 2 hours of fuel the lead makes it priority 9.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Railcraft_Boiler",
+    "https://wiki.gtnewhorizons.com/wiki/Steam_Age"
+   ]
+  },
+  "refuel": {
+   "title": "Look after boilers and generators",
+   "ages": [
+    "steam",
+    "luv"
+   ],
+   "minutes": {
+    "value": 5,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "round"
+   },
+   "inputs": [
+    "List of boilers, turbines and generators"
+   ],
+   "tools": [
+    "wrench"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Read water, steam, fuel and stored energy",
+    "Write the numbers down",
+    "Compare with the last round and say when each runs out",
+    "Order a fuel run before it is short"
+   ],
+   "done": "Every machine on the list has a fresh reading",
+   "progress": "Machines read",
+   "still": {
+    "value": 3,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Water below a quarter",
+     "do": "Find the reason in the water line first, do not touch a dry hot boiler"
+    },
+    {
+     "what": "Rain beside a machine without a roof",
+     "do": "Switch it off and order the roof as urgent"
+    }
+   ],
+   "goes_with": [
+    "fuel_run",
+    "maintenance",
+    "coke"
+   ],
+   "notes": "Turns into a reading of gauges once the bridge can send them.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Railcraft_Boiler",
+    "https://wiki.gtnewhorizons.com/wiki/Explosion",
+    "https://wiki.gtnewhorizons.com/wiki/Low_Voltage_(LV)"
+   ]
+  },
+  "maintenance": {
+   "title": "Repair multiblocks",
+   "ages": [
+    "lv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 10,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 12,
+     "verified": false
+    },
+    "unit": "machines"
+   },
+   "inputs": [
+    "List of multiblocks",
+    "Solder as fine wire"
+   ],
+   "tools": [
+    "wrench",
+    "screwdriver",
+    "soft_mallet",
+    "hammer",
+    "crowbar",
+    "soldering_iron"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Look at the controller of every multiblock",
+    "Use the tool that the message asks for on the maintenance hatch",
+    "Do all six on a new machine",
+    "Check the durability of the set"
+   ],
+   "done": "No machine reports a problem",
+   "progress": "Problems repaired and machines seen",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "A machine stops with all six problems",
+     "do": "It does not run at all, so new ones come first"
+    },
+    {
+     "what": "Charged iron is empty",
+     "do": "Bring a battery, or use another repair"
+    }
+   ],
+   "goes_with": [
+    "refuel",
+    "fuel_run",
+    "machine_batch"
+   ],
+   "notes": "Each open problem costs 10% efficiency. The source rolls 1 in 6000 once every 1001 running ticks, which is one problem in about 83 hours of running for each machine if we read it right. So one round a day is plenty. The clean room loses 10% of its outputs for each problem, so it comes first.",
+   "numbers": [
+    {
+     "what": "hours of running between two problems",
+     "value": 83,
+     "verified": false,
+     "link": "https://raw.githubusercontent.com/GTNewHorizons/GT5-Unofficial/master/src/main/java/gregtech/api/metatileentity/implementations/MTEMultiBlockBase.java",
+     "basis": "Own sum from 6000 x 1001 ticks. The call once a tick was not seen"
+    }
+   ],
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/GT_Tools",
+    "https://wiki.gtnewhorizons.com/wiki/Electric_Blast_Furnace",
+    "https://wiki.gtnewhorizons.com/wiki/Cleanroom",
+    "https://raw.githubusercontent.com/GTNewHorizons/GT5-Unofficial/master/src/main/java/gregtech/api/metatileentity/implementations/MTEMultiBlockBase.java"
+   ]
+  },
+  "machine_batch": {
+   "title": "Make a batch of parts",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 15,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 64,
+     "verified": false
+    },
+    "unit": "parts"
+   },
+   "inputs": [
+    "Order with amounts",
+    "Ingredients for the whole batch"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Reserve the machines of the line",
+    "Get everything for the whole batch at once",
+    "Load all machines, the longest recipe first",
+    "Use the time for the other work of the trip",
+    "Collect and store, give the machines free"
+   ],
+   "done": "The whole batch is in storage",
+   "progress": "Parts that came out",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Ingredient missing in the middle",
+     "do": "Give the task back with the missing amount, do not start a trip for it"
+    },
+    {
+     "what": "Higher voltage on a low machine",
+     "do": "It explodes. Check the tier of cable and machine before switching on"
+    }
+   ],
+   "goes_with": [
+    "machine_batch",
+    "ore_processing",
+    "steel",
+    "maintenance"
+   ],
+   "slots": 10,
+   "waits": true,
+   "needs": {
+    "machine hall": 1
+   },
+   "notes": "Batch crafting is what the wiki calls a key concept. Ends with autocrafting in EV.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips",
+    "https://wiki.gtnewhorizons.com/wiki/Low_Voltage_(LV)",
+    "https://wiki.gtnewhorizons.com/wiki/Medium_Voltage_(MV)"
+   ]
+  },
+  "build_plot": {
+   "title": "Build a plot or multiblock",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 40,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "plot"
+   },
+   "inputs": [
+    "Plan with coordinates, size and block list",
+    "All blocks, counted before the start"
+   ],
+   "tools": [
+    "wrench",
+    "shovel"
+   ],
+   "food": "4 meals of 2 kinds",
+   "armour": "None at home",
+   "steps": [
+    "Reserve the plot",
+    "Check the block list against the bag, come back only once",
+    "Level the ground and lay the floor",
+    "Set the roof before any electric machine",
+    "Place, connect, then test with one recipe",
+    "Put rests back and mark the plot on the map"
+   ],
+   "done": "Every block of the plan stands and the test recipe ran",
+   "progress": "Blocks placed that belong to the plan",
+   "still": {
+    "value": 6,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Rain or fire beside a machine",
+     "do": "Roof and walls first, no wood beside hot machines"
+    },
+    {
+     "what": "Structure does not form",
+     "do": "Compare with the hologram once, then report the position that differs"
+    }
+   ],
+   "goes_with": [
+    "haul",
+    "clean_up"
+   ],
+   "slots": 30,
+   "notes": "Plan too big rather than too small, with free plots beside it. More pipe is the only cost.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Multiblock_Structure_Hologram_Projector",
+    "https://wiki.gtnewhorizons.com/wiki/Low_Voltage_(LV)",
+    "https://wiki.gtnewhorizons.com/wiki/Explosion"
+   ]
+  },
+  "clean_up": {
+   "title": "Tidy storage and base",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 12,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "round"
+   },
+   "inputs": [
+    "Storage list",
+    "What may be thrown away and how much of it is kept"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Merge half stacks",
+    "Move goods from input chests to their fixed places",
+    "Press or compact bulk goods",
+    "Throw away only what is on the list",
+    "Report the free slots"
+   ],
+   "done": "No input chest is more than half full",
+   "progress": "Free slots",
+   "still": {
+    "value": 5,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Unknown item",
+     "do": "Keep it. Compare the display name before anything is destroyed"
+    }
+   ],
+   "goes_with": [
+    "haul",
+    "crop_harvest",
+    "machine_batch"
+   ],
+   "frees": true,
+   "notes": "Must be on the board before storage is full. On 1.20.1 graphite once took a quarter of all crates and nobody could unload.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age",
+    "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips"
+   ]
+  },
+  "clay_sand": {
+   "title": "Collect clay, sand, gravel and stone",
+   "ages": [
+    "stone",
+    "lv"
+   ],
+   "minutes": {
+    "value": 20,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1024,
+     "verified": false
+    },
+    "unit": "blocks"
+   },
+   "inputs": [
+    "Which block and the place"
+   ],
+   "tools": [
+    "shovel"
+   ],
+   "food": "4 meals of 2 kinds",
+   "armour": "Leather or better",
+   "steps": [
+    "Go to the river, desert or clay hill on the map",
+    "Dig in 3x3 with an excavator",
+    "Fill the bag with one or two kinds",
+    "Bring it to the smelting or mortar place"
+   ],
+   "done": "The bag is full",
+   "progress": "Blocks in the bag plus delivered",
+   "still": {
+    "value": 5,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Quicksand and deep water",
+     "do": "Stay at the shore, watch the air"
+    },
+    {
+     "what": "Dark nights and infernal mobs",
+     "do": "Be home or walled in before dusk, sleep, and never fight an infernal mob"
+    }
+   ],
+   "goes_with": [
+    "mine",
+    "gather"
+   ],
+   "slots": 20,
+   "fills": 16,
+   "notes": "One coke oven takes 190 sand and 114 clay. The first blast furnace takes 144 clay dust, 72 gypsum and 72 calcite, the next in a double row 64 to 96 clay (wiki).",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age",
+    "https://wiki.gtnewhorizons.com/wiki/Coke_Oven",
+    "https://wiki.gtnewhorizons.com/wiki/Bricked_Blast_Furnace",
+    "https://wiki.gtnewhorizons.com/wiki/Backpack_(Forestry)"
+   ]
+  },
+  "gather": {
+   "title": "Collect gardens, seeds, saplings and berries",
+   "ages": [
+    "stone",
+    "mv"
+   ],
+   "minutes": {
+    "value": 25,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "loop"
+   },
+   "inputs": [
+    "List of plants that are missing"
+   ],
+   "tools": [],
+   "food": "4 meals of 2 kinds",
+   "armour": "Light",
+   "steps": [
+    "Walk through biomes that are not on the plant list yet",
+    "Pick gardens up with a right-click, do not break them",
+    "Take bushes, fruit and saplings",
+    "Plant one of each kind at home"
+   ],
+   "done": "The loop is done or every wanted plant is in the bag",
+   "progress": "New kinds of plants",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Dark nights and infernal mobs",
+     "do": "Be home or walled in before dusk, sleep, and never fight an infernal mob"
+    },
+    {
+     "what": "Below 6 shanks there is no sprinting, below 4 mining gets slow",
+     "do": "Eat at 10 shanks, turn back when the last two meals are left"
+    }
+   ],
+   "goes_with": [
+    "prospect",
+    "clay_sand"
+   ],
+   "slots": 16,
+   "notes": "The free healing axe needs 8 of each garden, so keep eight and let the rest spread.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Garden",
+    "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+    "https://wiki.gtnewhorizons.com/wiki/Food"
+   ]
+  },
+  "gardens": {
+   "title": "Gather gardens for the healing axe",
+   "ages": [
+    "stone",
+    "steam"
+   ],
+   "minutes": {
+    "value": 30,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "trip"
+   },
+   "inputs": [
+    "List of the gardens still short of 8, from food.json",
+    "A group of biomes that no other worker searches"
+   ],
+   "tools": [],
+   "food": "8 meals of 3 kinds",
+   "armour": "Light",
+   "steps": [
+    "Find the biomes by tag",
+    "Right-click gardens to carry them, never break one that is short",
+    "Keep 8 of each for the quest, plant the surplus at home to spread",
+    "Put them into the axe chest"
+   ],
+   "done": "The wanted gardens are in the chest, or the biomes are searched",
+   "progress": "Gardens in the chest and in the bag",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Dark nights and infernal mobs",
+     "do": "Be home or walled in before dusk, sleep, and never fight an infernal mob"
+    },
+    {
+     "what": "Below 7 shanks there is no sprinting",
+     "do": "Turn back when 2 meals are left"
+    }
+   ],
+   "goes_with": [
+    "gather",
+    "prospect"
+   ],
+   "slots": 16,
+   "fills": 2,
+   "notes": "13 kinds, 8 of each. The nether garden needs the Nether or a garden lootbag.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+    "https://wiki.gtnewhorizons.com/wiki/Food",
+    "https://wiki.gtnewhorizons.com/wiki/Garden"
+   ]
+  },
+  "cook_axe": {
+   "title": "Cook for the healing axe",
+   "ages": [
+    "stone",
+    "steam"
+   ],
+   "minutes": {
+    "value": 30,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 20,
+     "verified": false
+    },
+    "unit": "dishes"
+   },
+   "inputs": [
+    "food.json, healing_axe",
+    "Recipe of each dish read in NEI",
+    "Crops, milk, tofu"
+   ],
+   "tools": [
+    "kitchen"
+   ],
+   "food": "Eat from the fields, never from the axe stock",
+   "armour": "None",
+   "steps": [
+    "Ask the farmer for what is short",
+    "Make 128 firm and 128 silken tofu",
+    "Cook one dish at a time, 20 of it",
+    "Store all in the axe chest and count",
+    "Hand in only when everything is there; the quest takes all of it"
+   ],
+   "done": "Twenty of the dish are in the axe chest",
+   "progress": "Dishes and tofu in the axe chest",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "A recipe from memory is wrong",
+     "do": "Read NEI before crafting"
+    },
+    {
+     "what": "The quest or a trade eats stock meant for something else",
+     "do": "Count first"
+    }
+   ],
+   "goes_with": [
+    "farm",
+    "crop_harvest",
+    "food"
+   ],
+   "slots": 10,
+   "fills": 3,
+   "notes": "After the first axe the same kind fills the coin trade: 16 of 8 dishes and 100 Cook coins for each further axe.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+    "https://wiki.gtnewhorizons.com/wiki/Food",
+    "https://wiki.gtnewhorizons.com/wiki/Garden"
+   ]
+  },
+  "cook_hearts": {
+   "title": "Background: cook new foods for hearts",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 15,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 8,
+     "verified": false
+    },
+    "unit": "foods"
+   },
+   "inputs": [
+    "Eaten list of every bot",
+    "Surplus of the fields and the pantry"
+   ],
+   "tools": [
+    "kitchen"
+   ],
+   "food": "Taste every new food",
+   "armour": "None",
+   "steps": [
+    "Pick foods that most bots have not eaten",
+    "Cook one portion for each of them",
+    "Put the portions on the marked shelf",
+    "Write down what was eaten",
+    "Stop when a real task waits"
+   ],
+   "done": "The batch is shared out, or nothing new can be made",
+   "progress": "Foods new to somebody",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "The pantry is emptied for hearts",
+     "do": "Use only the surplus, never the axe stock or rare items"
+    }
+   ],
+   "goes_with": [
+    "food",
+    "farm",
+    "crop_harvest"
+   ],
+   "slots": 8,
+   "fills": 1,
+   "notes": "Optional. Only for a worker with nothing else to do; it never blocks progression.",
+   "background": true,
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+    "https://wiki.gtnewhorizons.com/wiki/Food",
+    "https://wiki.gtnewhorizons.com/wiki/Garden"
+   ]
+  },
+  "food": {
+   "title": "Cook different kinds of food",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 15,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 64,
+     "verified": false
+    },
+    "unit": "meals"
+   },
+   "inputs": [
+    "List of what every worker ate last",
+    "Fruit, vegetables, grain, milk and meat or tofu"
+   ],
+   "tools": [
+    "kitchen"
+   ],
+   "food": "Taste one of every new kind",
+   "armour": "None",
+   "steps": [
+    "Read the food list of every worker",
+    "Pick dishes that nobody ate in the last twenty meals",
+    "Cook for the whole team in one go, at least 5 different dishes",
+    "Give every worker 3 kinds for the next trips",
+    "Eat every new kind once for hearts"
+   ],
+   "done": "Every worker has 3 kinds and the shelf holds 5",
+   "progress": "Meals on the shelf and number of kinds",
+   "still": {
+    "value": 6,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "The same food too often gives less and takes longer",
+     "do": "No dish more than 4 times in 20 meals"
+    },
+    {
+     "what": "One of the five nutrients is low",
+     "do": "Next dish from that group"
+    }
+   ],
+   "goes_with": [
+    "farm",
+    "crop_harvest",
+    "clean_up"
+   ],
+   "slots": 8,
+   "fills": 2,
+   "notes": "Checked: Spice of Life, Hunger Overhaul and Nutrition are all in the pack. Each 50 shanks of new foods give a heart. The healing axe ends the hunger but keeps nutrition only up to 50%.",
+   "rules": {
+    "window": 20,
+    "most_of_one": 4,
+    "shanks_for_a_heart": 50,
+    "nutrients": [
+     "dairy",
+     "fruit",
+     "grain",
+     "protein",
+     "vegetable"
+    ],
+    "link": "https://wiki.gtnewhorizons.com/wiki/Food"
+   },
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Food",
+    "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age"
+   ]
+  },
+  "farm": {
+   "title": "Fields and animals",
+   "ages": [
+    "stone",
+    "mv"
+   ],
+   "minutes": {
+    "value": 12,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "round"
+   },
+   "inputs": [
+    "Fields within 4 blocks of water",
+    "Fenced pen"
+   ],
+   "tools": [
+    "hoe"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Harvest ripe food crops and replant",
+    "Feed the animals in pairs, keep at least 4 of each kind",
+    "Take milk, eggs and wool",
+    "Kill the surplus only with a butchery knife"
+   ],
+   "done": "Fields replanted, animals fed",
+   "progress": "Crops and animal goods collected",
+   "still": {
+    "value": 5,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Animals may explode when they die from the wrong tool",
+     "do": "Butchery knife only"
+    },
+    {
+     "what": "Running or jumping over crops tramples them",
+     "do": "Walk"
+    }
+   ],
+   "goes_with": [
+    "food",
+    "crop_harvest",
+    "tree_farm"
+   ],
+   "slots": 8,
+   "fills": 2,
+   "notes": "Cotton comes first after food, because backpacks, beds and tanned leather need string. Soybeans become tofu, milk and meat.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age",
+    "https://wiki.gtnewhorizons.com/wiki/GT_Tools",
+    "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips"
+   ]
+  },
+  "crop_breeding": {
+   "title": "Raise the values of a crop",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 3,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "visit"
+   },
+   "inputs": [
+    "Version of the pack, because the target depends on it",
+    "Seeds of one kind",
+    "64 crop sticks or more",
+    "Fertilizer. Best a crop manager that keeps it above 100"
+   ],
+   "tools": [
+    "spade"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "For a new kind: take the next cross from order (farm.py plan, or farm.py breed CROP for one). The block below the empty stick picks the child, so lay it first (docs/gtnh-crops.md)",
+    "2.9: plant the best plant free, double crop sticks on its four sides, no other crop beside them",
+    "Set the crop manager to water and fertilize. More than 100 fertilizer needs the manager, by hand 100 is the limit",
+    "Come back when the new plants reached 80% of their growth",
+    "Read all three values of every child with the lens or scanner",
+    "Keep the child with the highest sum, clear the rest, put double sticks around it",
+    "Repeat until 31/31/31, about 15 rounds, then let it spread and take the seeds",
+    "Without a manager: always two parents or more of the same kind, because a single parent can only lose or keep values"
+   ],
+   "done": "A seed with 31/31/31 is stored with its name (2.9), or 21/31/0 for breeding and 23/31/0 for the field (2.8)",
+   "progress": "Highest sum of the three values. Rounds without a gain are counted",
+   "still": {
+    "value": 240,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Weeds from empty double sticks",
+     "do": "Never leave empty double sticks for hours, Weed-EX on the field"
+    },
+    {
+     "what": "Growth of 24 and more spreads weeds",
+     "do": "Raise resistance together with growth and keep it at least as high"
+    },
+    {
+     "what": "The manager harvests the parent and sets it back",
+     "do": "Switch harvesting off while breeding. The source has a switch for it, whether the window shows it is unverified"
+    },
+    {
+     "what": "The parents die or the best seed is lost",
+     "do": "Reinforced spade: a sure seed from resistance 10 on. Keep a spare of the best seed"
+    }
+   ],
+   "goes_with": [
+    "crop_harvest",
+    "seed_analysis",
+    "tree_farm",
+    "farm"
+   ],
+   "waits": true,
+   "slots": 2,
+   "visits": {
+    "rounds": {
+     "value": 15,
+     "verified": false
+    },
+    "between_minutes": {
+     "value": 15,
+     "verified": false
+    }
+   },
+   "versions": {
+    "2.9": {
+     "mod": "CropsNH",
+     "target": {
+      "growth": 31,
+      "gain": 31,
+      "resistance": 31
+     },
+     "why": "31 resistance stops sickness, weeds and trampling and gives the seed for sure",
+     "link": "https://wiki.gtnewhorizons.com/wiki/CropsNH"
+    },
+    "2.8": {
+     "mod": "IC2 crops",
+     "target": {
+      "growth": 23,
+      "gain": 31,
+      "resistance": 0
+     },
+     "breeding": {
+      "growth": 21,
+      "gain": 31,
+      "resistance": 0
+     },
+     "why": "Growth of 24 spreads weeds and resistance makes the crop ask for more. 31/31/0 only in the greenhouse or without neighbours",
+     "link": "https://wiki.gtnewhorizons.com/wiki/IC2_Crops_Guide"
+    }
+   },
+   "breeding": {
+    "cycle_seconds": 12.8,
+    "start": 1,
+    "top": 31,
+    "ripe_share": 0.8,
+    "chance_a_cycle": {
+     "value": "1/3, and half of these try to copy a neighbour",
+     "link": "https://raw.githubusercontent.com/GTNewHorizons/CropsNH/master/src/main/java/com/gtnewhorizon/cropsnh/handler/ConfigurationHandler.java"
+    },
+    "offsets": {
+     "manager": [
+      0,
+      0,
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "medium_two_parents": [
+      -2,
+      -1,
+      0,
+      1,
+      2
+     ],
+     "low_two_parents": [
+      -1,
+      -1,
+      0,
+      1,
+      1
+     ],
+     "medium_one_parent": [
+      0
+     ],
+     "low_one_parent": [
+      -1,
+      0,
+      0
+     ]
+    },
+    "contradiction": "The wiki shows four zeros in the best row, the source on master three. The source was used",
+    "link": "https://raw.githubusercontent.com/GTNewHorizons/CropsNH/master/src/main/java/com/gtnewhorizon/cropsnh/handler/ConfigurationHandler.java"
+   },
+   "hours": [
+    {
+     "crop": "sticky cane",
+     "tier": 4,
+     "points": 200,
+     "manager_hours": [
+      3.8,
+      4.3
+     ],
+     "verified": false,
+     "basis": "Own simulation from wiki and source numbers, usual and nine in ten, one look every 15 minutes. See tests/test_roster.py. Never tried in the game"
+    },
+    {
+     "crop": "wheat",
+     "tier": 1,
+     "points": 1000,
+     "manager_hours": [
+      3.9,
+      4.4
+     ],
+     "verified": false,
+     "basis": "Own simulation from wiki and source numbers, usual and nine in ten, one look every 15 minutes. See tests/test_roster.py. Never tried in the game"
+    },
+    {
+     "crop": "bonsai",
+     "tier": 1,
+     "points": 1600,
+     "manager_hours": [
+      4.3,
+      5.1
+     ],
+     "verified": false,
+     "basis": "Own simulation from wiki and source numbers, usual and nine in ten, one look every 15 minutes. See tests/test_roster.py. Never tried in the game"
+    },
+    {
+     "crop": "oil berry",
+     "tier": 8,
+     "points": 1200,
+     "manager_hours": [
+      4.3,
+      5.1
+     ],
+     "verified": false,
+     "basis": "Own simulation from wiki and source numbers, usual and nine in ten, one look every 15 minutes. See tests/test_roster.py. Never tried in the game"
+    },
+    {
+     "crop": "ferrofern",
+     "tier": 6,
+     "points": 2800,
+     "manager_hours": [
+      6.4,
+      7.4
+     ],
+     "verified": false,
+     "basis": "Own simulation from wiki and source numbers, usual and nine in ten, one look every 15 minutes. See tests/test_roster.py. Never tried in the game"
+    },
+    {
+     "crop": "iron oreberry",
+     "tier": 5,
+     "points": 6000,
+     "manager_hours": [
+      11.4,
+      13.2
+     ],
+     "verified": false,
+     "basis": "Own simulation from wiki and source numbers, usual and nine in ten, one look every 15 minutes. See tests/test_roster.py. Never tried in the game"
+    }
+   ],
+   "by_hand": {
+    "crop": "wheat",
+    "tier": 1,
+    "points": 1000,
+    "rounds": 71,
+    "hours": 18.2,
+    "verified": false,
+    "basis": "Same simulation with 50 to 100 fertilizer, the best two as parents and a perfect choice"
+   },
+   "notes": "One short visit a round. The worker does other work at the base in between. See docs/gtnh-workers.md for the times.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/CropsNH",
+    "https://wiki.gtnewhorizons.com/wiki/IC2_Crops_Guide",
+    "https://wiki.gtnewhorizons.com/wiki/IC2_Crops_List",
+    "https://raw.githubusercontent.com/GTNewHorizons/CropsNH/master/src/main/java/com/gtnewhorizon/cropsnh/tileentity/TileEntityCropSticks.java",
+    "https://raw.githubusercontent.com/GTNewHorizons/CropsNH/master/src/main/java/com/gtnewhorizon/cropsnh/handler/ConfigurationHandler.java",
+    "https://raw.githubusercontent.com/GTNewHorizons/CropsNH/master/src/main/java/com/gtnewhorizon/cropsnh/tileentity/singleblock/MTECropManager.java",
+    "https://raw.githubusercontent.com/GTNewHorizons/CropsNH/master/src/main/java/com/gtnewhorizon/cropsnh/api/CropCard.java"
+   ],
+   "order": "run.py puts the next crosses from farm.py plan() into the brief as order"
+  },
+  "crop_harvest": {
+   "title": "Harvest and tend crops on sticks",
+   "ages": [
+    "stone",
+    "hv"
+   ],
+   "minutes": {
+    "value": 8,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 64,
+     "verified": false
+    },
+    "unit": "crop sticks"
+   },
+   "inputs": [
+    "Field with ripe crops"
+   ],
+   "tools": [
+    "spade"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Walk, never sprint or jump",
+    "Right-click ripe crops only",
+    "Clear weeds, put sticks and seeds back",
+    "Water and fertilize without a manager",
+    "Bring the goods to their machines"
+   ],
+   "done": "No ripe crop and no weed is left",
+   "progress": "Harvested sticks",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Sick crops, sticks turn dark green",
+     "do": "Plant Cure, or take the plant out before it spreads"
+    },
+    {
+     "what": "Weeds",
+     "do": "Remove them first, then harvest"
+    }
+   ],
+   "goes_with": [
+    "crop_breeding",
+    "seed_analysis",
+    "tree_farm",
+    "farm",
+    "food"
+   ],
+   "slots": 10,
+   "fills": 3,
+   "notes": "Ends with the crop manager in LV and the industrial farm in MV.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/CropsNH",
+    "https://wiki.gtnewhorizons.com/wiki/IC2_Crops_Guide",
+    "https://wiki.gtnewhorizons.com/wiki/Industrial_Farm"
+   ]
+  },
+  "seed_analysis": {
+   "title": "Read the values of seeds",
+   "ages": [
+    "lv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 5,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 64,
+     "verified": false
+    },
+    "unit": "seeds"
+   },
+   "inputs": [
+    "Unknown seeds"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Collect new seeds of the whole field first",
+    "Put them through the scanner in one batch",
+    "Sort by kind, then by the sum of the values",
+    "Keep the best 4 of each kind, compost the rest"
+   ],
+   "done": "No unknown seed is left",
+   "progress": "Seeds with known values",
+   "still": {
+    "value": 6,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Good seeds mixed with bad ones",
+     "do": "Only seeds with a reading go into the seed drawer"
+    }
+   ],
+   "goes_with": [
+    "crop_breeding",
+    "crop_harvest"
+   ],
+   "slots": 4,
+   "waits": true,
+   "needs": {
+    "scanner": 1
+   },
+   "notes": "A new plant from breeding is always unread, also in 2.9 (source). Which machine reads CropsNH seeds and its tier is unverified. Until then plant them and compare the growth.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/IC2_Crops_Guide",
+    "https://wiki.gtnewhorizons.com/wiki/CropsNH",
+    "https://raw.githubusercontent.com/GTNewHorizons/CropsNH/master/src/main/java/com/gtnewhorizon/cropsnh/tileentity/TileEntityCropSticks.java"
+   ]
+  },
+  "bees": {
+   "title": "Bees, only what pays before IV",
+   "ages": [
+    "lv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 20,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 4,
+     "verified": false
+    },
+    "unit": "apiaries"
+   },
+   "inputs": [
+    "Princess and drones",
+    "Bee houses, frames",
+    "Field kit and one paper for each stack it reads"
+   ],
+   "tools": [
+    "scoop",
+    "Field kit"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "Beekeeper suit for aggressive kinds",
+   "steps": [
+    "Scan all new bees",
+    "Ask bees.py advise for the next job, and do that",
+    "Decide first whether a crop gives the same good. If so, do not start",
+    "Collect wild hives on other trips with a scoop",
+    "Take combs out and restart the queens",
+    "Put the drone in first, then the princess"
+   ],
+   "done": "Every house has a living queen and an empty output",
+   "progress": "Queens running and combs taken",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Hostile effects of a bee",
+     "do": "Fence it off, or remove the queen"
+    }
+   ],
+   "goes_with": [
+    "crop_harvest",
+    "seed_analysis",
+    "frame_repair"
+   ],
+   "slots": 8,
+   "fills": 2,
+   "notes": "Low priority. The wiki offers bees or crops as the renewable source in MV. The alveary takes up to ten hours of an experienced player. With CropsNH the team can leave bees until after IV.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide",
+    "https://wiki.gtnewhorizons.com/wiki/Alveary",
+    "https://wiki.gtnewhorizons.com/wiki/Medium_Voltage_(MV)",
+    "https://wiki.gtnewhorizons.com/wiki/CropsNH"
+   ]
+  },
+  "explore": {
+   "title": "Explore a dimension",
+   "ages": [
+    "steam",
+    "luv"
+   ],
+   "minutes": {
+    "value": 60,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "trip"
+   },
+   "inputs": [
+    "Goal of the trip in one sentence",
+    "Way back: portal parts or a second portal generator"
+   ],
+   "tools": [
+    "pickaxe",
+    "weapon"
+   ],
+   "food": "16 meals of 4 kinds or the healing axe",
+   "armour": "Best armour, with 20 bonus hearts or more if possible. Oxygen gear on the Moon",
+   "steps": [
+    "Two workers go together the first time",
+    "Mark the portal on both sides and wall it in",
+    "Reach the goal, map the veins on the way",
+    "Turn back at half of the food or air",
+    "Put the finds on the common map"
+   ],
+   "done": "The goal is in storage and the map has the finds",
+   "progress": "Goal items, new places on the map",
+   "still": {
+    "value": 12,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Portal is broken from the other side",
+     "do": "Carry a spare generator or flint and steel with obsidian"
+    },
+    {
+     "what": "Moon without oxygen or fuel for the way back",
+     "do": "Checklist before the start, nobody leaves without all of it"
+    },
+    {
+     "what": "Death",
+     "do": "Go back once with spare gear, a second time only with the lead"
+    }
+   ],
+   "goes_with": [
+    "fight",
+    "mine",
+    "prospect"
+   ],
+   "slots": 32,
+   "fills": 10,
+   "skills": [
+    "fight"
+   ],
+   "notes": "Twilight Forest in LV for nickel first, then lead, silver and cryolite, the Moon at the end of HV for titanium ores. The portal takes 4 LV circuits and a diamond.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Twilight_Forest",
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "https://wiki.gtnewhorizons.com/wiki/Low_Voltage_(LV)",
+    "https://wiki.gtnewhorizons.com/wiki/High_Voltage_(HV)"
+   ],
+   "risky": true
+  },
+  "fight": {
+   "title": "Fight for drops",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 40,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "trip"
+   },
+   "inputs": [
+    "What and how many",
+    "Bait or a known spawner"
+   ],
+   "tools": [
+    "weapon",
+    "butchery_knife"
+   ],
+   "food": "12 meals of 4 kinds or the healing axe",
+   "armour": "Best armour, fire protection in the Nether",
+   "steps": [
+    "Check first whether a crop, a trade or a quest gives the same drop",
+    "fights.py plan NAME has the known ones. For another one read the wiki and write down exit, room and weapon first",
+    "Build a small safe room with one opening, or a cage if the creature can be held",
+    "command fight: kind stay waits in the room, chase goes to them. Something strong has to be named with creature",
+    "It leaves by itself at 40% to 50% health. Get away, eat, then go on",
+    "Cleaver for skulls because of its built-in beheading"
+   ],
+   "done": "The amount is in storage",
+   "progress": "Drops",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Infernal mobs with special powers",
+     "do": "Close the opening and leave"
+    },
+    {
+     "what": "Fire and lava in the Nether",
+     "do": "Fire resistance, never dig near the lava sea"
+    },
+    {
+     "what": "Death",
+     "do": "Gear of the next worker must be worse than what is lost, else tell the lead"
+    }
+   ],
+   "goes_with": [
+    "explore",
+    "mine"
+   ],
+   "slots": 16,
+   "fills": 3,
+   "skills": [
+    "fight"
+   ],
+   "notes": "Blaze rods also come from the blazereed crop and from the vending machine in HV. Wither skeleton skulls are for the workbench of the rocket and for nether stars, not before HV. The Twilight Forest gives a cleaver with 20 modifiers.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Tinkers_Tools",
+    "https://wiki.gtnewhorizons.com/wiki/Twilight_Forest",
+    "https://wiki.gtnewhorizons.com/wiki/Vending_Machine",
+    "https://wiki.gtnewhorizons.com/wiki/CropsNH",
+    "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips"
+   ],
+   "risky": true
+  },
+  "quests": {
+   "title": "Claim quests and sort the rewards",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 6,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "round"
+   },
+   "inputs": [
+    "List of finished quests from the quest book"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Claim every finished quest of the age",
+    "Choose the reward that the open orders lack",
+    "Open the loot bags beside the storage",
+    "Coins into the vending machine, food to the shelf"
+   ],
+   "done": "No finished quest is unclaimed",
+   "progress": "Quests claimed",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Reward does not fit into the bag",
+     "do": "Empty the bag first"
+    },
+    {
+     "what": "A quest wants goods handed in",
+     "do": "Ask the lead before anything rare is given away"
+    }
+   ],
+   "goes_with": [
+    "clean_up",
+    "food",
+    "haul"
+   ],
+   "slots": 10,
+   "fills": 6,
+   "notes": "One worker does it for the whole team. Whether rewards count for each player or once for a team depends on the party settings of the quest book, unverified.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age",
+    "https://wiki.gtnewhorizons.com/wiki/Enhanced_Lootbags",
+    "https://wiki.gtnewhorizons.com/wiki/Vending_Machine"
+   ]
+  },
+  "connect": {
+   "title": "Connect a machine",
+   "ages": [
+    "steam",
+    "luv"
+   ],
+   "minutes": {
+    "value": 5,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "machine"
+   },
+   "inputs": [
+    "Where the machine stands and which line it belongs to",
+    "Cable, pipes, buses and covers, counted before the start"
+   ],
+   "tools": [
+    "wrench"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Check that the grid can carry it: can_run in power.py",
+    "Check the tier of the cable against the machine",
+    "Lay power, then input, then output",
+    "Run one recipe and look at the structure and the repairs",
+    "Report it as standing"
+   ],
+   "done": "One recipe ran through and its product arrived in the line",
+   "progress": "Connections made",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Voltage above the tier of the machine",
+     "do": "It explodes. Put the transformer first"
+    },
+    {
+     "what": "The grid is too weak",
+     "do": "Leave it switched off and report it. A multiblock that misses power loses its inputs"
+    }
+   ],
+   "goes_with": [
+    "build_plot",
+    "maintenance",
+    "fill_bank"
+   ],
+   "slots": 6,
+   "notes": "steer.py puts this on the board after the building, and after the power plants that the machine needs.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Electricity",
+    "https://wiki.gtnewhorizons.com/wiki/Electric_Blast_Furnace"
+   ]
+  },
+  "fill_bank": {
+   "title": "Visit a bank of machines and fill it to the brim",
+   "ages": [
+    "steam",
+    "luv"
+   ],
+   "minutes": {
+    "value": 5,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "visit"
+   },
+   "inputs": [
+    "Which bank, and when it runs dry",
+    "Input for a full load in every machine"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Take the input for the whole bank at once",
+    "Fill every machine to the brim, the emptiest first",
+    "Take out what lies in them",
+    "Write down when the first one runs dry",
+    "Leave, never wait beside them"
+   ],
+   "done": "Every machine is loaded and running",
+   "progress": "Machines served",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Input for only a part of the bank",
+     "do": "Give each machine the same share and report what is short"
+    },
+    {
+     "what": "A machine stands still although it is full",
+     "do": "Look at power and repairs, then report it"
+    }
+   ],
+   "goes_with": [
+    "connect",
+    "maintenance",
+    "machine_batch"
+   ],
+   "slots": 20,
+   "notes": "steer.py sets the time: just before the first machine runs dry. A line that is fed by pipe or by AE2 needs no visits.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Electric_Blast_Furnace",
+    "https://wiki.gtnewhorizons.com/wiki/Bricked_Blast_Furnace"
+   ]
+  },
+  "space_trip": {
+   "title": "Fly to a planet and bring ore home",
+   "ages": [
+    "hv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 150,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "trip"
+   },
+   "inputs": [
+    "Goal: a planet that survival.py knows",
+    "Rocket of the tier, full tank, launch pads, parachute",
+    "Mask, gear and two tanks worn, 4,000 units of air",
+    "What to bring home, with numbers"
+   ],
+   "tools": [
+    "pickaxe",
+    "weapon",
+    "wrench"
+   ],
+   "food": "16 meals of 4 kinds or the healing axe",
+   "armour": "Mechanical Armor over 80% charge, thermal padding where the list asks for it, a pressure suit on Venus",
+   "steps": [
+    "Run survival.py check GOAL with the real kit. Stop when it does not say go, and hand back what is missing",
+    "Look at the sky over the pad: a block in the way destroys the rocket",
+    "Fly in the day of the target. Hold space until slower than 20 m/s before the ground",
+    "Empty the lander first: rocket, pads, fuel. Then set up the collector with leaves, the compressor, the distributor and power",
+    "Light and wall in the base, then set miners, then dig",
+    "Turn back at half of the air or food. Put the pads down, load the rocket, check the parachute, fly",
+    "Bring the ore to the ore input and write down the veins"
+   ],
+   "done": "The goods are in storage, the traveller and the rocket are home, the veins are on the map",
+   "progress": "Goods in the bag, machines set up, then goods in storage",
+   "still": {
+    "value": 20,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Air below 1,000 units",
+     "do": "Go back to the bubble. Empty: into the rocket, nobody needs air in there"
+    },
+    {
+     "what": "Night on the Moon, 80 minutes, full of mobs",
+     "do": "Stay in the closed base"
+    },
+    {
+     "what": "Faster than 40 m/s near the ground",
+     "do": "It explodes and the rocket is lost. Ask for a second one, do not walk"
+    },
+    {
+     "what": "Death",
+     "do": "Nobody flies after the gear. The lead decides"
+    }
+   ],
+   "goes_with": [
+    "dungeon"
+   ],
+   "slots": 36,
+   "fills": 16,
+   "skills": [
+    "fight"
+   ],
+   "risky": true,
+   "check": true,
+   "notes": "The first trip to a planet is for two. The bridge cannot fly yet: wear, vitals, launch, land and refuel are missing, so today the check always says no and a person has to do this.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "https://wiki.gtnewhorizons.com/wiki/Rockets",
+    "https://wiki.gtnewhorizons.com/wiki/Planets"
+   ]
+  },
+  "space_base": {
+   "title": "Set up a closed base with air on a planet",
+   "ages": [
+    "hv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 60,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "base"
+   },
+   "inputs": [
+    "Oxygen collector, compressor, bubble distributor, 10 pipes, 64 leaves",
+    "Generator, fuel, two batteries",
+    "Walls, floor, 32 glowstone torches, chests",
+    "Miners or a drilling plant with their pipes"
+   ],
+   "tools": [
+    "pickaxe",
+    "wrench"
+   ],
+   "food": "16 meals of 4 kinds or the healing axe",
+   "armour": "As for the trip",
+   "steps": [
+    "Run survival.py check GOAL first, as for the trip",
+    "Empty the lander",
+    "Collector with the leaves around it, compressor, distributor, power. Wait until the bubble stands",
+    "Walls and roof inside the bubble, glowstone light",
+    "Refill the tanks and note how long the fuel lasts",
+    "Set miners outside with a chest, write place and end on the map"
+   ],
+   "done": "Air, light, walls and power stand, tanks are full, and the map shows the base with the hour its fuel ends",
+   "progress": "Machines running",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Power is short",
+     "do": "Stop the miners first, the air last"
+    },
+    {
+     "what": "The bubble is gone",
+     "do": "Mask on, into the rocket, then find the reason"
+    },
+    {
+     "what": "A meteor hits",
+     "do": "Close the hole before anything else"
+    }
+   ],
+   "goes_with": [
+    "space_trip",
+    "build_plot"
+   ],
+   "slots": 30,
+   "skills": [
+    "fight"
+   ],
+   "risky": true,
+   "check": true,
+   "notes": "Oxygen machines take batteries or RF, no GT cables. Pays for a stay or a second trip to the same place.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+    "https://wiki.gtnewhorizons.com/wiki/Space"
+   ]
+  },
+  "dungeon": {
+   "title": "Clear a space dungeon and bring the schematic",
+   "ages": [
+    "hv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 75,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "dungeon"
+   },
+   "inputs": [
+    "Which boss, as survival.py calls it, for example moon_boss",
+    "Weapon with spare, 64 blocks, light",
+    "Way home: rocket, fuel, parachute"
+   ],
+   "tools": [
+    "weapon",
+    "pickaxe"
+   ],
+   "food": "16 meals of 4 kinds or the healing axe",
+   "armour": "Mechanical Armor over 80% charge, every heart there is",
+   "steps": [
+    "Run survival.py check BOSS with the real kit. Stop when it does not say go",
+    "Stock up with air right before the door",
+    "Light every room, close side rooms with blocks",
+    "Fight the boss without leaving the room, or it comes back at full health",
+    "Mars: weapons do nothing, hit his TNT back. Io: the floor over the lava breaks",
+    "Take key, chest and schematic home. Give the schematic to the one who builds rockets"
+   ],
+   "done": "The schematic is unlocked in the workbench by the rocket builder",
+   "progress": "Rooms cleared, then the drops",
+   "still": {
+    "value": 12,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Health below half",
+     "do": "Eat behind a wall of blocks inside the room"
+    },
+    {
+     "what": "Air below 1,000 units",
+     "do": "Leave, the boss can wait"
+    },
+    {
+     "what": "Death",
+     "do": "Second try only when the lead has seen the lesson"
+    }
+   ],
+   "goes_with": [
+    "space_trip",
+    "fight"
+   ],
+   "slots": 12,
+   "fills": 2,
+   "skills": [
+    "fight"
+   ],
+   "risky": true,
+   "check": true,
+   "notes": "A schematic counts only for the player who unlocks it, so always the same bot builds rockets.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Space_Dungeons",
+    "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist"
+   ]
+  },
+  "armor_upgrade": {
+   "title": "Next armor step for one bot",
+   "ages": [
+    "steam",
+    "luv"
+   ],
+   "minutes": {
+    "value": 25,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "step"
+   },
+   "inputs": [
+    "Which step: survival.py next --age AGE and what is done",
+    "Parts of that one step",
+    "The armor itself, charged low"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "Another set while the armor is on the table",
+   "steps": [
+    "Ask survival.py next for the step. Take no other",
+    "Make the parts as a batch for all bots",
+    "In the Modification Table take the augments out, change frame or core, put them back",
+    "Before HV: put on what the step names",
+    "Charge it full, put it on, write the step down"
+   ],
+   "done": "The step is in the armor, the piece is charged and worn, the step is noted for this bot",
+   "progress": "Parts made, then pieces changed",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Augments still in when the frame changes",
+     "do": "Take them out first, they may be lost"
+    },
+    {
+     "what": "Piece is empty",
+     "do": "It protects nothing. Charge it before anybody goes out"
+    }
+   ],
+   "goes_with": [
+    "charge_armor",
+    "machine_batch"
+   ],
+   "slots": 8,
+   "personal": true,
+   "notes": "Upgraded, never replaced. The jetpack needs tungstensteel, so EV. Commands modify and strip work at the Modification Table. survival.py next names the best piece we know, the owner may choose another.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/GT_Tools",
+    "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips"
+   ]
+  },
+  "charge_armor": {
+   "title": "Charge armor and electric tools",
+   "ages": [
+    "hv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 6,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "set"
+   },
+   "inputs": [
+    "Which bot",
+    "A free charger or battery buffer with power"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "Taken off in a closed room",
+   "steps": [
+    "Stand in the closed base",
+    "Put every piece below 80% into the charger, boots first",
+    "Do something else beside it, no trip",
+    "Put all pieces on and read the charge"
+   ],
+   "done": "All pieces are over 95% and worn",
+   "progress": "Charge",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Called out while it charges",
+     "do": "Not without armor. Somebody else goes"
+    }
+   ],
+   "goes_with": [
+    "armor_upgrade",
+    "refuel"
+   ],
+   "slots": 4,
+   "waits": true,
+   "personal": true,
+   "notes": "steer puts it on the board below 50%, and always before a trip into space. One point of damage costs 100 EU.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/GT_Tools"
+   ]
+  },
+  "magic_research": {
+   "title": "Thaumcraft: scan, research, craft the next piece",
+   "ages": [
+    "lv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 40,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "step"
+   },
+   "inputs": [
+    "The next step from magic.json, plan",
+    "Shards, paper, ink, wand with vis"
+   ],
+   "tools": [],
+   "food": "4 meals of 2 kinds",
+   "armour": "Goggles if there are any",
+   "steps": [
+    "Take the next open step in magic.json and nothing beside it",
+    "Scan the things on the quest's list in their order",
+    "Do the research at the table, or by the Research Completer from MV",
+    "Craft it with the arcane worktable or the crucible, look the recipe up in NEI",
+    "Read the warp after every forbidden step and write it down"
+   ],
+   "done": "The step is researched and its product lies in the magic chest",
+   "progress": "Research points, then items",
+   "still": {
+    "value": 15,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Warp over 50",
+     "do": "Stop and tell the lead. Soap and spa first"
+    },
+    {
+     "what": "Flux in the crucible over 100 points",
+     "do": "Empty it, clean up, scrubber beside it"
+    },
+    {
+     "what": "Tainted land",
+     "do": "Do not step on it, report it"
+    }
+   ],
+   "goes_with": [
+    "infusion",
+    "gather"
+   ],
+   "slots": 12,
+   "notes": "Beside the main line, never instead of it. The hex grid is a screen the bridge cannot use, so the Research Completer comes early.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Thaumcraft",
+    "https://wiki.gtnewhorizons.com/wiki/Thaumcraft_Research_Cheatsheet",
+    "https://wiki.gtnewhorizons.com/wiki/Warp"
+   ]
+  },
+  "infusion": {
+   "title": "Infuse one thing at the altar",
+   "ages": [
+    "lv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 20,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "infusion"
+   },
+   "inputs": [
+    "The item, its parts, one for each pedestal",
+    "Jars with all essentia, some to spare",
+    "Wand with 50 vis"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "Normal",
+   "steps": [
+    "Run survival.py check infusion. Stop when it does not say go",
+    "Look that everything around the altar stands in pairs",
+    "Put the parts on the pedestals, then the item in the middle",
+    "Start with the wand, step back 5 blocks and watch",
+    "If a part falls off, put it back at once",
+    "Clear the pedestals, fill the jars again"
+   ],
+   "done": "The product lies in the magic chest and the pedestals are empty",
+   "progress": "Parts taken in",
+   "still": {
+    "value": 5,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Unstable, sparks and flux",
+     "do": "Put fallen parts back, do not run away, the parts are lost otherwise"
+    },
+    {
+     "what": "Essentia runs out",
+     "do": "The altar waits for it. Bring it at once"
+    }
+   ],
+   "goes_with": [
+    "magic_research",
+    "blood_craft"
+   ],
+   "slots": 10,
+   "check": true,
+   "notes": "The Thaumic Restorer comes out of here, and it mends the frames of the bees.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Thaumcraft",
+    "https://wiki.gtnewhorizons.com/wiki/Thaumic_Restorer"
+   ]
+  },
+  "frame_repair": {
+   "title": "Mend bee frames in the Thaumic Restorer",
+   "ages": [
+    "mv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 4,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 2,
+     "verified": false
+    },
+    "unit": "frames"
+   },
+   "inputs": [
+    "Oblivion frames that are used 45 of 50 times",
+    "Jar of Instrumentum, 7 for each frame"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "Beekeeper suit when the bees are hostile",
+   "steps": [
+    "Take the worn frame out of the apiary and put the second one in",
+    "Put the worn one into the Restorer",
+    "Wait until its damage is 0, about 4 seconds",
+    "Fill the jar again below 16"
+   ],
+   "done": "Every apiary has a frame with less than 45 uses, the spare ones have damage 0",
+   "progress": "Frames mended",
+   "still": {
+    "value": 4,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Frame used 50 of 50 times",
+     "do": "It is gone. Go at 45"
+    },
+    {
+     "what": "GregTech or Tinkers' tools in the Restorer",
+     "do": "It cannot mend them, take them out"
+    }
+   ],
+   "goes_with": [
+    "bees",
+    "crop_harvest"
+   ],
+   "slots": 4,
+   "notes": "The frenzy frame needs no repair, only 1,000 LP for each use. Without LP it breaks.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Thaumic_Restorer",
+    "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+   ]
+  },
+  "blood_craft": {
+   "title": "Blood Magic: next altar step, orb, slate or rune",
+   "ages": [
+    "hv",
+    "luv"
+   ],
+   "minutes": {
+    "value": 30,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "step"
+   },
+   "inputs": [
+    "The next step from magic.json, plan",
+    "Runes, orb, slates",
+    "LP in the altar and in the network"
+   ],
+   "tools": [],
+   "food": "8 meals of 3 kinds, or the healing axe",
+   "armour": "Best armor. No sigils and no bound tools on a bot",
+   "steps": [
+    "Read tier, LP and orb first",
+    "Keep 23 by 23 blocks around the first altar free",
+    "Build the runes of the next tier, the corners last",
+    "Fill the altar: by hand only for the Weak Orb and never below 10 health, after that by mobs, from EV by the Well of Suffering",
+    "Put one item in, stay until it is done, take it out",
+    "For the Well: survival.py check well_of_suffering has to say go"
+   ],
+   "done": "The altar has the tier, or the item lies in the magic chest",
+   "progress": "LP and items",
+   "still": {
+    "value": 12,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Health at 10",
+     "do": "Stop bleeding, eat"
+    },
+    {
+     "what": "LP drop during a craft",
+     "do": "The progress goes back. Fewer speed runes or more LP"
+    },
+    {
+     "what": "Empty network with a sigil in the bag",
+     "do": "It takes the health instead, through armor. Leave sigils at home"
+    }
+   ],
+   "goes_with": [
+    "infusion",
+    "magic_research"
+   ],
+   "slots": 20,
+   "risky": true,
+   "notes": "Beside the main line. Order: tier 3 for frenzy frames in HV, tier 4 with the Master Orb in EV, then the Well over an Extreme Entity Crusher.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Blood_Altar",
+    "https://wiki.gtnewhorizons.com/wiki/Extreme_Entity_Crusher"
+   ]
+  },
+  "meteor": {
+   "title": "Call one ore meteor",
+   "ages": [
+    "ev",
+    "luv"
+   ],
+   "minutes": {
+    "value": 25,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "meteor"
+   },
+   "inputs": [
+    "Which meteor of magic.json and its catalyst",
+    "Price in the orb, and 100,000 LP on top",
+    "Awakened crystal, master stone, 108 ritual stones"
+   ],
+   "tools": [],
+   "food": "8 meals of 3 kinds",
+   "armour": "Full armor, all others more than 8 radii away",
+   "steps": [
+    "Run survival.py check meteor --meteor ID. Stop when it does not say go",
+    "Go to the stand: open air on all sides, higher above the ground than the radius, 200 blocks from the base",
+    "Say in the general chat where and when, and wait until everybody is away",
+    "Lay the stones, start with the crystal, drop the catalyst on the master stone",
+    "Leave at once, more than 8 radii",
+    "Write place and content on the map and order meteor_dig"
+   ],
+   "done": "The meteor hangs over the stand and is on the map",
+   "progress": "LP in the orb, then stones laid",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Somebody or something of ours within 8 radii",
+     "do": "Do not start"
+    },
+    {
+     "what": "Solid ground instead of air",
+     "do": "The ore is lost. Another stand"
+    },
+    {
+     "what": "WarpTaintMeteor",
+     "do": "Never. It is made of taint"
+    }
+   ],
+   "goes_with": [
+    "blood_craft"
+   ],
+   "slots": 30,
+   "risky": true,
+   "check": true,
+   "notes": "Pays from late EV for the platinum group, not for iron or copper. Digging is the limit, not blood.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Blood_Altar",
+    "https://wiki.gtnewhorizons.com/wiki/Void_Miner"
+   ]
+  },
+  "meteor_dig": {
+   "title": "Dig a fallen meteor",
+   "ages": [
+    "ev",
+    "luv"
+   ],
+   "minutes": {
+    "value": 60,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 2048,
+     "verified": false
+    },
+    "unit": "ore blocks"
+   },
+   "inputs": [
+    "Place and content of the meteor",
+    "Ore drilling plant with fluid and pipes, or a 3x3 hammer",
+    "Jetpack or a bridge to it"
+   ],
+   "tools": [
+    "pickaxe",
+    "wrench"
+   ],
+   "food": "8 meals of 3 kinds",
+   "armour": "Full armor against the fall",
+   "steps": [
+    "Set the drilling plant above it, with the meteor in its chunks, when it holds more than two bags",
+    "Else dig layer by layer from the top with the hammer",
+    "Bring the ore to the ore input",
+    "Leave the plain rock, take the stand clean for the next one",
+    "Take the plant away when nothing is left"
+   ],
+   "done": "No ore block is left, the stand is free",
+   "progress": "Ore in storage",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Fall from the stand",
+     "do": "Landing Gear charged, or a rail on every side"
+    },
+    {
+     "what": "Storage below a tenth",
+     "do": "Stop and make room first"
+    }
+   ],
+   "goes_with": [
+    "mine",
+    "meteor"
+   ],
+   "slots": 32,
+   "fills": 16,
+   "notes": "22,198 ores keep a drilling plant 4 busy for 4.6 hours. Whether a plant finds a rock that hangs in the air is not tested.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Ore_Drilling_Plant",
+    "https://wiki.gtnewhorizons.com/wiki/Void_Miner"
+   ]
+  },
+  "fuel_keeper": {
+   "title": "Keep fuel ahead, move miners and drilling plants",
+   "ages": [
+    "steam",
+    "luv"
+   ],
+   "minutes": {
+    "value": 20,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "round"
+   },
+   "inputs": [
+    "What each boiler and generator burns, and how long it lasts: refill() in power.py",
+    "Rigs, miners and drilling plants with what is left under them",
+    "The next vein or oil field from the map, already prospected"
+   ],
+   "tools": [
+    "wrench"
+   ],
+   "food": "8 meals of 3 kinds",
+   "armour": "Best armour, it goes outside",
+   "steps": [
+    "Read all tanks and fuel chests, take the shortest first",
+    "Bring or order the raw goods of the fuel: logs, coal, crude oil, drilling fluid",
+    "Work out for each rig when it is empty: rest divided by speed",
+    "A rig that lasts less than its move and the way: prospect the next place now",
+    "Move it: stop, wait for the pipes to come up, take it down, roof, power, pipes, loaded chunks, start",
+    "Write the new end of every tank and rig on the map"
+   ],
+   "done": "Fuel lasts longer than the next round and way, no rig is empty, the map has the new places",
+   "progress": "Hours of fuel gained, rigs moved",
+   "still": {
+    "value": 8,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "A boiler is dry and hot",
+     "do": "Never fill it. Stop the fire, let it cool"
+    },
+    {
+     "what": "Pipes still in the ground",
+     "do": "Do not break the machine. Without power they do not come up"
+    },
+    {
+     "what": "The new place is not loaded",
+     "do": "Anchor first, else the plant stands still when all leave"
+    }
+   ],
+   "goes_with": [
+    "fuel_run",
+    "refuel",
+    "prospect"
+   ],
+   "slots": 24,
+   "notes": "One bot keeps this job for good (docs/gtnh-power.md). Fuel comes before every new machine that burns more of it. steer.py puts it on the board from the readings. Once a reactor stands, run.py adds the jobs of nuclear.json keeper.jobs for the same worker.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Power_Generation",
+    "https://wiki.gtnewhorizons.com/wiki/Ore_Drilling_Plant",
+    "https://wiki.gtnewhorizons.com/wiki/Fluid_Drilling_Rig",
+    "https://wiki.gtnewhorizons.com/wiki/Miner"
+   ]
+  },
+  "solar_boilers": {
+   "title": "Bank of solar boilers beside the coal ones",
+   "ages": [
+    "steam",
+    "lv"
+   ],
+   "minutes": {
+    "value": 25,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 4,
+     "verified": false
+    },
+    "unit": "boilers"
+   },
+   "inputs": [
+    "Solar boilers, two for each worker's trip",
+    "Free ground under open sky, by the water pipe",
+    "Steam pipe to the main pipe"
+   ],
+   "tools": [
+    "wrench"
+   ],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None at home",
+   "steps": [
+    "Check the sky: nothing above them, no roof, no tree",
+    "Set four in a row, water pipe on one side, steam pipe on the other",
+    "Fill the water before the sun heats them, never when they are hot and dry",
+    "Look at the steam at noon",
+    "Write down the hour. After about 15 hours of sun break them and set them again, that cleans them"
+   ],
+   "done": "They give steam at noon and the hour of the next cleaning is on the map",
+   "progress": "Boilers that give steam",
+   "still": {
+    "value": 6,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Dry and over 100 C",
+     "do": "No water. It blows up. Take it down after sunset"
+    },
+    {
+     "what": "Rain on electric machines beside them",
+     "do": "Solar boilers need sky, so they stand away from the machine hall"
+    }
+   ],
+   "goes_with": [
+    "build_plot",
+    "refuel"
+   ],
+   "slots": 12,
+   "notes": "120 L/s each at first, down to 40 with scale (power.json, boilers.solar). They save coal by day and never carry the base alone. The high pressure one gives 360, down to 120.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Steam_Age",
+    "https://github.com/GTNewHorizons/GT5-Unofficial"
+   ]
+  },
+  "site_choice": {
+   "title": "Look at places for the home and compare them",
+   "ages": [
+    "stone",
+    "stone"
+   ],
+   "minutes": {
+    "value": 12,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "place"
+   },
+   "inputs": [
+    "The list of places seen so far",
+    "What home.py wants: 80% humidity, rain, flat, water near"
+   ],
+   "tools": [],
+   "food": "8 meals of 2 kinds",
+   "armour": "What there is",
+   "steps": [
+    "Walk 300 blocks or more from the last place, along a river when there is one",
+    "Run survey in the middle of a flat spot",
+    "Note x and z, the whole ground part, the way to oil and the ores in sight",
+    "Finish with exactly that as JSON: {\"at\":[x,z],\"ground\":{...},\"oil\":blocks or null,\"ores\":[names]}",
+    "The program compares with home.py and says whether to go on or to settle"
+   ],
+   "done": "One more place is on the list with all its numbers",
+   "progress": "Distance walked, then the reading",
+   "still": {
+    "value": 6,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Night comes",
+     "do": "Dig in or go to the last safe spot"
+    },
+    {
+     "what": "Everything is dry",
+     "do": "Go on. Second best only after 8 places"
+    }
+   ],
+   "goes_with": [
+    "gather",
+    "prospect"
+   ],
+   "slots": 2,
+   "result": "site",
+   "notes": "Only once, before the first machine. packs/gtnh/home.py choose() decides, not the walker.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Stone_Age",
+    "https://wiki.gtnewhorizons.com/wiki/Water_Tank"
+   ]
+  },
+  "checkup": {
+   "title": "Look whether something on the checklist really stands",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 5,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "entry"
+   },
+   "inputs": [
+    "The entry with its test",
+    "Where it should stand"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None at home",
+   "steps": [
+    "Go there and look, do not ask",
+    "Compare with the text of the entry, number by number",
+    "Fix it when it takes less than ten minutes",
+    "Finish only when it stands. Else hand it back and say what is missing"
+   ],
+   "done": "The entry stands as its text says",
+   "progress": "Parts looked at",
+   "still": {
+    "value": 5,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "It is far outside",
+     "do": "Take food and a weapon"
+    }
+   ],
+   "goes_with": [
+    "maintenance",
+    "refuel",
+    "quests"
+   ],
+   "slots": 2,
+   "notes": "The step to the next age waits for this when no block count or gauge can show it.",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips"
+   ]
+  },
+  "tool_make": {
+   "title": "Make a Tinkers' tool or weapon for somebody",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 25,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "tool"
+   },
+   "inputs": [
+    "Which tool, for whom, and its parts: gear.py about KIND",
+    "Material for all parts, the casts or patterns"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Look at the best material in NEI, not only at our list: durability, speed, mining level",
+    "Stone, flint, bone and thaumium parts come from the part builder: tinker with the pattern and the material. Metal parts up to steel are cast: insert ingots into the smeltery, use the faucet, extract the part from the casting table. From MV the extruder makes them with the same casts",
+    "Big tools need the tool forge, small ones the tool station: tinker with all parts, in any order",
+    "Make the parts for two at once when somebody else will need the same soon",
+    "Put it into the chest of its owner and say so in the thread"
+   ],
+   "done": "The tool lies in the chest of its owner",
+   "progress": "Parts, then the tool",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "Two parts of the same name but another material in the bag",
+     "do": "Put one away first, the command refuses to guess"
+    }
+   ],
+   "goes_with": [
+    "tool_care",
+    "machine_batch"
+   ],
+   "slots": 8,
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Tinkers_Tools"
+   ],
+   "notes": "One bot makes them for all. Everybody gets a hammer and a weapon, a lumber axe only who fells trees."
+  },
+  "tool_care": {
+   "title": "Look after your own tools",
+   "ages": [
+    "stone",
+    "luv"
+   ],
+   "minutes": {
+    "value": 10,
+    "verified": false
+   },
+   "batch": {
+    "size": {
+     "value": 1,
+     "verified": false
+    },
+    "unit": "look"
+   },
+   "inputs": [
+    "What gear.py says about them, in the task",
+    "Material of the head, lapis, redstone"
+   ],
+   "tools": [],
+   "food": "Eat before the start. No food in the bag",
+   "armour": "None",
+   "steps": [
+    "Decide yourself: the task only says what looked best from outside",
+    "Repair first and in one go: tinker with the tool and a stack of the material of its head",
+    "Then one free modifier at a time: lapis for fortune, redstone for speed, moss so that it mends itself",
+    "A better head or rod: ask for the part with tool_make, repair in full, then tinker with the tool and the part",
+    "On a long trip take a tool station or an adventure backpack and the material along, and do it there"
+   ],
+   "done": "The tools are whole, no modifier is free, or you say why not",
+   "progress": "Tools done",
+   "still": {
+    "value": 10,
+    "verified": false
+   },
+   "danger": [
+    {
+     "what": "A change that would leave less than no free modifier, or that sets back the learned levels",
+     "do": "The station shows the result before you take it. Leave it when a number gets worse"
+    }
+   ],
+   "goes_with": [
+    "tool_make",
+    "charge_armor"
+   ],
+   "slots": 8,
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Tinkers_Tools"
+   ],
+   "personal": true,
+   "notes": "By the own judgement of each bot."
+  }
+ },
+ "sample": {
+  "about": "A made up board from late stone age to the first steel, for the simulation. Places, distances and minutes are invented.",
+  "verified": false,
+  "age": "steam",
+  "home": [
+   0,
+   64,
+   0
+  ],
+  "capacity": {
+   "machine hall": 2,
+   "ore line": 1,
+   "scanner": 1
+  },
+  "tools": [
+   "pickaxe",
+   "shovel",
+   "axe",
+   "ore_finder",
+   "spade",
+   "hoe",
+   "kitchen",
+   "wrench"
+  ],
+  "skills": [],
+  "tasks": [
+   {
+    "kind": "mine",
+    "item": "copper",
+    "count": 2048,
+    "priority": 6,
+    "place": [
+     420,
+     40,
+     60
+    ],
+    "id": "copper"
+   },
+   {
+    "kind": "mine",
+    "item": "tin",
+    "count": 1024,
+    "priority": 6,
+    "place": [
+     -600,
+     70,
+     250
+    ],
+    "id": "tin"
+   },
+   {
+    "kind": "mine",
+    "item": "iron",
+    "count": 3072,
+    "priority": 6,
+    "place": [
+     150,
+     30,
+     -480
+    ],
+    "id": "iron"
+   },
+   {
+    "kind": "mine",
+    "item": "coal",
+    "count": 2048,
+    "priority": 6,
+    "place": [
+     380,
+     45,
+     190
+    ],
+    "id": "coal"
+   },
+   {
+    "kind": "mine",
+    "item": "gypsum and sand ore",
+    "count": 512,
+    "priority": 5,
+    "place": [
+     900,
+     50,
+     -300
+    ],
+    "id": "gypsum",
+    "minutes": 30
+   },
+   {
+    "kind": "mine",
+    "item": "lapis and calcite",
+    "count": 512,
+    "priority": 5,
+    "place": [
+     -450,
+     25,
+     -700
+    ],
+    "id": "calcite",
+    "minutes": 30
+   },
+   {
+    "kind": "mine",
+    "item": "redstone",
+    "count": 512,
+    "priority": 4,
+    "place": [
+     200,
+     15,
+     -650
+    ],
+    "id": "redstone",
+    "minutes": 30
+   },
+   {
+    "kind": "clay_sand",
+    "item": "clay",
+    "count": 2048,
+    "priority": 6,
+    "place": [
+     260,
+     64,
+     -90
+    ],
+    "id": "clay"
+   },
+   {
+    "kind": "clay_sand",
+    "item": "sand",
+    "count": 2048,
+    "priority": 6,
+    "place": [
+     300,
+     64,
+     -120
+    ],
+    "id": "sand"
+   },
+   {
+    "kind": "prospect",
+    "item": "wanted veins",
+    "count": 16,
+    "priority": 7,
+    "place": [
+     800,
+     70,
+     800
+    ],
+    "id": "veins"
+   },
+   {
+    "kind": "gather",
+    "item": "gardens",
+    "count": 1,
+    "priority": 3,
+    "place": [
+     -300,
+     70,
+     -300
+    ],
+    "id": "gardens"
+   },
+   {
+    "kind": "tree_farm",
+    "item": "logs",
+    "count": 2048,
+    "priority": 6,
+    "place": [
+     60,
+     64,
+     40
+    ],
+    "id": "logs"
+   },
+   {
+    "kind": "coke",
+    "item": "first load",
+    "count": 8,
+    "priority": 6,
+    "place": [
+     30,
+     64,
+     20
+    ],
+    "id": "coke-1",
+    "after": [
+     "ovens",
+     "logs"
+    ]
+   },
+   {
+    "kind": "coke",
+    "item": "second load",
+    "count": 8,
+    "priority": 5,
+    "place": [
+     30,
+     64,
+     20
+    ],
+    "id": "coke-2",
+    "after": [
+     "coke-1",
+     "coal"
+    ]
+   },
+   {
+    "kind": "build_plot",
+    "item": "coke ovens",
+    "count": 1,
+    "priority": 7,
+    "place": [
+     30,
+     64,
+     20
+    ],
+    "id": "ovens",
+    "after": [
+     "clay",
+     "sand"
+    ]
+   },
+   {
+    "kind": "build_plot",
+    "item": "water tank and pipe",
+    "count": 1,
+    "priority": 6,
+    "place": [
+     40,
+     64,
+     0
+    ],
+    "id": "water",
+    "after": [
+     "iron"
+    ]
+   },
+   {
+    "kind": "build_plot",
+    "item": "storage wall",
+    "count": 1,
+    "priority": 8,
+    "place": [
+     5,
+     64,
+     5
+    ],
+    "id": "storage",
+    "after": [
+     "logs"
+    ]
+   },
+   {
+    "kind": "build_plot",
+    "item": "power house with boilers",
+    "count": 1,
+    "priority": 7,
+    "place": [
+     50,
+     64,
+     0
+    ],
+    "id": "boilers",
+    "after": [
+     "bronze",
+     "water"
+    ],
+    "minutes": 60
+   },
+   {
+    "kind": "build_plot",
+    "item": "four blast furnaces",
+    "count": 1,
+    "priority": 7,
+    "place": [
+     80,
+     64,
+     -40
+    ],
+    "id": "furnaces",
+    "after": [
+     "bricks"
+    ],
+    "minutes": 60
+   },
+   {
+    "kind": "machine_batch",
+    "item": "bronze",
+    "count": 256,
+    "priority": 7,
+    "id": "bronze",
+    "after": [
+     "copper",
+     "tin"
+    ],
+    "minutes": 40,
+    "needs": {
+     "machine hall": 1
+    }
+   },
+   {
+    "kind": "machine_batch",
+    "item": "fire bricks",
+    "count": 256,
+    "priority": 7,
+    "id": "bricks",
+    "after": [
+     "clay",
+     "gypsum",
+     "calcite"
+    ],
+    "minutes": 60,
+    "needs": {
+     "machine hall": 1
+    }
+   },
+   {
+    "kind": "machine_batch",
+    "item": "steam machines",
+    "count": 8,
+    "priority": 6,
+    "id": "machines",
+    "after": [
+     "bronze",
+     "redstone"
+    ],
+    "minutes": 50,
+    "needs": {
+     "machine hall": 1
+    }
+   },
+   {
+    "kind": "steel",
+    "item": "first load",
+    "count": 4,
+    "priority": 8,
+    "place": [
+     80,
+     64,
+     -40
+    ],
+    "id": "steel-1",
+    "after": [
+     "furnaces",
+     "coke-2",
+     "iron"
+    ]
+   },
+   {
+    "kind": "fuel_run",
+    "item": "boilers",
+    "count": 16,
+    "priority": 8,
+    "place": [
+     50,
+     64,
+     0
+    ],
+    "id": "fuel",
+    "after": [
+     "boilers",
+     "coke-1"
+    ]
+   },
+   {
+    "kind": "refuel",
+    "item": "first round",
+    "count": 1,
+    "priority": 8,
+    "place": [
+     50,
+     64,
+     0
+    ],
+    "id": "round",
+    "after": [
+     "fuel"
+    ]
+   },
+   {
+    "kind": "ore_processing",
+    "item": "copper and tin",
+    "count": 1024,
+    "priority": 5,
+    "id": "grind",
+    "after": [
+     "machines",
+     "round"
+    ]
+   },
+   {
+    "kind": "machine_batch",
+    "item": "plates and pipes",
+    "count": 128,
+    "priority": 5,
+    "id": "plates",
+    "after": [
+     "machines",
+     "round"
+    ],
+    "minutes": 60
+   },
+   {
+    "kind": "farm",
+    "item": "fields and pen",
+    "count": 1,
+    "priority": 6,
+    "place": [
+     40,
+     64,
+     70
+    ],
+    "id": "farm"
+   },
+   {
+    "kind": "food",
+    "item": "five dishes",
+    "count": 64,
+    "priority": 6,
+    "id": "meals",
+    "after": [
+     "farm"
+    ]
+   },
+   {
+    "kind": "quests",
+    "item": "stone and steam",
+    "count": 1,
+    "priority": 4,
+    "id": "quests",
+    "after": [
+     "bronze"
+    ]
+   },
+   {
+    "kind": "clean_up",
+    "item": "storage",
+    "count": 1,
+    "priority": 5,
+    "id": "tidy",
+    "after": [
+     "storage"
+    ]
+   },
+   {
+    "kind": "crop_breeding",
+    "item": "round 1",
+    "count": 1,
+    "priority": 4,
+    "place": [
+     45,
+     64,
+     65
+    ],
+    "id": "breed-1",
+    "after": [
+     "farm"
+    ]
+   },
+   {
+    "kind": "crop_breeding",
+    "item": "round 2",
+    "count": 1,
+    "priority": 4,
+    "place": [
+     45,
+     64,
+     65
+    ],
+    "id": "breed-2",
+    "after": [
+     "breed-1"
+    ],
+    "wait": 15
+   },
+   {
+    "kind": "crop_breeding",
+    "item": "round 3",
+    "count": 1,
+    "priority": 4,
+    "place": [
+     45,
+     64,
+     65
+    ],
+    "id": "breed-3",
+    "after": [
+     "breed-2"
+    ],
+    "wait": 15
+   },
+   {
+    "kind": "crop_breeding",
+    "item": "round 4",
+    "count": 1,
+    "priority": 4,
+    "place": [
+     45,
+     64,
+     65
+    ],
+    "id": "breed-4",
+    "after": [
+     "breed-3"
+    ],
+    "wait": 15
+   },
+   {
+    "kind": "crop_breeding",
+    "item": "round 5",
+    "count": 1,
+    "priority": 4,
+    "place": [
+     45,
+     64,
+     65
+    ],
+    "id": "breed-5",
+    "after": [
+     "breed-4"
+    ],
+    "wait": 15
+   },
+   {
+    "kind": "crop_breeding",
+    "item": "round 6",
+    "count": 1,
+    "priority": 4,
+    "place": [
+     45,
+     64,
+     65
+    ],
+    "id": "breed-6",
+    "after": [
+     "breed-5"
+    ],
+    "wait": 15
+   }
+  ]
+ },
+ "milestones": {
+  "about": "How a step of progression.json becomes work: by its kind, or by its own line in steps. minutes are for one pair of hands and guesses. wait is time after the work until it counts. tools replaces the tools of the kind, because in the first ages nobody owns a wrench. gives are tools that everybody has afterwards. goal is what survival.py checks.",
+  "verified": false,
+  "kinds": {
+   "infrastructure": "build_plot",
+   "power": "build_plot",
+   "processing": "build_plot",
+   "tech": "machine_batch",
+   "exploration": "mine",
+   "food": "farm",
+   "optional": "build_plot"
+  },
+  "steps": {
+   "stone_start": {
+    "kind": "gather",
+    "minutes": 20,
+    "tools": []
+   },
+   "stone_site": {
+    "kind": "site_choice",
+    "minutes": 12
+   },
+   "stone_food": {
+    "kind": "farm",
+    "minutes": 30,
+    "tools": []
+   },
+   "stone_dig": {
+    "kind": "clay_sand",
+    "minutes": 25,
+    "tools": []
+   },
+   "stone_tinkers": {
+    "tools": [],
+    "kind": "build_plot",
+    "minutes": 20,
+    "gives": [
+     "ore_finder",
+     "kitchen"
+    ]
+   },
+   "stone_coke": {
+    "tools": [],
+    "minutes": 30
+   },
+   "stone_wood": {
+    "tools": [],
+    "minutes": 30
+   },
+   "stone_smeltery": {
+    "tools": [],
+    "minutes": 30
+   },
+   "stone_water": {
+    "tools": [],
+    "minutes": 30
+   },
+   "stone_storage": {
+    "tools": [],
+    "minutes": 30
+   },
+   "stone_veins": {
+    "kind": "mine",
+    "minutes": 60
+   },
+   "stone_bronze": {
+    "kind": "machine_batch",
+    "minutes": 30
+   },
+   "stone_iron_tools": {
+    "kind": "machine_batch",
+    "minutes": 30,
+    "gives": [
+     "wrench",
+     "screwdriver",
+     "hammer",
+     "soft_mallet",
+     "crowbar",
+     "butchery_knife",
+     "weapon",
+     "spade"
+    ]
+   },
+   "steam_healing_axe": {
+    "kind": "gather",
+    "minutes": 30
+   },
+   "steam_hearts": {
+    "kind": "cook_hearts",
+    "minutes": 15
+   },
+   "steam_firebrick": {
+    "kind": "mine",
+    "minutes": 45
+   },
+   "steam_bbf": {
+    "tools": [],
+    "minutes": 40
+   },
+   "steam_steel": {
+    "kind": "fill_bank",
+    "minutes": 5,
+    "wait": 40,
+    "note": "10 steel take 40 minutes (gtnh.json, steel)"
+   },
+   "steam_nether": {
+    "kind": "explore",
+    "minutes": 60
+   },
+   "hv_end": {
+    "kind": "explore",
+    "minutes": 60
+   },
+   "steam_rubber": {
+    "kind": "machine_batch",
+    "minutes": 30
+   },
+   "steam_red_alloy": {
+    "kind": "machine_batch",
+    "minutes": 30
+   },
+   "steam_molds": {
+    "kind": "machine_batch",
+    "minutes": 30
+   },
+   "lv_twilight": {
+    "kind": "explore",
+    "minutes": 75
+   },
+   "lv_ores": {
+    "kind": "mine",
+    "minutes": 45
+   },
+   "mv_ores": {
+    "kind": "mine",
+    "minutes": 45
+   },
+   "lv_boiler": {
+    "minutes": 60,
+    "wait": 136,
+    "note": "A low pressure boiler of 36 tanks heats 2 h 16 min (docs/gtnh-power.md)"
+   },
+   "lv_naga": {
+    "kind": "fight",
+    "minutes": 40
+   },
+   "lv_breed": {
+    "kind": "crop_breeding",
+    "minutes": 60
+   },
+   "lv_lubricant": {
+    "kind": "machine_batch",
+    "minutes": 30
+   },
+   "lv_wiremill": {
+    "minutes": 20
+   },
+   "lv_turbine": {
+    "minutes": 20
+   },
+   "lv_chunks": {
+    "minutes": 10
+   },
+   "mv_split": {
+    "minutes": 10
+   },
+   "mv_wand": {
+    "kind": "magic_research",
+    "minutes": 120
+   },
+   "mv_restorer": {
+    "kind": "infusion",
+    "minutes": 40,
+    "goal": "infusion"
+   },
+   "hv_blood_altar": {
+    "kind": "blood_craft",
+    "minutes": 90
+   },
+   "ev_blood_altar": {
+    "kind": "blood_craft",
+    "minutes": 90
+   },
+   "hv_frenzy": {
+    "kind": "blood_craft",
+    "minutes": 30
+   },
+   "ev_blood_power": {
+    "kind": "blood_craft",
+    "minutes": 90
+   },
+   "ev_meteor": {
+    "kind": "meteor",
+    "goal": "meteor",
+    "meteor": "OWMeteorVersionTwo"
+   },
+   "hv_armor": {
+    "kind": "armor_upgrade",
+    "minutes": 90
+   },
+   "ev_jetpack": {
+    "kind": "armor_upgrade",
+    "minutes": 40
+   },
+   "iv_armor": {
+    "kind": "armor_upgrade",
+    "minutes": 40
+   },
+   "hv_moon": {
+    "kind": "space_trip",
+    "goal": "moon"
+   },
+   "hv_moon_dungeon": {
+    "kind": "dungeon",
+    "goal": "moon_boss"
+   },
+   "ev_mars": {
+    "kind": "space_trip",
+    "goal": "mars"
+   },
+   "ev_mars_dungeon": {
+    "kind": "dungeon",
+    "goal": "mars_boss"
+   },
+   "iv_naquadah": {
+    "kind": "space_trip",
+    "goal": "ceres"
+   },
+   "iv_ceres_dungeon": {
+    "kind": "dungeon",
+    "goal": "ceres_boss"
+   },
+   "ev_radon": {
+    "kind": "machine_batch",
+    "minutes": 20,
+    "wait": 75,
+    "note": "Radium decay, 75 minutes for each batch (progression.json)"
+   },
+   "lv_shop": {
+    "gives": [
+     "soldering_iron",
+     "scoop",
+     "Field kit"
+    ]
+   },
+   "hv_null": {
+    "kind": "fight",
+    "minutes": 120,
+    "note": "One Wither for the first star, then the catalyst at home",
+    "goal": "wither"
+   }
+  },
+  "tools": {
+   "about": "What a bot is taken to own when its bag is not known: start, and what steps give. names finds tools in a bag by the name that the game shows.",
+   "start": [
+    "pickaxe",
+    "shovel",
+    "axe",
+    "hoe",
+    "weapon"
+   ],
+   "names": {
+    "pickaxe": "pickaxe|hammer$|drill",
+    "shovel": "shovel|excavator|spade",
+    "axe": "(^| )axe|lumber|saw|chainsaw",
+    "hoe": "hoe|mattock",
+    "weapon": "sword|crossbow|cleaver|rapier|scythe",
+    "ore_finder": "ore finder|prospector",
+    "wrench": "wrench",
+    "spade": "spade",
+    "kitchen": "kitchen|knife|cutting board|skillet",
+    "scoop": "scoop",
+    "butchery_knife": "butchery|cleaver",
+    "screwdriver": "screwdriver",
+    "soft_mallet": "mallet",
+    "hammer": "hammer",
+    "crowbar": "crowbar",
+    "soldering_iron": "soldering",
+    "Field kit": "field kit"
+   }
+  }
+ },
+ "pace": {
+  "about": "Side lines. Each has steps with an age, and the run hands out only steps up to the age of the team, one at a time and never before work that the next age waits for. So when the steps of an age are done the line stands still and its keeper does main work. crops from farm.json goals, thaumcraft and blood_magic from magic.json plan.",
+  "verified": false,
+  "lines": {
+   "crops": {
+    "kind": "crop_breeding",
+    "from": "lv_breed"
+   },
+   "thaumcraft": {
+    "kind": "magic_research",
+    "from": "lv_naga"
+   },
+   "blood_magic": {
+    "kind": "blood_craft",
+    "from": "hv_blood_altar"
+   },
+   "bees": {
+    "kind": "bees",
+    "from": "lv_twilight"
+   }
+  },
+  "bees": [
+   {
+    "id": "start",
+    "age": "lv",
+    "do": "Scoop, a few hives, two bee houses. Keep pure drones of each wild kind. No breeding yet"
+   },
+   {
+    "id": "scanner",
+    "age": "mv",
+    "do": "Field kit or scanner, 10 common and cultivated lines with fertility 2"
+   },
+   {
+    "id": "frames",
+    "age": "hv",
+    "do": "Frenzy frames when the altar is there, then one line that no crop gives cheaper. Ask sources.py compare"
+   },
+   {
+    "id": "alveary",
+    "age": "ev",
+    "do": "One alveary, only if a comb is missing on the main line"
+   },
+   {
+    "id": "industrial",
+    "age": "iv",
+    "do": "Industrial apiary for the goods that sources.py says bees win"
+   }
+  ]
+ }
+}

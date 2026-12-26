@@ -1,0 +1,126 @@
+{
+ "about": {
+  "pack": "GT New Horizons", "version": "2.9.3 (GT5-Unofficial 5.09.54.279, IC2 2.2.828, AE2 rv3-beta-1104)",
+  "checked": "Read from the decompiled jars of the installed pack, the wiki and the quest files. Power and heat of every rod come out of nuclear.py and equal the wiki. Nothing was built in a running game.",
+  "note": "src names a key in links. verified false: own estimate or not found in code."
+ },
+ "contradictions": [
+  {"about": "mean life of a coolant cell in The Core 25", "code": "26 s", "other": "wiki says 15 s", "used": "code", "src": ["w_vacuum"]},
+  {"about": "how to swap", "code": "stop, swap, go on: safe with AE2", "other": "wiki: rather Steve's Factory Manager than AE2, because its AE2 build swaps while the reactor runs", "used": "stop first", "src": ["w_vacuum"]}
+ ],
+ "reactor": {
+  "rows": 6, "columns": 9, "tick_s": 1, "eu_per_pulse": 25, "max_heat": 10000, "stop_heat": 500,
+  "levels": {"fire": 4000, "water boils": 5000, "hurts within 3 blocks": 7000, "lava": 8500, "explodes": 10000},
+  "blast": {"base": 10, "per_cell": 2, "cap": 100, "note": "160 rod cells are far above the cap of IC2.ini"},
+  "note": "One tick a second. Output is EU/t. Without redstone nothing happens at all: no heat, no wear. Nothing in these layouts cools the hull, so each heat unit that gets in stays. Chunks within 2 blocks not loaded: no tick, no heat.",
+  "src": ["j_reactor", "w_nuclear"], "verified": true
+ },
+ "layouts": {
+  "vacuum40": {"rows": ["CFFFCFFCF", "FFCFFFFCF", "CFFFFCFFF", "FFFCFFFFC", "FCFFFFCFF", "FCFFCFFFC"], "for": ["thorium", "uranium", "mox", "hd_uranium", "hd_plutonium", "excited_uranium", "naquadah"], "note": "40 rods, 14 coolant. No free slot, so a hole is always the slot that was just emptied.", "src": ["w_vacuum"], "verified": true},
+  "core25": {"rows": ["PCCCRCCCP", "RFFFFFFFR", "CFFFCFFFC", "RFCFFFCFR", "CFFFFFFFC", "PRRCCCRRP"], "for": ["core"], "note": "25 rods, 16 coolant, 9 reflectors, 4 plating.", "src": ["w_vacuum"], "verified": true}
+ },
+ "rods": {
+  "thorium": {"name": "Thorium quad", "cells": 4, "energy": 0.4, "heat": 1, "life_s": 50000, "age": "EV", "bot": true, "src": ["rods"], "verified": true},
+  "uranium": {"name": "Uranium quad", "cells": 4, "energy": 2, "heat": 4, "life_s": 20000, "age": "EV", "after": "ev_mars", "bot": true, "src": ["rods"], "verified": true},
+  "hd_uranium": {"name": "High density uranium quad", "cells": 4, "energy": 4, "heat": 4, "life_s": 70000, "age": "IV", "bot": true, "src": ["rods"], "verified": true},
+  "naquadah": {"name": "Naquadah quad (enriched naquadah)", "cells": 4, "energy": 4, "heat": 1, "life_s": 100000, "age": "IV", "bot": true, "note": "Single and dual rods have heat 4, only the quad has 1.", "src": ["rods"], "verified": true},
+  "mox": {"name": "MOX quad", "cells": 4, "energy": 2, "heat": 4, "life_s": 10000, "hot_bonus": 1.5, "age": "EV", "bot": false, "why_not": "Only better than uranium close to the explosion", "src": ["rods"], "verified": true},
+  "hd_plutonium": {"name": "High density plutonium quad", "cells": 4, "energy": 2, "heat": 4, "life_s": 70000, "hot_bonus": 6, "age": "IV", "bot": false, "why_not": "Only good close to the explosion", "src": ["rods"], "verified": true},
+  "excited_uranium": {"name": "Excited uranium quad", "cells": 4, "energy": 48, "heat": 64, "life_s": 6000, "age": "LuV", "bot": false, "why_not": "The hottest 360k cell lasts 17 s. Needs an atomic swap and better coolant. The age is not checked", "src": ["rods"], "verified": false},
+  "core": {"name": "The Core", "cells": 32, "energy": 8, "heat": 4, "life_s": 100000, "age": "ZPM", "bot": false, "why_not": "Coolant lasts seconds. Needs Steve's Factory Manager. The age is not checked", "src": ["rods"], "verified": false}
+ },
+ "coolant": {
+  "nak_360k": {"name": "360k NaK coolant cell", "heat": 360000, "freeze_t": 360, "why": "Same heat as the helium cell and needs no helium", "src": ["freezer", "w_vacuum"], "verified": true},
+  "he_360k": {"name": "360k helium coolant cell", "heat": 360000, "freeze_t": 360, "src": ["freezer", "w_vacuum"], "verified": true},
+  "space_1080k": {"name": "1080k space coolant cell", "heat": 1080000, "freeze_t": 1080, "src": ["w_vacuum"], "verified": true},
+  "use": "nak_360k", "spare": 28,
+  "note": "A full cell vanishes from the slot, and its heat goes into the hull from then on. The IC2 cells come out of the freezer with damage 1, the NaK and helium ones with 0, so only those match an exact filter.",
+  "src": ["freezer", "j_reactor"]
+ },
+ "freezer": {"age": "HV", "eut": 120, "volts": 512, "hatch": "HV", "speed": 2, "eut_run": 480, "note": "Same time for a warm cell and a full one, so a swap costs the whole price. An MV hatch would be busy nine tenths of the time with uranium.", "src": ["freezer", "w_freezer"], "verified": true},
+ "build": {
+  "reactor": {"dense lead plate": 2, "dense titanium plate": 2, "reactor chamber": 3, "platinum 8x cable": 1, "EV circuit": 1},
+  "chamber": {"dense lead plate": 4, "dense titanium plate": 2, "advanced alloy": 2, "advanced machine casing": 1},
+  "chambers": 6,
+  "machine": {"reactor": "assembler with 960 EU/t, circuit 22, 60 s", "chamber": "HV assembler, circuit 21, 60 s"},
+  "coolant_cell": {"empty IC2 cell": 6, "stainless steel plate": 8, "sodium-potassium in litres": 6000},
+  "beside": ["vacuum freezer with an HV hatch, input bus, output bus", "chest for cold cells", "2 small ME networks, see control", "thermal monitor", "howler alarm", "SR latches, AND gates, NOT gate, repeaters, timer (ProjectRed)", "wireless redstone covers", "lever", "EV cable for 21 amps (uranium) or 42 (high density)", "blast box 5x5x5 of reinforced stone, 53 blocks", "chunk loader over reactor, freezer and networks"],
+  "note": "The price of 9 ingots for a dense plate is counted. Take chambers off with a wrench, a pickaxe breaks them.",
+  "src": ["j_recipes", "w_vacuum"], "verified": true
+ },
+ "fuel": {
+  "thorium": {"per_rod": {"thorium": 12}, "back": {"thorium": 4, "lutetium": 2, "iron": 6}, "ore": {"thorium": 1}, "how": "3 dust into an empty rod in a canner. 4 rods and 6 long steel rods make a quad. Empty ones into the thermal centrifuge", "src": ["fission", "j_recipes"], "verified": true},
+  "uranium": {"per_rod": {"uranium": 24, "uranium235": 1.3333}, "back": {"uranium": 16, "plutonium": 0.4444, "iron": 6}, "ore": {"uranium": 1, "uranium235": 1}, "how": "6 uranium 238, 3 nuggets of uranium 235 and 1000 L IC2 coolant in an MV assembler, then the canner. Uranium 235 comes from uranium 238 with 4000 L fluorine for each one in an EV centrifuge", "fluorine_per_u235": 4000, "without_fluorine": 10, "src": ["fission", "j_recipes"], "verified": true},
+  "hd_uranium": {"per_rod": {"uranium": 16, "tungsten_carbide": 8}, "back": {"uranium": 8, "tungsten_carbide": 4, "plutonium": 2}, "ore": {"uranium": 1}, "how": "Wrapped uranium in the implosion compressor, into advanced fuel rods of zircaloy. The empty zircaloy rods come back. Zirconium starts with the monazite line of IV", "src": ["w_nuclear", "q_zirconium"], "verified": false},
+  "naquadah": {"per_rod": {"naquadah_enriched": 12}, "back": {}, "ore": {"naquadah_enriched": 1}, "how": "3 enriched naquadah dust into a tungstensteel cell, quad with 6 long tungstensteel rods. Better kept for circuits and naquadah alloy", "src": ["fission"], "verified": true}
+ },
+ "veins": {"note": "Which veins hold it comes from ores.json. pitchblende_uranium: uranium in one pitchblende dust by its formula, 3 of 5 parts uraninite, each a third uranium.", "pitchblende_uranium": 0.2, "plant": "plant1", "plant_yield": 3, "move_h": 1, "spread": 0.7, "find_h_per_point": 0.1,
+  "guess": "move_h, spread and find_h_per_point are our own guesses: one trip with a plant, the poor veins, one look with a vein finder from a flying worker", "verified": false, "src": ["w_plant"]},
+ "ae2": {"import": [5, 40], "export": [5, 60], "storage": [5, 60], "emitter": 40, "chamber": 20, "monitor": 10, "items": 1, "note": "Ticks between two looks: busy and asleep. The emitter waits 40 more, in a bad case 80, but the storage bus of a running reactor stays awake because the cells change each second, so 100 together is the worst. The chambers look for redstone once a second, the thermal monitor looks at the heat every 10 ticks. One item for each run of a bus without cards.", "src": ["j_ae2", "j_ae2cfg", "j_nc"], "verified": true},
+ "sfm": {"atomic": true, "run_s": 1, "src": ["w_sfm", "w_vacuum"]},
+ "control": {
+  "choice": "AE2 and redstone, reactor off during every swap",
+  "why": "AE2 needs up to 6 s to see a hot cell. The hottest uranium cell still has 67 s then, a thorium cell 268 s. So AE2 is fast enough. What AE2 cannot do is swap a cell while the reactor runs without a hole. Switching off first makes that needless and costs about 8 % of the power with uranium and 2 % with thorium, if every bus is slow.",
+  "not": "Steve's Factory Manager and OpenComputers can swap in one step and keep 100 % uptime. They are only needed when a cell lasts seconds (excited uranium, The Core). We do not plan those.",
+  "hot": 0.75, "warm": 0.25, "wait_t": 40, "rod_wait_t": 160,
+  "sensor": {
+   "what": "Own small ME network: one storage bus on a chamber, set to extract only, and five level emitters with fuzzy cards. Nothing else, no other bus.",
+   "emitters": [
+    {"id": "coolant", "filter": "coolant, fuzzy ignore all", "signal": "stored >= 14"},
+    {"id": "hot", "filter": "a cell worn by more than 75 %, fuzzy 25 %", "signal": "stored < 1"},
+    {"id": "warm", "filter": "a cell worn by more than 25 %, fuzzy 75 %", "signal": "stored < 1"},
+    {"id": "rods", "filter": "fuel rod, fuzzy ignore all", "signal": "stored >= 40"},
+    {"id": "depleted", "filter": "depleted rod", "signal": "stored < 1"}],
+   "note": "An emitter without power or network gives no signal. Every signal here means good, so silence means stop."
+  },
+  "feed": {
+   "what": "Second small ME network, shares nothing with the sensor network.",
+   "parts": [
+    "storage bus on the input bus of the freezer: insert only, worn cells",
+    "storage bus on the chest with cold cells, which the output bus of the freezer fills",
+    "import bus on a chamber: worn cells, fuzzy 75 %, redstone card",
+    "export bus on a chamber: cold cells, exact, redstone card",
+    "import bus on a chamber: depleted rods, redstone card",
+    "export bus on a chamber: fresh rods, redstone card, from an interface of the main network"]
+  },
+  "logic": [
+   "latch ON when coolant, rods, depleted and warm are all good. Latch OFF when hot, coolant, rods or depleted is bad. OFF wins.",
+   "reactor = latch AND hot AND coolant AND heat below 500 AND freezer without 3 open repairs AND main store below 95 % AND lever",
+   "coolant import and export run when the reactor was off for 40 ticks and warm or coolant is bad",
+   "rod import and export run when the reactor was off for 160 ticks and coolant and warm are both good, so the only holes are rod slots",
+   "heat above 500 also sets a second latch that only a worker can clear"],
+  "covers": {"needs maintenance cover on the freezer": "stop at 3 issues", "energy detector on the capacitor": "stop at 95 %", "thermal monitor on a chamber": "500 heat, inverted, on its own wire. No monitor means no signal", "soldering iron": "strong signal on both covers", "wireless redstone": "only for the covers, never for the thermal monitor"},
+  "src": ["j_ae2", "j_nc", "covers", "w_vacuum"], "verified": false,
+  "note": "Every part was read in code. The whole circuit was never built: try it with thorium first."
+ },
+ "keeper": {
+  "name": "fuel keeper", "who": "a side job of the worker who owns power",
+  "jobs": [
+   {"every_h": 1, "do": "read heat, latch, cold cells, rods and the store. Report heat above 0 at once"},
+   {"every_h": 6, "do": "run the forecast, order rods for two loads and rod parts"},
+   {"every_h": 12, "do": "repair the freezer, look at drilling fluid and the drilling plants"},
+   {"every_h": 24, "do": "move a plant when the forecast says so, look at new grid points so that two veins are always known ahead"},
+   {"on": "alarm", "do": "lever off, look for the reason, take out the reactor and set it again when heat is above 0, then clear the alarm latch"}],
+  "never": ["touch a slot while the lever is on", "put a rod or a cell in by hand without comparing all 54 slots with the layout", "clear the alarm without a reason in the log", "carry the last spare cells away"],
+  "stock_days": {"warn": 3, "move": 7}
+ },
+ "links": {
+  "w_vacuum": "https://wiki.gtnewhorizons.com/wiki/Vacuum_Reactor",
+  "w_nuclear": "https://wiki.gtnewhorizons.com/wiki/Nuclear_Reactors",
+  "w_freezer": "https://wiki.gtnewhorizons.com/wiki/Vacuum_Freezer",
+  "w_sfm": "https://wiki.gtnewhorizons.com/wiki/Steve's_Factory_Manager",
+  "w_plant": "https://wiki.gtnewhorizons.com/wiki/Ore_Drilling_Plant",
+  "rods": "https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.279/src/main/java/gregtech/loaders/preload/LoaderGTBlockFluid.java",
+  "fission": "https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.279/src/main/java/gregtech/loaders/load/FissionFuelLoader.java",
+  "freezer": "https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.279/src/main/java/gregtech/loaders/postload/recipes/VacuumFreezerRecipes.java",
+  "covers": "https://github.com/GTNewHorizons/GT5-Unofficial/blob/5.09.54.279/src/main/java/gregtech/common/covers/CoverNeedMaintainance.java",
+  "q_thorium": "https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/blob/release/2.9.x/config/betterquesting/DefaultQuests/Quests/PowerfulNuclearP-AAAAAAAAAAAAAAAAAAAAGg==/ThoriumasEarlyPo-AAAAAAAAAAAAAAAAAAAMTw==.json",
+  "q_zirconium": "quest book, Tier 5 - IV, Zirconium Ingots",
+  "q_vacuum": "quest book, Powerful Nuclear Physics, Vacuum Nukes",
+  "j_reactor": "installed IC2 jar, TileEntityNuclearReactorElectric, with hodgepodge.cfg synchronizeIC2Reactors=true",
+  "j_recipes": "installed dreamcraft and GT5-Unofficial jars, ScriptIndustrialCraft and assembler recipes",
+  "j_ae2": "installed AE2 jar, PartLevelEmitter, PartImportBus, PartExportBus, FuzzyMode",
+  "j_ae2cfg": "installed config, AppliedEnergistics2.cfg, tick rates",
+  "j_nc": "installed IC2NuclearControl jar, TileEntityThermo"
+ }
+}

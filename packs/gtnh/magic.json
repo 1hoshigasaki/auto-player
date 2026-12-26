@@ -1,0 +1,2043 @@
+{
+ "about": "Facts on bees and magic mods for GTNH, from the local library (quest book, wiki, GuideNH). verified false means inferred, from a title or partial text, or our own judgement. Verdicts are judgements for bots that automate from stone age to LuV and beyond. The plan does Thaumcraft and Blood Magic. The parts plan, frames, repair, life_essence, meteors, compare and protection belong to that decision",
+ "version": "GT New Horizons 2.9.3 (wiki pages may describe other versions; bee numbers are from the guide's 2.4.0 table)",
+ "mandatory": [
+  {
+   "text": "No magic mod or bee was found to be required for GT tier progression up to LuV. The pack's recipe list was not searched, so check NEI before relying on it",
+   "sources": [
+    "questbook:Tier 1 - LV/0:104",
+    "questbook:Tier 6 - LuV/2690447010269578534:-7031660740925257993"
+   ],
+   "verified": false
+  },
+  {
+   "text": "Soft cases: brewing stand (Thaumcraft or loot), prismarine at ZPM (Botania or laser engraver), Hellish Metal at LuV (infusion or electrolyzer)",
+   "sources": [
+    "questbook:Tier 1 - LV/0:1273",
+    "questbook:Tier 7 - ZPM/2744480314605653117:-9188443817784325036",
+    "questbook:Tier 6 - LuV/2690447010269578534:-7031660740925257993"
+   ],
+   "verified": true
+  }
+ ],
+ "not_magic_but_asked": {
+  "text": "Healing Axe (Extra Utilities): refills hunger and nutrition while held; stone/steam age via quest Hunger No More (13 garden types, tofu, meals) or unstable ingots. Eating many different foods gives up to 64 bonus hearts: an optional background job",
+  "sources": [
+   "https://wiki.gtnewhorizons.com/wiki/Healing_Axe",
+   "https://wiki.gtnewhorizons.com/wiki/Food",
+   "questbook:Feeding Yourself/0:600"
+  ],
+  "verified": true
+ },
+ "bees": {
+  "starts": "LV to start a few hives, MV/HV for the scanner and alveary, IV for industrial apiaries at scale",
+  "gate": [
+   {
+    "text": "First quest comes after an LV wiremill quest and asks for a GregTech scoop",
+    "sources": [
+     "questbook:How to Be(e)/0:500"
+    ],
+    "verified": true
+   },
+   {
+    "text": "The wiki guide advises starting in late LV; some parts need early HV",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "text": "The Beealyzer is gated behind polyethylene and aluminium; the field kit is the cheaper scanner",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Beginner_Tips",
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "text": "The alveary costs about 108 buckets of honey, 216 royal jelly, 216 pollen and 32400 mB seed oil",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   }
+  ],
+  "mandatory": {
+   "text": "No quest or page read says bees are needed for tier progression. They are an optional material source",
+   "sources": [
+    "questbook:Tier 9 - UHV/-75524450466052573:-6184321923537677060"
+   ],
+   "verified": false
+  },
+  "setup": [
+   {
+    "do": "Make a GregTech scoop",
+    "items": [
+     "gregtech:gt.metatool.01:28"
+    ],
+    "sources": [
+     "questbook:How to Be(e)/0:500"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Get 10-20 pristine princesses and drones from hives (tropical from jungle, rocky/water always pristine) or buy them with bee coins",
+    "items": [
+     "Forestry:beePrincessGE"
+    ],
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide",
+     "questbook:How to Be(e)/0:501",
+     "questbook:How to Be(e)/0:992"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Make impregnated frames and Bee Houses (combs only, cannot be automated)",
+    "items": [
+     "Forestry:apiculture:2"
+    ],
+    "sources": [
+     "questbook:How to Be(e)/0:502"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Scan every bee. Keep only pure bees (active and inactive species the same)",
+    "items": [
+     "BinnieCore:fieldKit:63"
+    ],
+    "sources": [
+     "questbook:How to Be(e)/0:503",
+     "questbook:How to Be(e)/0:504"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Make Apiaries (needs carpenter, seed oil, creosote; or buy from a beekeeper villager). Only these and better can mutate",
+    "items": [
+     "Forestry:apiculture"
+    ],
+    "sources": [
+     "questbook:How to Be(e)/0:507"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Automate each apiary with item pipes/conduits: put offspring princess and a drone back, move combs out. Frames are replaced by hand",
+    "items": [],
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Centrifuge combs; higher combs need a GT centrifuge and later chemical steps",
+    "items": [],
+    "sources": [
+     "questbook:How to Be(e)/0:993",
+     "questbook:Be(e) Breeding/0:2194",
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Breed the Industrious and Imperial lines (royal jelly, pollen) and save for the alveary",
+    "items": [],
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Build an alveary with frame housings, climate blocks and stabilizer",
+    "items": [],
+    "sources": [
+     "questbook:How to Be(e)/0:1123",
+     "questbook:How to Be(e)/0:2091"
+    ],
+    "verified": true
+   },
+   {
+    "do": "Run finished species in industrial apiaries",
+    "items": [
+     "gregtech:gt.blockmachines:9399"
+    ],
+    "sources": [
+     "questbook:How to Be(e)/0:2089"
+    ],
+    "verified": true
+   }
+  ],
+  "breeding": [
+   {
+    "text": "Princess + drone in a housing makes a queen. She works for some bee ticks (27.5 s each) then leaves one princess and drones",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "text": "A mutation can happen only between one parent's primary and the other's secondary species, by chance; some need a foundation block under the hive or a biome tag",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide",
+     "questbook:Be(e) Breeding/0:2162",
+     "questbook:Be(e) Breeding/0:2291"
+    ],
+    "verified": true
+   },
+   {
+    "text": "Frames raise mutation chance or shorten life; an escritoire research note raises one mutation chance",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide",
+     "questbook:How to Be(e)/0:1515"
+    ],
+    "verified": true
+   },
+   {
+    "text": "Breed offspring back until both species alleles match, keep 10+ drones as a backup",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "text": "Bees stop if climate, sky, time or weather do not suit their traits",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   }
+  ],
+  "machines": [
+   {
+    "text": "Industrial apiary is a GT machine, up to UV voltage and 4 A, base 37 EU/t; speed and up to 8 production upgrades that never break; has an automation upgrade. Wiki table gives HV as its tier and calls it extremely good in late IV",
+    "sources": [
+     "questbook:How to Be(e)/0:2089",
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "text": "A tier 8 speed upgrade alone costs about 533760 EU/t, so scale by count, not top speed",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   },
+   {
+    "text": "Mega Apiary (IAADDS): UV quest line, 1 A LuV per queen, simulates perfect environment",
+    "sources": [
+     "questbook:How to Be(e)/0:3284"
+    ],
+    "verified": true
+   },
+   {
+    "text": "Genetics (Binnie) edits traits; the sequencer takes 16 min (4 with polymerising); some parts need EV circuits",
+    "sources": [
+     "questbook:How to Be(e)/0:2097",
+     "questbook:How to Be(e)/0:2099",
+     "questbook:How to Be(e)/0:2081"
+    ],
+    "verified": true
+   },
+   {
+    "text": "Gendustry needs mutagen from Mars sludge; the Mutatron quest comes after LuV; Advanced Mutatron needs neutronium bees",
+    "sources": [
+     "questbook:How to Be(e)/0:506",
+     "questbook:How to Be(e)/0:508",
+     "questbook:How to Be(e)/0:513"
+    ],
+    "verified": true
+   },
+   {
+    "text": "Thaumic Restorer repairs frames (not GT++ frames) and the field kit",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true
+   }
+  ],
+  "worth_it_materials": [
+   {
+    "bee": "Stardust",
+    "age": "HV",
+    "why": "gives the fastest working speed trait to all other lines; first goal after the alveary",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ]
+   },
+   {
+    "bee": "Oily / Oil",
+    "age": "LV tier combs, HV+ in practice",
+    "why": "renewable oil for power and chemistry",
+    "sources": [
+     "questbook:Be(e) Breeding/0:2167",
+     "questbook:Be(e) Breeding/0:2279",
+     "questbook:Working with Oil/0:3000"
+    ],
+    "note": "age in practice is inferred",
+    "verified": false
+   },
+   {
+    "bee": "Sticky Resin",
+    "age": "MV-HV",
+    "why": "renewable resin, no treetapping",
+    "sources": [
+     "questbook:Be(e) Breeding/0:2166"
+    ],
+    "verified": false
+   },
+   {
+    "bee": "Copper/Tin/Iron/Nickel/Zinc/Coal/Apatite/Redstone/Lapis",
+    "age": "MV-HV",
+    "why": "easy centrifuge outputs; needed as parents for later lines; skip as supply if mining already covers it",
+    "sources": [
+     "questbook:Be(e) Breeding/0:2162",
+     "questbook:Be(e) Breeding/0:2192",
+     "questbook:Be(e) Breeding/0:2194",
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Species"
+    ],
+    "verified": false
+   },
+   {
+    "bee": "Silver/Lead/Aluminium/Chrome/Titanium",
+    "age": "HV-EV",
+    "why": "bulk EBF and stainless/titanium inputs",
+    "sources": [
+     "questbook:Be(e) Breeding/0:2197",
+     "questbook:Be(e) Breeding/0:2198",
+     "questbook:Be(e) Breeding/0:2202",
+     "questbook:Be(e) Breeding/0:2201"
+    ],
+    "verified": false
+   },
+   {
+    "bee": "Platinum/Tungsten/Osmium/Iridium",
+    "age": "EV-IV",
+    "why": "helps the platinum line and tungsten; osmium combs need an IV chemical reactor",
+    "sources": [
+     "questbook:Be(e) Breeding/0:2203",
+     "questbook:Be(e) Breeding/0:352",
+     "questbook:Tier 5 - IV/0:2317",
+     "questbook:Tier 5 - IV/0:2321",
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ]
+   },
+   {
+    "bee": "Indium",
+    "age": "LuV (IV with magic)",
+    "why": "3x over other indium sources",
+    "sources": [
+     "questbook:Tier 4 - EV/0:1005"
+    ]
+   },
+   {
+    "bee": "Naquadah / Lutetium / Uranium",
+    "age": "IV-UV",
+    "why": "fusion-era feedstock",
+    "sources": [
+     "questbook:Be(e) Breeding/0:358",
+     "questbook:Be(e) Breeding/0:2204",
+     "questbook:Powerful Nuclear Physics/0:3180"
+    ],
+    "verified": false
+   },
+   {
+    "bee": "Kevlar, Neutronium, Infinity Catalyst, Cosmic Neutronium",
+    "age": "UV+",
+    "why": "Kevlar bee skips a ~52 step chemical line",
+    "sources": [
+     "questbook:Tier 8 - UV/0:3282",
+     "questbook:Be(e) Breeding/0:355",
+     "questbook:Be(e) Breeding/-3559243051597673998:-7797974468906509980"
+    ]
+   },
+   {
+    "bee": "Salis Mundus",
+    "age": "MV magic",
+    "why": "free Salis Mundus, only if doing Thaumcraft at scale",
+    "sources": [
+     "questbook:Be(e) Breeding/0:2242"
+    ],
+    "verified": false
+   }
+  ],
+  "bot_notes": [
+   {
+    "text": "Good for a bot: long, patient, repeatable work in the background",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": false
+   },
+   {
+    "text": "Hard for a bot: reading species/trait NBT, hive hunting, hand-changing frames, choosing climate and foundation blocks. None of this was tested against our bridge",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": false
+   },
+   {
+    "text": "In a void world hives do not generate, so starter bees must be bought or brought",
+    "sources": [
+     "questbook:How to Be(e)/0:501"
+    ],
+    "verified": false
+   }
+  ],
+  "dangers": [
+   {
+    "text": "Bee effects (poison, end damage, radiation breaks blocks) and stings; apiarist suit protects",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide",
+     "questbook:How to Be(e)/0:996"
+    ],
+    "verified": true
+   }
+  ],
+  "verdict": "worth it (optional). Small breeding corner from HV; real production at EV/IV with industrial apiaries, mainly for platinum-group, indium, oil and late materials"
+ },
+ "mods": [
+  {
+   "name": "Thaumcraft 4",
+   "chapters": [
+    "Novice Thaumaturgy",
+    "Adept Thaumaturgy",
+    "Focus on Wand Foci & EMT"
+   ],
+   "starts": "late LV / MV",
+   "gate": "Aluminium screws and Twilight Forest (naga scales, shards). Stone age has a risky villager Profane Wand that gives warp",
+   "verdict": "needed",
+   "why": "First goal: the Thaumic Restorer for bee frames. It is also the gate to Blood Magic. No GT tier forces it, so it runs beside the main line",
+   "uses": [
+    {
+     "what": "Everfull Urn",
+     "age": "HV",
+     "saves": "water piping and pumps",
+     "how": "place next to crucibles/apothecary; GT also has the RIO water reservoir, so not essential",
+     "items": [
+      "ThaumicExploration:everfullUrn"
+     ],
+     "sources": [
+      "questbook:Novice Thaumaturgy/0:259",
+      "questbook:Tier 4 - EV/0:2722",
+      "https://wiki.gtnewhorizons.com/wiki/Thaumcraft"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Everburn Urn",
+     "age": "HV",
+     "saves": "pumping lava from the Nether",
+     "how": "needs ignis centivis from a node network; expensive",
+     "items": [
+      "ThaumicExploration:everburnUrn"
+     ],
+     "sources": [
+      "questbook:Novice Thaumaturgy/0:258",
+      "https://wiki.gtnewhorizons.com/wiki/Netherite_Line"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Thaumatorium + essentia tubes, golems, infusion claw/AE2 (Thaumic Energistics)",
+     "age": "MV-EV",
+     "saves": "hand work at crucible and altar",
+     "how": "automates recipes once researched",
+     "items": [
+      "Thaumcraft:blockMetalDevice:9"
+     ],
+     "sources": [
+      "questbook:Novice Thaumaturgy/0:2886",
+      "guide:thaumcraft/infusion_crafting",
+      "guide:thaumcraft/magic_automation"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Research Completer (GT multiblock)",
+     "age": "MV tier machine, after nodes and wand pedestal",
+     "saves": "the research minigame",
+     "how": "insert research notes; uses EU and eats nodes",
+     "items": [
+      "gregtech:gt.blockmachines:13001"
+     ],
+     "sources": [
+      "questbook:Adept Thaumaturgy/-6065272063158237215:-9034456121309152193",
+      "https://wiki.gtnewhorizons.com/wiki/Research_Completer"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Thaumostatic Harness",
+     "age": "after infusion (MV-HV)",
+     "saves": "walking/climbing; creative flight, slow",
+     "how": "burns Potentia from a jar",
+     "items": [
+      "Thaumcraft:HoverHarness"
+     ],
+     "sources": [
+      "questbook:Getting Around.../0:2060",
+      "https://wiki.gtnewhorizons.com/wiki/Thaumcraft"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Metal transmutation / alchemical duplication, U238 to U235",
+     "age": "MV+ (uranium near IV)",
+     "saves": "some mining and isotope separation",
+     "how": "crucible recipes",
+     "items": [],
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Thaumcraft",
+      "questbook:Powerful Nuclear Physics/0:3169",
+      "guide:thaumcraft/alchemy_essentia"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Vis maintenance: Magical Maintenance Hatch / Maintenance focus",
+     "age": "IV or so",
+     "saves": "hand maintenance of multiblocks",
+     "how": "needs centivis",
+     "items": [
+      "gregtech:gt.blockmachines:15753"
+     ],
+     "sources": [
+      "questbook:Adept Thaumaturgy/-4943473884687285169:-8521809346347272555",
+      "questbook:Focus on Wand Foci & EMT/-7526997529465109008:-7381838222159086836"
+     ],
+     "verified": false
+    },
+    {
+     "what": "Excavation / Equal Trade / Dislocation foci, Hoe of Growth, Boots of the Traveller",
+     "age": "MV",
+     "saves": "digging, block swaps, farm speed",
+     "how": "wand right-click",
+     "items": [],
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Thaumcraft",
+      "questbook:Focus on Wand Foci & EMT/0:1373",
+      "questbook:Focus on Wand Foci & EMT/0:1375"
+     ],
+     "verified": true
+    }
+   ],
+   "needed_for": [
+    "Gate for Witchery, Botania, Blood Magic",
+    "Crafting a brewing stand (else found in loot)",
+    "Ender chests/tanks, beacons, enchanting table"
+   ],
+   "dangers": [
+    "Warp: temporary, sticky, permanent; random bad events",
+    "Flux from crucible leftovers and infusions",
+    "Taint",
+    "Infusion instability throws items / damage",
+    "Hungry or drained nodes"
+   ],
+   "effort": "high: scanning, research, nodes, essentia storage",
+   "sources": [
+    "guide:thaumcraft/index",
+    "guide:thaumcraft/alchemy_essentia",
+    "guide:thaumcraft/infusion_crafting",
+    "guide:thaumcraft/aspects_scanning_research",
+    "guide:thaumcraft/wands_vis_nodes",
+    "guide:thaumcraft/warp_eldritch",
+    "guide:thaumcraft/magic_automation",
+    "https://wiki.gtnewhorizons.com/wiki/Thaumcraft",
+    "https://wiki.gtnewhorizons.com/wiki/Thaumcraft_Research_Cheatsheet",
+    "questbook:Tier 1 - LV/0:104",
+    "questbook:Tier 1 - LV/0:1273",
+    "questbook:Novice Thaumaturgy/0:1778"
+   ],
+   "verified": true
+  },
+  {
+   "name": "Thaumic Tinkerer (incl. KAMI)",
+   "chapters": [
+    "Kaaami, Haaaami, ... HA!",
+    "Adept Thaumaturgy"
+   ],
+   "starts": "restorer MV-HV; KAMI IV+",
+   "gate": "Thaumcraft; KAMI needs ichor, void metal, osmiridium",
+   "verdict": "needed",
+   "why": "For the Restorer. KAMI stays end-game gear",
+   "uses": [
+    {
+     "what": "Thaumic Restorer",
+     "age": "MV-HV",
+     "saves": "remaking durability items",
+     "how": "fed with essentia",
+     "items": [],
+     "sources": [
+      "guide:thaumcraft/thaumic_tinkerer",
+      "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide",
+      "https://wiki.gtnewhorizons.com/wiki/GT_Tools"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Osmotic Enchanter",
+     "age": "HV",
+     "saves": "random enchanting",
+     "how": "pick enchants, pay vis",
+     "items": [
+      "ThaumicTinkerer:enchanter"
+     ],
+     "sources": [
+      "guide:thaumcraft/thaumic_tinkerer"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Infused seeds",
+     "age": "HV",
+     "saves": "some resource gathering",
+     "how": "slow crops",
+     "items": [],
+     "sources": [
+      "questbook:Adept Thaumaturgy/2781105070300810296:-6965457288577780294"
+     ],
+     "verified": false
+    },
+    {
+     "what": "KAMI: Ichorium tools, Ichorcloth armour, purification talisman",
+     "age": "IV-UV",
+     "saves": "durability, warp",
+     "how": "infusion",
+     "items": [],
+     "sources": [
+      "questbook:Kaaami, Haaaami, ... HA!/0:320",
+      "questbook:Kaaami, Haaaami, ... HA!/0:1110",
+      "questbook:Kaaami, Haaaami, ... HA!/0:1109"
+     ],
+     "verified": true
+    }
+   ],
+   "needed_for": [
+    "Hellish Metal by infusion is cheaper at LuV (electrolyzer route exists)"
+   ],
+   "dangers": [
+    "Warp",
+    "Infusion instability"
+   ],
+   "effort": "very high for KAMI",
+   "sources": [
+    "questbook:Kaaami, Haaaami, ... HA!/0:309",
+    "questbook:Tier 6 - LuV/2690447010269578534:-7031660740925257993",
+    "guide:thaumcraft/thaumic_tinkerer"
+   ],
+   "verified": true
+  },
+  {
+   "name": "EMT (Electro-Magic Tools)",
+   "chapters": [
+    "Focus on Wand Foci & EMT",
+    "How to Generate Power"
+   ],
+   "starts": "MV-HV",
+   "gate": "Thaumcraft",
+   "verdict": "skip",
+   "why": "Bridges EU and magic. Magic solars and essentia generators cost more work than GT power",
+   "uses": [
+    {
+     "what": "Essentia generators, infused solars",
+     "age": "LV-EV power",
+     "saves": "fuel, only if essentia is already surplus",
+     "how": "burn essentia",
+     "items": [
+      "EMT:EssentiaGenerators",
+      "EMT:EMTSolars"
+     ],
+     "sources": [
+      "questbook:How to Generate Power/0:1333",
+      "questbook:How to Generate Power/0:1335"
+     ],
+     "verified": false
+    },
+    {
+     "what": "EU to vis charger (10000 EU per vis), electric hoe/goggles/scribing tools",
+     "age": "HV",
+     "saves": "node trips",
+     "how": "machine",
+     "items": [
+      "EMT:EMTMachines"
+     ],
+     "sources": [
+      "questbook:Focus on Wand Foci & EMT/0:1358",
+      "questbook:Focus on Wand Foci & EMT/0:1357"
+     ],
+     "verified": true
+    }
+   ],
+   "needed_for": [],
+   "dangers": [
+    "As Thaumcraft"
+   ],
+   "effort": "low once Thaumcraft exists",
+   "sources": [
+    "questbook:Focus on Wand Foci & EMT/0:1358"
+   ],
+   "verified": true
+  },
+  {
+   "name": "Small Thaumcraft add-ons (Automagy, Thaumic Bases, Witching Gadgets, Thaumic Exploration, Thaumic Machina, Thaumic Horizons, Forbidden/Tainted Magic)",
+   "chapters": [
+    "Novice Thaumaturgy",
+    "Adept Thaumaturgy"
+   ],
+   "starts": "MV+",
+   "gate": "Thaumcraft",
+   "verdict": "skip",
+   "why": "Pick single items only (urns are Thaumic Exploration, listed under Thaumcraft). Automagy overlaps GT covers and AE2; wand augments and golem variants are not needed by a bot",
+   "uses": [
+    {
+     "what": "Talisman of Nourishment",
+     "age": "MV-HV",
+     "saves": "stopping to eat",
+     "how": "holds 1000 food points, filled from hotbar food",
+     "items": [
+      "ThaumicExploration:talismanFood"
+     ],
+     "sources": [
+      "questbook:Feeding Yourself/-6771740019592182845:-8255771698725672534"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Automagy redstone/logistics, Dynamism Tablet (autoclicker), magic plants",
+     "age": "MV",
+     "saves": "some automation",
+     "how": "GT/AE2 already do most",
+     "items": [],
+     "sources": [
+      "guide:thaumcraft/magic_automation",
+      "questbook:Adept Thaumaturgy/4348276905752219314:-8404600922321060154"
+     ],
+     "verified": false
+    }
+   ],
+   "needed_for": [
+    "Tainted Magic item asked by the ZPM-era side quest Shiny!"
+   ],
+   "dangers": [
+    "Forbidden and Tainted Magic add warp"
+   ],
+   "effort": "medium",
+   "sources": [
+    "questbook:Tier 7 - ZPM/0:383",
+    "questbook:Novice Thaumaturgy/-6856924970976656947:-5921518077477245102",
+    "guide:thaumcraft/magic_automation"
+   ],
+   "verified": false
+  },
+  {
+   "name": "Botania",
+   "chapters": [
+    "Flower Power"
+   ],
+   "starts": "HV-ish",
+   "gate": "After Thaumcraft; petal apothecary needs steel plates, mystical flowers must be farmed",
+   "verdict": "optional",
+   "why": "Mana automation is real work. One item (prismarine, ZPM) has a tech route instead",
+   "uses": [
+    {
+     "what": "Alchemy catalyst / Fountain of Alchemy: nether quartz to prismarine",
+     "age": "ZPM",
+     "saves": "red algae + laser engraver chain",
+     "how": "under a mana pool",
+     "items": [
+      "Botania:manaResource:10"
+     ],
+     "sources": [
+      "questbook:Tier 7 - ZPM/2744480314605653117:-9188443817784325036",
+      "questbook:Flower Power/3501584859493057361:-6702648857746689045"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Mana glass as cheap EV glass",
+     "age": "HV",
+     "saves": "EV glass crafting",
+     "how": "infuse in mana pool",
+     "items": [],
+     "sources": [
+      "questbook:Flower Power/-1368467654989427084:-6537114218531802289"
+     ],
+     "verified": false
+    },
+    {
+     "what": "Beegonia / Hibeescus flowers",
+     "age": "IV",
+     "saves": "recycles spare drones; makes princesses pristine",
+     "how": "mana",
+     "items": [],
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Terrasteel, Alfheim, Gaia fights",
+     "age": "late",
+     "saves": "nothing for progression",
+     "how": "boss fights",
+     "items": [],
+     "sources": [
+      "questbook:Flower Power/0:3229",
+      "questbook:Flower Power/0:3231"
+     ],
+     "verified": true
+    }
+   ],
+   "needed_for": [
+    "Gaia and other Botania quests are prerequisites of the UHV+ Draconic Evolution magic multiblock (optional)"
+   ],
+   "dangers": [
+    "Gaia Guardian boss",
+    "Thorn flowers hurt players"
+   ],
+   "effort": "medium-high",
+   "sources": [
+    "questbook:Flower Power/0:3221",
+    "questbook:Flower Power/0:3253",
+    "questbook:Multiblock Goals/0:388"
+   ],
+   "verified": true
+  },
+  {
+   "name": "Blood Magic (+ Blood Arsenal)",
+   "chapters": [
+    "Paying the Highest Price"
+   ],
+   "starts": "HV",
+   "gate": "Thaumcraft alchemical furnace; altar grows to 23x23; GTNH costs more LP and gives less",
+   "verdict": "needed",
+   "why": "First goal: frenzy frames (tier 3 altar, HV). Second goal: ore meteors (tier 4 altar, late EV)",
+   "uses": [
+    {
+     "what": "Mark of the Falling Tower (ore meteor)",
+     "age": "late EV",
+     "saves": "mining trips, some ores early",
+     "how": "ritual with catalyst item and LP, needs sky",
+     "items": [],
+     "sources": [
+      "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192",
+      "https://wiki.gtnewhorizons.com/wiki/Blood_Altar"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Maddening Frame of Frenzy (tier 3 altar)",
+     "age": "HV-EV",
+     "saves": "dozens to hundreds of hours of bee breeding",
+     "how": "frame bound to player, costs LP",
+     "items": [],
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Well of Suffering / Extreme Entity Crusher ritual mode",
+     "age": "EV+",
+     "saves": "hand bleeding for LP",
+     "how": "mobs or EEC feed altar",
+     "items": [
+      "AWWayofTime:masterStone"
+     ],
+     "sources": [
+      "questbook:Paying the Highest Price/0:2454",
+      "questbook:Multiblock Goals/0:373"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Sigils (water, lava, magnetism), flight potion",
+     "age": "HV+",
+     "saves": "small chores",
+     "how": "LP per use",
+     "items": [],
+     "sources": [
+      "questbook:Paying the Highest Price/0:228",
+      "questbook:Paying the Highest Price/0:406",
+      "questbook:Paying the Highest Price/0:415"
+     ],
+     "verified": false
+    }
+   ],
+   "needed_for": [
+    "Life and soul shards for a ZPM-era trigger quest (side quest, unverified as optional)"
+   ],
+   "dangers": [
+    "Empty LP network drains health",
+    "Demon city up to 1000x1000 from Convocation of the Damned",
+    "Rituals overwrite area"
+   ],
+   "effort": "very high",
+   "sources": [
+    "questbook:Paying the Highest Price/0:161",
+    "questbook:Paying the Highest Price/0:177",
+    "questbook:Paying the Highest Price/0:714",
+    "questbook:/0:454",
+    "questbook:Tier 7 - ZPM/0:382",
+    "https://wiki.gtnewhorizons.com/wiki/Blood_Altar",
+    "https://wiki.gtnewhorizons.com/wiki/Blood_Magic_Potion_Alchemy"
+   ],
+   "verified": true
+  },
+  {
+   "name": "Witchery",
+   "chapters": [
+    "Look to the Edges"
+   ],
+   "starts": "HV-ish",
+   "gate": "Thaumcraft (wiki says it gates Witchery); witch's oven, altar power, spirit-world dreams, coven witches",
+   "verdict": "skip",
+   "why": "Long manual chain. Only biome changing and waystones are tempting, mainly for bees, and both have other routes",
+   "uses": [
+    {
+     "what": "Biome change (brew or ritual)",
+     "age": "HV+",
+     "saves": "travelling for bee climates",
+     "how": "ritual",
+     "items": [],
+     "sources": [
+      "questbook:Look to the Edges/0:2417",
+      "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+     ],
+     "verified": true
+    },
+    {
+     "what": "Waystones / broom",
+     "age": "mid",
+     "saves": "walking",
+     "how": "rites",
+     "items": [],
+     "sources": [
+      "https://wiki.gtnewhorizons.com/wiki/Moon_Travel_Checklist",
+      "questbook:Look to the Edges/0:342"
+     ],
+     "verified": false
+    }
+   ],
+   "needed_for": [],
+   "dangers": [
+    "Nightmares in dream world",
+    "Vampirism, demons, curses",
+    "Coven timing"
+   ],
+   "effort": "very high",
+   "sources": [
+    "questbook:Look to the Edges/0:332",
+    "questbook:Look to the Edges/0:339",
+    "questbook:Look to the Edges/0:1588",
+    "questbook:Look to the Edges/0:2425",
+    "https://wiki.gtnewhorizons.com/wiki/Thaumcraft"
+   ],
+   "verified": false
+  },
+  {
+   "name": "Magic Bees (and Magic Apiary)",
+   "chapters": [
+    "Be(e) Breeding",
+    "How to Be(e)"
+   ],
+   "starts": "with bees",
+   "gate": "Bees; magic apiary also needs mana or an energized node",
+   "verdict": "skip",
+   "why": "Magic apiary is beaten by alveary and industrial apiary. Magic bee species only matter if running Thaumcraft",
+   "uses": [
+    {
+     "what": "Aspect bees (crystal clusters under hive), Salis Mundus bee",
+     "age": "MV+",
+     "saves": "essentia/shard grinding",
+     "how": "normal breeding",
+     "items": [],
+     "sources": [
+      "questbook:Be(e) Breeding/0:2224",
+      "questbook:Be(e) Breeding/0:2242"
+     ],
+     "verified": false
+    }
+   ],
+   "needed_for": [],
+   "dangers": [
+    "Some nodes-affecting bee effects"
+   ],
+   "effort": "medium",
+   "sources": [
+    "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+   ],
+   "verified": false
+  },
+  {
+   "name": "Avaritia (end game, not really magic)",
+   "chapters": [
+    "...Without Dying"
+   ],
+   "starts": "UHV",
+   "gate": "neutronium era",
+   "verdict": "needed",
+   "why": "Skip it before UHV. The tier chapters from UV on ask for infinity materials and neutron piles",
+   "uses": [],
+   "needed_for": [
+    "Some UHV+ tech items use Avaritia resources"
+   ],
+   "dangers": [],
+   "effort": "extreme",
+   "sources": [
+    "questbook:Tier 8 - UV/0:2673",
+    "questbook:Tier 9 - UHV/0:2582"
+   ],
+   "verified": false
+  }
+ ],
+ "plan": {
+  "about": "Steps in order. bot says what our bridge must be able to do. Ages are ours, taken from the materials asked for",
+  "thaumcraft": [
+   {
+    "id": "twilight",
+    "age": "lv",
+    "do": "Go to the Twilight Forest and kill the Naga. Take its scales",
+    "needs": [],
+    "bot": "fight, portal",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:225",
+     "questbook:Novice Thaumaturgy/0:230"
+    ],
+    "verified": true,
+    "why": "Every wand rod needs a drop of a Twilight Forest boss"
+   },
+   {
+    "id": "wand1",
+    "age": "lv",
+    "do": "Make the first wand, then the Thaumonomicon",
+    "needs": [
+     "twilight"
+    ],
+    "bot": "craft, right click a bookshelf with the wand",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:230",
+     "questbook:Novice Thaumaturgy/0:231"
+    ],
+    "verified": true,
+    "danger": "Take recipes from NEI, the book is wrong in places"
+   },
+   {
+    "id": "shards",
+    "age": "lv",
+    "do": "16 infused shards of each kind, from infused stone ore or a Pech in a Magical Forest",
+    "needs": [
+     "wand1"
+    ],
+    "bot": "mine, trade with a creature",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:229",
+     "questbook:Novice Thaumaturgy/0:233",
+     "questbook:Novice Thaumaturgy/5689557153293549604:-6442987415315414167"
+    ],
+    "verified": true
+   },
+   {
+    "id": "scan",
+    "age": "lv",
+    "do": "Thaumometer: scan the things of the quest's list in its order",
+    "needs": [
+     "shards"
+    ],
+    "bot": "hold and use on blocks, items, creatures",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:226",
+     "questbook:Novice Thaumaturgy/0:1461"
+    ],
+    "verified": true,
+    "why": "Scans give the points that research costs"
+   },
+   {
+    "id": "table",
+    "age": "lv",
+    "do": "Two scribing tools, paper, research table, arcane worktable",
+    "needs": [
+     "scan"
+    ],
+    "bot": "research screen: drag aspects on a hex grid",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:1096",
+     "questbook:Novice Thaumaturgy/0:227"
+    ],
+    "verified": true
+   },
+   {
+    "id": "crucible",
+    "age": "lv",
+    "do": "Crucible, nitor, alumentum, 16 thaumium",
+    "needs": [
+     "table"
+    ],
+    "bot": "throw exact items into the crucible",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:241",
+     "questbook:Novice Thaumaturgy/0:1177",
+     "questbook:Novice Thaumaturgy/0:255",
+     "questbook:Novice Thaumaturgy/0:256"
+    ],
+    "verified": true,
+    "danger": "Over 100 points in it makes flux. Never leave essentia standing in it"
+   },
+   {
+    "id": "wand50",
+    "age": "mv",
+    "do": "Greatwood wand with gold caps: 50 vis",
+    "needs": [
+     "table"
+    ],
+    "bot": "refill at aura nodes",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:234",
+     "questbook:Novice Thaumaturgy/0:236",
+     "questbook:Novice Thaumaturgy/0:237"
+    ],
+    "verified": true,
+    "why": "Needs a Lich bone, the second boss drop. Red Heart Canisters open here: up to 10 hearts for each bot"
+   },
+   {
+    "id": "essentia",
+    "age": "mv",
+    "do": "Alchemical furnace, warded jars, filtered tubes",
+    "needs": [
+     "crucible"
+    ],
+    "bot": "place and connect tubes, set jar labels",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:240",
+     "questbook:Novice Thaumaturgy/0:254",
+     "questbook:Novice Thaumaturgy/8195423071654985796:-6939546665296547760"
+    ],
+    "verified": true
+   },
+   {
+    "id": "bloom",
+    "age": "mv",
+    "do": "Ethereal Blooms around the magic corner",
+    "needs": [
+     "crucible"
+    ],
+    "bot": "plant",
+    "sources": [
+     "questbook:Novice Thaumaturgy/7596389702485821580:-6644822685919168427"
+    ],
+    "verified": true,
+    "why": "They push taint back"
+   },
+   {
+    "id": "infusion",
+    "age": "mv",
+    "do": "Infusion altar with pairs of pedestals and stabilizers, arcane abacus",
+    "needs": [
+     "wand50",
+     "essentia"
+    ],
+    "bot": "build an exact pattern, place items on pedestals, click the matrix",
+    "sources": [
+     "questbook:Novice Thaumaturgy/0:238",
+     "questbook:Novice Thaumaturgy/0:1912",
+     "guide:thaumcraft/infusion_crafting"
+    ],
+    "verified": true,
+    "danger": "Missing essentia makes it unstable: items fly, damage, flux"
+   },
+   {
+    "id": "restorer",
+    "age": "mv",
+    "do": "Thaumic Restorer (enchanted fabric and infusion first), fed by a jar of Instrumentum through one tube",
+    "needs": [
+     "infusion"
+    ],
+    "bot": "insert and extract, read damage",
+    "sources": [
+     "questbook:Novice Thaumaturgy/-3945860769927051470:-7017820600167427633",
+     "https://wiki.gtnewhorizons.com/wiki/Thaumic_Restorer",
+     "guide:thaumcraft/thaumic_tinkerer"
+    ],
+    "verified": true,
+    "why": "Repairs the oblivion frame. This is the first goal of the whole mod"
+   },
+   {
+    "id": "completer",
+    "age": "mv",
+    "do": "Node on a pedestal, wand recharging, then the Research Completer",
+    "needs": [
+     "infusion"
+    ],
+    "bot": "build a multiblock, insert notes",
+    "sources": [
+     "questbook:Adept Thaumaturgy/0:276",
+     "questbook:Adept Thaumaturgy/0:277",
+     "questbook:Adept Thaumaturgy/-6065272063158237215:-9034456121309152193"
+    ],
+    "verified": true,
+    "why": "Takes the hex game away. It eats nodes"
+   },
+   {
+    "id": "warpcare",
+    "age": "mv",
+    "do": "Before forbidden research: litmus paper, bath salts, arcane spa, soap",
+    "needs": [
+     "infusion"
+    ],
+    "bot": "use items, bathe, read warp",
+    "sources": [
+     "questbook:Adept Thaumaturgy/0:1055",
+     "questbook:Adept Thaumaturgy/0:1097",
+     "questbook:Adept Thaumaturgy/0:1098",
+     "questbook:Adept Thaumaturgy/0:1099"
+    ],
+    "verified": true
+   },
+   {
+    "id": "void_metal",
+    "age": "ev",
+    "do": "Eldritch research and void metal, as far as the tier 4 blood altar needs it",
+    "needs": [
+     "warpcare"
+    ],
+    "bot": "research at high warp, far from the base",
+    "sources": [
+     "questbook:Adept Thaumaturgy/0:285",
+     "questbook:Paying the Highest Price/0:927",
+     "https://wiki.gtnewhorizons.com/wiki/Warp"
+    ],
+    "verified": true,
+    "danger": "Asks for about 30 warp. The book opens this tab only then"
+   }
+  ],
+  "blood_magic": [
+   {
+    "id": "altar1",
+    "age": "hv",
+    "do": "First altar. Parts: attuned stone, arcane bricks, double compressed cobble, crucible, pulsating crystal, alchemical furnace",
+    "needs": [
+     "infusion"
+    ],
+    "bot": "craft, place",
+    "sources": [
+     "questbook:Paying the Highest Price/0:161",
+     "https://wiki.gtnewhorizons.com/wiki/Blood_Altar"
+    ],
+    "verified": true,
+    "why": "Leave a flat place of 23 by 23: the altar grows to that"
+   },
+   {
+    "id": "orb1",
+    "age": "hv",
+    "do": "Bleed by hand into the altar for the Weak Orb (5,000 LP), bind it, then blank slates",
+    "needs": [
+     "altar1"
+    ],
+    "bot": "use a knife while watching health",
+    "sources": [
+     "questbook:Paying the Highest Price/0:164",
+     "questbook:Paying the Highest Price/0:407"
+    ],
+    "verified": true,
+    "danger": "Stop at 10 health. Never within reach of mobs"
+   },
+   {
+    "id": "altar2",
+    "age": "hv",
+    "do": "8 blood runes: tier 2. Apprentice Orb, 25,000 LP. Dagger of Sacrifice for mobs within 2 blocks of the altar",
+    "needs": [
+     "orb1"
+    ],
+    "bot": "place runes, hit weak mobs",
+    "sources": [
+     "questbook:Paying the Highest Price/0:409",
+     "questbook:Paying the Highest Price/0:423",
+     "questbook:Paying the Highest Price/0:1325"
+    ],
+    "verified": true
+   },
+   {
+    "id": "altar3",
+    "age": "hv",
+    "do": "20 more runes, 8 blood-soaked thaumium, 4 glowstone: tier 3. Imbued slates",
+    "needs": [
+     "altar2"
+    ],
+    "bot": "build from a pattern",
+    "sources": [
+     "questbook:Paying the Highest Price/0:926",
+     "questbook:Paying the Highest Price/0:421"
+    ],
+    "verified": true
+   },
+   {
+    "id": "frenzy",
+    "age": "hv",
+    "do": "Maddening Frame of Frenzy, one for each apiary, never more in one",
+    "needs": [
+     "altar3"
+    ],
+    "bot": "arcane craft, bind by right click, put into the apiary",
+    "sources": [
+     "jar:magicbees-2.10.15 compat/bloodmagic BloodHelper",
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true,
+    "why": "The best frame there is. This is the first goal of Blood Magic"
+   },
+   {
+    "id": "orb3",
+    "age": "ev",
+    "do": "Magician Orb, 150,000 LP. It needs titanium",
+    "needs": [
+     "altar3"
+    ],
+    "bot": "craft",
+    "sources": [
+     "questbook:Paying the Highest Price/0:424"
+    ],
+    "verified": true
+   },
+   {
+    "id": "altar4",
+    "age": "ev",
+    "do": "28 more runes, 16 blood-soaked void blocks, 4 large blood bricks: tier 4. Then Master Orb, 1,000,000 LP, and demonic slates",
+    "needs": [
+     "orb3",
+     "void_metal"
+    ],
+    "bot": "build from a pattern",
+    "sources": [
+     "questbook:Paying the Highest Price/0:927",
+     "questbook:Paying the Highest Price/0:708",
+     "questbook:Paying the Highest Price/0:704"
+    ],
+    "verified": true
+   },
+   {
+    "id": "well",
+    "age": "ev",
+    "do": "Dusk ritual diviner, 36 ritual stones, weak activation crystal: Well of Suffering",
+    "needs": [
+     "altar4"
+    ],
+    "bot": "place a ritual, click with the crystal",
+    "sources": [
+     "questbook:Paying the Highest Price/0:712",
+     "questbook:Paying the Highest Price/0:2454"
+    ],
+    "verified": true,
+    "danger": "The first 50,000 LP come from hand and dagger"
+   },
+   {
+    "id": "crusher",
+    "age": "ev",
+    "do": "Extreme Entity Crusher under the ritual, ritual mode on",
+    "needs": [
+     "well"
+    ],
+    "bot": "build a multiblock, screwdriver on the controller, set the spawner",
+    "sources": [
+     "questbook:Multiblock Goals/0:373",
+     "https://wiki.gtnewhorizons.com/wiki/Extreme_Entity_Crusher"
+    ],
+    "verified": true,
+    "why": "Blood without bleeding"
+   },
+   {
+    "id": "speed",
+    "age": "ev",
+    "do": "8 to 11 speed runes, but only while an orb is filled. Better: a second altar for crafting",
+    "needs": [
+     "crusher"
+    ],
+    "bot": "swap runes",
+    "sources": [
+     "jar:BloodMagic-1.9.21 TEAltar",
+     "questbook:Paying the Highest Price/0:463"
+    ],
+    "verified": true,
+    "why": "The orb takes only 25 LP a tick. Without runes most blood is lost",
+    "danger": "Too many speed runes empty the altar during a craft and the progress goes back"
+   },
+   {
+    "id": "demon_shard",
+    "age": "ev",
+    "do": "Summon a demon with the Master Orb on a plinth and kill it: demon blood shard, then the awakened activation crystal",
+    "needs": [
+     "altar4"
+    ],
+    "bot": "set pedestals, fight",
+    "sources": [
+     "questbook:Paying the Highest Price/0:2456",
+     "jar:GTNewHorizonsCoreMod scripts/ScriptBloodMagic"
+    ],
+    "verified": true
+   },
+   {
+    "id": "meteor",
+    "age": "ev",
+    "do": "Mark of the Falling Tower: 109 stones on a platform in the air, catalyst on top",
+    "needs": [
+     "crusher",
+     "demon_shard",
+     "speed"
+    ],
+    "bot": "place a ritual, drop an item, go far away",
+    "sources": [
+     "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192"
+    ],
+    "verified": true,
+    "why": "First cheap one, then the ones for the material that is short"
+   }
+  ]
+ },
+ "frames": {
+  "about": "Values of the Magic Bees frames are in bees.json, part frames. Only what is missing there stands here",
+  "best": [
+   {
+    "name": "Maddening Frame of Frenzy",
+    "item": "MagicBees:item.frenziedFrame",
+    "mutation": 10,
+    "lifespan": 0.0001,
+    "decay": 10,
+    "production": -9001,
+    "uses": "no limit while the network has LP, breaks at once without",
+    "lp_per_wear": 1000,
+    "made": "4 imbued slates, 4 nitor, 1 blood frame base; 50 vis of each primal. The base is a magic frame and 5,000 LP in the altar",
+    "age": "hv",
+    "sources": [
+     "jar:magicbees-2.10.15 compat/bloodmagic ItemFrenziedFrame, BloodHelper",
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true,
+    "note": "Decay times 10 for each frame: use pristine princesses and keep spare drones. No combs at all while it is in"
+   },
+   {
+    "name": "Oblivion Frame",
+    "item": "MagicBees:frameOblivion",
+    "uses": 50,
+    "made": "Loot in Stronghold libraries first. Later: magic frame, 4 stainless screws, essence of oblivion and 3 other Magic Bees parts, 32 vis of each primal. The quest says it needs dragon eggs",
+    "age": "hv",
+    "sources": [
+     "questbook:How to Be(e)/0:1516",
+     "jar:GTNewHorizonsCoreMod scripts/ScriptMagicBees"
+    ],
+    "verified": true,
+    "note": "Every queen dies after one bee tick of 27.5 s. No mutation bonus. Can be repaired"
+   },
+   {
+    "name": "Mutagenic Frame (GT++)",
+    "age": "iv",
+    "made": "plutonium",
+    "sources": [
+     "https://wiki.gtnewhorizons.com/wiki/Bee_Breeding_Guide"
+    ],
+    "verified": true,
+    "note": "Mutation x5. Wiki sheet: cannot be repaired. Restorer page: can. Try it with one"
+   }
+  ],
+  "use": "Oblivion from the first Stronghold on, frenzy as soon as the tier 3 altar stands. For production use neither: put magic or blood frames in"
+ },
+ "repair": {
+  "block": "ThaumicTinkerer:repairer",
+  "fuel": "Instrumentum essentia",
+  "durability_per_essentia": 8,
+  "ticks_per_essentia": 10,
+  "oblivion_frame": {
+   "essentia": 7,
+   "seconds": 3.5
+  },
+  "how": [
+   "Take the frame out before the last use. At 45 of 50 used is a safe point (our choice)",
+   "Hopper or pipe in, one tube with Instrumentum on the open side",
+   "Out only when the damage is 0",
+   "Two frames in turns, so the apiary never stands still"
+  ],
+  "instrumentum_from": "flint, long stone rods, metal bolts, in the alchemical furnace",
+  "works_on": "oblivion frames, field kit, enchanted plates, most vanilla-like tools and armor",
+  "not_on": "GregTech tools, Tinkers' tools, wands, Blood Magic flasks, serums, frames of GT++ (Bee guide). It does not charge EU items",
+  "sources": [
+   "jar:ThaumicTinkerer TileRepairer",
+   "https://wiki.gtnewhorizons.com/wiki/Thaumic_Restorer",
+   "guide:thaumcraft/thaumic_tinkerer"
+  ],
+  "verified": true
+ },
+ "life_essence": {
+  "how": [
+   "The Well of Suffering takes 25 LP for each hit out of mobs within 10 blocks, every 1.25 s. Players are left out by the code",
+   "The Extreme Entity Crusher does this without real mobs: in ritual mode it plays 100 hits every 1.25 s",
+   "So both are needed together"
+  ],
+  "place": "Master ritual stone straight above the middle of the crusher: 8 blocks over the height of the controller, or 7 with a compacted ritual. Altar within 5 blocks of the master stone",
+  "power": {
+   "normal_eut": 1920,
+   "ritual_eut": 480,
+   "structure": "5x5x7, 9 diamond spikes, solid steel casings, 60 glass"
+  },
+  "mob": "In ritual mode the kind of mob does not change the LP. Choose it for its loot. Switch infernal mobs off",
+  "extra": "5,000 L liquid experience for each operation of 20 s",
+  "rates": {
+   "into_altar_per_second": 2000.0,
+   "cost_per_second": 160.0,
+   "net_per_second": 1840.0
+  },
+  "boost": "Offensa doubles, tenebrae doubles again (3 and 5 for each cycle), sacrifice runes add",
+  "orb_fill_per_second": {
+   "weak": 40,
+   "apprentice": 100,
+   "magician": 300,
+   "master": 500,
+   "archmage": 1000,
+   "transcendent": 2000
+  },
+  "limit": "The orb is the bottleneck. Each speed rune adds 25% of the basic rate, so 11 runes bring the Master Orb to 1,875 a second. A full altar throws the rest away",
+  "start": "The ritual costs 50,000 LP. Under 200 LP in the network the crusher stops giving blood",
+  "sources": [
+   "jar:BloodMagic-1.9.21 RitualEffectWellOfSuffering, TEAltar, AlchemicalWizardry",
+   "config/BloodMagic",
+   "jar:gregtech-5.09.54.279 MTEExtremeEntityCrusher",
+   "questbook:Paying the Highest Price/0:2454",
+   "https://wiki.gtnewhorizons.com/wiki/Extreme_Entity_Crusher"
+  ],
+  "contradictions": [
+   "The quest says 10 LP for a hit and 6 blocks, config and code say 25 and 10",
+   "Sacrifice rune: 12% on the altar page, 10% on the crusher page"
+  ],
+  "verified": true
+ },
+ "meteors": {
+  "ritual": "Mark of the Falling Tower",
+  "start_lp": 100000,
+  "stones": "1 master, 108 ritual stones",
+  "crystal": "awakened",
+  "how": [
+   "The orb must hold the price at once, and 100,000 for each start comes on top. The ritual switches off after each meteor",
+   "Drop the catalyst on the master stone, sky open above",
+   "The rock comes straight down and fills only air. In solid ground its ore is lost",
+   "Blocks are not broken (config). The blast hurts everything out to about 8 times the radius (derived from the code)"
+  ],
+  "where": "On a stand in the open air, more than one radius above the ground and more than 8 radii from people and animals: 200 blocks from the base is enough for the meteors here. In the garden world the platform hangs about 60 blocks up, so the stand can have the same height but must not touch the base",
+  "collect": "Ore drilling plant above it, with the meteor in its chunks. The ore counts as natural, so miners take it. Or a bot with a 3x3 hammer",
+  "reagents": "terrae: radius +1. orbisTerrae: radius +2. Both add rock",
+  "avoid": [
+   "WarpTaintMeteor: taint and flux",
+   "TnTMeteor",
+   "SuperGTStones and T1 to T8 stones: only rock"
+  ],
+  "table": [
+   {
+    "id": "LegacyOWMeteor",
+    "radius": 16,
+    "lp": 300000,
+    "catalyst": "gregtech:gt.metaitem.01:32680",
+    "blocks": 18853,
+    "ore_blocks": 15459,
+    "top": {
+     "oreBlackgraniteCopper": 22.7,
+     "oreBlackgraniteCassiterite": 8.0,
+     "oreBlackgraniteTantalite": 6.8,
+     "oreBlackgraniteMica": 6.8,
+     "oreBlackgraniteCalcite": 6.8,
+     "oreBlackgraniteVanadiumMagnetite": 6.8,
+     "oreBlackgraniteSalt": 5.7,
+     "oreBlackgraniteRockSalt": 5.7
+    },
+    "good_for": "tantalite, copper",
+    "orb": "Master",
+    "minutes_no_runes": 13.3,
+    "minutes_full_speed": 3.6
+   },
+   {
+    "id": "OWMeteorVersionTwo",
+    "radius": 18,
+    "lp": 300000,
+    "catalyst": "gregtech:gt.metaitem.01:32690",
+    "blocks": 26745,
+    "ore_blocks": 22198,
+    "top": {
+     "oreBlackgraniteOilsands": 11.9,
+     "oreBlackgraniteCinnabar": 11.9,
+     "oreBlackgraniteSilver": 9.0,
+     "oreBlackgraniteCalcite": 8.0,
+     "oreBlackgraniteVanadiumMagnetite": 8.0,
+     "oreBlackgraniteRedstone": 8.0,
+     "oreBlackgraniteCopper": 7.5,
+     "oreBlackgraniteLepidolite": 7.0
+    },
+    "good_for": "cheapest for each ore, but common ores",
+    "orb": "Master",
+    "minutes_no_runes": 13.3,
+    "minutes_full_speed": 3.6
+   },
+   {
+    "id": "GraphiteMeteor",
+    "radius": 13,
+    "lp": 420000,
+    "catalyst": "gregtech:gt.metaitem.02:30500",
+    "blocks": 10395,
+    "ore_blocks": 7796,
+    "top": {
+     "oreBlackgraniteGraphite": 66.7,
+     "oreBlackgraniteCoal": 26.7,
+     "oreBlackgraniteDiamond": 6.7
+    },
+    "good_for": "graphite, some diamond",
+    "orb": "Master",
+    "minutes_no_runes": 17.3,
+    "minutes_full_speed": 4.7
+   },
+   {
+    "id": "LegacyMarsMeteor",
+    "radius": 13,
+    "lp": 500000,
+    "catalyst": "gregtech:gt.metaitem.01:32692",
+    "blocks": 10395,
+    "ore_blocks": 10395,
+    "top": {
+     "oreBlackgraniteBastnasite": 10.3,
+     "oreBlackgraniteMolybdenum": 7.2,
+     "oreBlackgraniteDesh": 6.2,
+     "oreBlackgraniteChromite": 5.1,
+     "oreBlackgranitePyrochlore": 5.1,
+     "oreBlackgraniteNeodymium": 5.1,
+     "oreBlackgraniteBarite": 5.1,
+     "oreBlackgraniteThorium": 5.1
+    },
+    "good_for": "desh, chromite, bastnasite without a rocket",
+    "orb": "Master",
+    "minutes_no_runes": 20.0,
+    "minutes_full_speed": 5.4
+   },
+   {
+    "id": "BeeHive",
+    "radius": 7,
+    "lp": 500666,
+    "catalyst": "MagicBees:item.frenziedFrame",
+    "blocks": 1791,
+    "ore_blocks": 1522,
+    "top": {
+     "etfuturum:honey_block:0": 15.6,
+     "BiomesOPlenty:hive:1": 14.9,
+     "Forestry:beehives:1": 6.3,
+     "Forestry:beehives:2": 6.3,
+     "Forestry:beehives:3": 6.3,
+     "Forestry:beehives:4": 6.3,
+     "Forestry:beehives:6": 6.3,
+     "Forestry:beehives:7": 6.3
+    },
+    "good_for": "hives of every kind: the way to wild bees in a garden world",
+    "orb": "Master",
+    "minutes_no_runes": 20.0,
+    "minutes_full_speed": 5.4
+   },
+   {
+    "id": "PureOWOreMeteor",
+    "radius": 20,
+    "lp": 600000,
+    "catalyst": "gregtech:gt.metaitem.01:32670",
+    "blocks": 36137,
+    "ore_blocks": 36137,
+    "top": {
+     "oreBlackgraniteOilsands": 5.8,
+     "oreBlackgraniteCopper": 5.8,
+     "oreBlackgraniteRedstone": 5.8,
+     "oreBlackgraniteLapis": 5.8,
+     "oreBlackgraniteMica": 4.7,
+     "oreBlackgraniteCalcite": 4.7,
+     "oreBlackgraniteLepidolite": 4.7,
+     "oreBlackgraniteSalt": 4.7
+    },
+    "good_for": "many common ores, no rock",
+    "orb": "Master",
+    "minutes_no_runes": 23.3,
+    "minutes_full_speed": 6.3
+   },
+   {
+    "id": "SkyStoneMeteor",
+    "radius": 22,
+    "lp": 600002,
+    "catalyst": "appliedenergistics2:tile.BlockSkyChest:1",
+    "blocks": 47833,
+    "ore_blocks": 38266,
+    "top": {
+     "appliedenergistics2:tile.BlockSkyStone:0": 21.6,
+     "appliedenergistics2:tile.BlockSkyStone:1": 20.5,
+     "ExtraUtilities:color_lightgem:15": 18.2,
+     "ExtraUtilities:color_obsidian:15": 18.2,
+     "chisel:grimstone:14": 9.1,
+     "appliedenergistics2:tile.OreQuartzCharged:0": 5.7,
+     "appliedenergistics2:tile.OreQuartz:0": 4.5,
+     "GalacticraftAmunRa:tile.baseBlockRock:0": 2.3
+    },
+    "good_for": "sky stone, certus quartz",
+    "orb": "Master",
+    "minutes_no_runes": 23.3,
+    "minutes_full_speed": 6.3
+   },
+   {
+    "id": "LegacyVariousOreBunch",
+    "radius": 9,
+    "lp": 750000,
+    "catalyst": "minecraft:nether_star",
+    "blocks": 3695,
+    "ore_blocks": 3695,
+    "top": {
+     "oreBlackgraniteCopper": 30.0,
+     "oreBlackgraniteSalt": 20.0,
+     "oreBlackgraniteRockSalt": 20.0,
+     "oreBlackgraniteRutile": 10.0,
+     "oreBlackgraniteTungstate": 10.0,
+     "oreBlackgraniteMica": 6.0,
+     "oreBlackgraniteAsbestos": 2.0,
+     "oreBlackgraniteSoapstone": 2.0
+    },
+    "good_for": "rutile, tungstate",
+    "orb": "Master",
+    "minutes_no_runes": 28.3,
+    "minutes_full_speed": 7.7
+   },
+   {
+    "id": "MagicalOres",
+    "radius": 15,
+    "lp": 800000,
+    "catalyst": "Thaumcraft:ItemSanitySoap",
+    "blocks": 15515,
+    "ore_blocks": 13808,
+    "top": {
+     "oreMarbleCinnabar": 28.1,
+     "oreMarbleAmber": 16.9,
+     "oreMarbleInfusedAir": 8.4,
+     "oreMarbleInfusedFire": 8.4,
+     "oreMarbleInfusedWater": 8.4,
+     "oreMarbleInfusedEarth": 8.4,
+     "oreMarbleInfusedOrder": 8.4,
+     "oreMarbleInfusedEntropy": 8.4
+    },
+    "good_for": "infused shards, amber, cinnabar",
+    "orb": "Master",
+    "minutes_no_runes": 30.0,
+    "minutes_full_speed": 8.2
+   },
+   {
+    "id": "CallistoMeteor",
+    "radius": 20,
+    "lp": 1000000,
+    "catalyst": "gregtech:gt.metaitem.01:32464",
+    "blocks": 36137,
+    "ore_blocks": 26380,
+    "top": {
+     "oreMarbleUvarovite": 13.6,
+     "oreMarbleCallistoIce": 13.6,
+     "oreMarbleNickel": 10.9,
+     "oreMarbleChromite": 8.2,
+     "oreMarblePlatinum": 7.1,
+     "oreMarbleTopaz": 5.5,
+     "oreMarbleBlueTopaz": 5.5,
+     "oreMarbleChrome": 5.5
+    },
+    "good_for": "platinum, iridium, palladium, chrome, tungsten. The best one a Master Orb can pay",
+    "orb": "Master",
+    "minutes_no_runes": 36.7,
+    "minutes_full_speed": 10.0
+   },
+   {
+    "id": "ImpureSuperNiobiumSpaceMix",
+    "radius": 18,
+    "lp": 1000000,
+    "catalyst": "gregtech:gt.metaitem.01:32672",
+    "blocks": 26745,
+    "ore_blocks": 13372,
+    "top": {
+     "oreRedgraniteApatite": 30.0,
+     "oreRedgraniteTricalciumPhosphate": 30.0,
+     "oreRedgranitePyrochlore": 20.0,
+     "oreRedgraniteTantalite": 20.0
+    },
+    "good_for": "niobium, tantalum",
+    "orb": "Master",
+    "minutes_no_runes": 36.7,
+    "minutes_full_speed": 10.0
+   },
+   {
+    "id": "PureNetherOreVariant",
+    "radius": 18,
+    "lp": 1200000,
+    "catalyst": "gregtech:gt.blockmachines:482",
+    "blocks": 26745,
+    "ore_blocks": 26745,
+    "top": {
+     "oreNetherrackNetherQuartz": 7.9,
+     "oreNetherrackTetrahedrite": 6.6,
+     "oreNetherrackSulfur": 5.3,
+     "oreNetherrackSphalerite": 5.3,
+     "oreNetherrackThorium": 5.3,
+     "oreNetherrackBeryllium": 5.3,
+     "oreNetherrackCopper": 5.3,
+     "oreNetherrackRedstone": 5.3
+    },
+    "good_for": "oreNetherrackNetherQuartz, oreNetherrackTetrahedrite, oreNetherrackSulfur",
+    "orb": "Master with Runes of the Orb",
+    "minutes_no_runes": 43.3,
+    "minutes_full_speed": 11.8
+   },
+   {
+    "id": "SpaceyOres",
+    "radius": 16,
+    "lp": 1500000,
+    "catalyst": "gregtech:gt.metaitem.01:32674",
+    "blocks": 18853,
+    "ore_blocks": 13574,
+    "top": {
+     "oreBlackgraniteMeteoricIron": 20.0,
+     "oreBlackgraniteNaquadah": 16.0,
+     "oreBlackgraniteNeodymium": 12.0,
+     "oreBlackgraniteMonazite": 12.0,
+     "oreBlackgraniteDeepIron": 8.0,
+     "oreBlackgraniteQuantium": 8.0,
+     "oreBlackgraniteArdite": 8.0,
+     "oreBlackgraniteDraconium": 8.0
+    },
+    "good_for": "naquadah, meteoric iron, draconium",
+    "orb": "Master with Runes of the Orb",
+    "minutes_no_runes": 53.3,
+    "minutes_full_speed": 14.5
+   },
+   {
+    "id": "PureMoonOreMeteor",
+    "radius": 16,
+    "lp": 2000000,
+    "catalyst": "gregtech:gt.metaitem.01:32682",
+    "blocks": 18853,
+    "ore_blocks": 18853,
+    "top": {
+     "oreMarbleBauxite": 20.0,
+     "oreMarbleIlmenite": 14.3,
+     "oreMarbleBastnasite": 11.4,
+     "oreMarbleAluminium": 8.6,
+     "oreMarbleUvarovite": 8.6,
+     "oreMarbleNeodymium": 8.6,
+     "oreMarbleMonazite": 8.6,
+     "oreMarbleMeteoricIron": 8.6
+    },
+    "good_for": "bauxite, ilmenite, bastnasite",
+    "orb": "Master with Runes of the Orb",
+    "minutes_no_runes": 70.0,
+    "minutes_full_speed": 19.0
+   },
+   {
+    "id": "RadioactivePure",
+    "radius": 12,
+    "lp": 2500000,
+    "catalyst": "gregtech:gt.blockmachines:465",
+    "blocks": 8217,
+    "ore_blocks": 8217,
+    "top": {
+     "oreEndstoneThorium": 39.4,
+     "oreEndstoneUranium": 15.7,
+     "oreEndstoneUraninite": 15.7,
+     "oreEndstonePitchblende": 15.7,
+     "oreEndstoneUranium235": 6.6,
+     "oreEndstonePlutonium": 6.6,
+     "oreEndstonePlutonium241": 0.3
+    },
+    "good_for": "uranium, thorium, plutonium",
+    "orb": "Archmage",
+    "minutes_no_runes": 86.7,
+    "minutes_full_speed": 23.6
+   },
+   {
+    "id": "GreaterEndstoneVariant",
+    "radius": 18,
+    "lp": 3250000,
+    "catalyst": "gregtech:gt.blockmachines:1182",
+    "blocks": 26745,
+    "ore_blocks": 24873,
+    "top": {
+     "oreEndstonePentlandite": 6.5,
+     "oreEndstoneMagnetite": 6.0,
+     "oreEndstoneTetrahedrite": 6.0,
+     "oreEndstoneCopper": 5.0,
+     "oreEndstoneChalcopyrite": 4.4,
+     "oreEndstoneVanadiumMagnetite": 3.9,
+     "oreEndstoneGold": 3.9,
+     "oreEndstonePyrite": 3.9
+    },
+    "good_for": "oreEndstonePentlandite, oreEndstoneMagnetite, oreEndstoneTetrahedrite",
+    "orb": "Archmage",
+    "minutes_no_runes": 111.7,
+    "minutes_full_speed": 30.3
+   },
+   {
+    "id": "PureMarsRelatedOres",
+    "radius": 24,
+    "lp": 6000000,
+    "catalyst": "gregtech:gt.blockmachines:463",
+    "blocks": 61565,
+    "ore_blocks": 61565,
+    "top": {
+     "oreMarbleBauxite": 8.8,
+     "oreMarbleIlmenite": 6.9,
+     "oreMarbleBastnasite": 5.6,
+     "oreBasaltGalena": 5.6,
+     "oreMarbleNeodymium": 4.9,
+     "oreBasaltTungstate": 4.9,
+     "oreBasaltScheelite": 4.9,
+     "oreBasaltUraninite": 4.9
+    },
+    "good_for": "oreMarbleBauxite, oreMarbleIlmenite, oreMarbleBastnasite",
+    "orb": "Archmage",
+    "minutes_no_runes": 203.3,
+    "minutes_full_speed": 55.3
+   },
+   {
+    "id": "SuperPlatinumGroupMetals",
+    "radius": 14,
+    "lp": 12500000,
+    "catalyst": "gregtech:gt.blockmachines:345",
+    "blocks": 12893,
+    "ore_blocks": 12893,
+    "top": {
+     "oreCrudeRhodiumMetal": 23.5,
+     "oreLeachResidue": 23.5,
+     "oreEndstonePlatinum": 17.6,
+     "oreRarestMetalResidue": 11.8,
+     "oreEndstoneIridium": 8.8,
+     "oreEndstonePalladium": 8.8,
+     "oreEndstoneOsmium": 5.9
+    },
+    "good_for": "the whole platinum group",
+    "orb": "Archmage with Runes of the Orb",
+    "minutes_no_runes": 420.0,
+    "minutes_full_speed": 114.1
+   },
+   {
+    "id": "NaquadahPure",
+    "radius": 16,
+    "lp": 25000000,
+    "catalyst": "gregtech:gt.metaitem.03:32091",
+    "blocks": 18853,
+    "ore_blocks": 18853,
+    "top": {
+     "oreTiberium": 41.7,
+     "oreEndstoneNaquadah": 31.2,
+     "oreEndstoneNaquadahEnriched": 20.8,
+     "oreEndstoneNaquadria": 6.2
+    },
+    "good_for": "naquadah of all kinds",
+    "orb": "Transcendent",
+    "minutes_no_runes": 836.7,
+    "minutes_full_speed": 227.4
+   }
+  ],
+  "sources": [
+   "config/BloodMagic/meteors/*.json",
+   "config/BloodMagic.cfg",
+   "jar:BloodMagic-1.9.21 RitualEffectSummonMeteor, EntityMeteor",
+   "questbook:Paying the Highest Price/-5512269689842742871:-7595617807436879192"
+  ],
+  "verified": true
+ },
+ "compare": {
+  "about": "Computed from the numbers above, ores.json and the wiki. Ore blocks, before processing",
+  "rows": [
+   {
+    "way": "HV miner",
+    "ore_per_hour": 1800,
+    "eut": 128,
+    "limit": "one vein, then move"
+   },
+   {
+    "way": "Ore drilling plant 2 (IV)",
+    "ore_per_hour": 720,
+    "eut": 192,
+    "limit": "gives 3 times the crushed ore"
+   },
+   {
+    "way": "Ore drilling plant 4 (LuV)",
+    "ore_per_hour": 4800,
+    "eut": 3072,
+    "limit": "gives 3 times the crushed ore"
+   },
+   {
+    "way": "Void miner 1 (ZPM), no gas",
+    "ore_per_hour": 7200,
+    "eut": 32768,
+    "limit": "never empty, random ore"
+   },
+   {
+    "way": "Void miner 1, neon",
+    "ore_per_hour": 28800,
+    "eut": 32768,
+    "limit": "2 L/s of neon"
+   },
+   {
+    "way": "Meteor OWMeteorVersionTwo, 11 speed runes",
+    "ore_per_hour": 367000,
+    "eut": 480,
+    "limit": "somebody must dig it out"
+   }
+  ],
+  "says": [
+   "Digging is the limit, not blood: 22,198 ores keep a drilling plant 4 busy for 4.6 hours, a plant 2 for 31 hours",
+   "So one meteor feeds all miners for a day. The gain is the choice of ore, no travel, no rocket and no empty veins",
+   "It pays for what is rare or far away: platinum group (CallistoMeteor), desh, naquadah, titanium, bees. It does not pay for iron or copper while veins are near",
+   "It pays from late EV until void miners with noble gas run in ZPM",
+   "Building the altar to tier 4 costs weeks of side work (our guess), so do it beside the main line, never instead"
+  ],
+  "sources": [
+   "packs/gtnh/ores.json miners",
+   "https://wiki.gtnewhorizons.com/wiki/Void_Miner"
+  ],
+  "verified": true
+ },
+ "protection": {
+  "warp": [
+   "Read it after each forbidden step. Stay under 50. Stop at once above",
+   "Wuss mode is off by choice: it locks research",
+   "Warp events weaken when no new warp comes. So do forbidden work in one block, then rest",
+   "Soap in purifying fluid with Warp Ward: 83% to take 1 normal warp. All temporary warp goes",
+   "Pure Tears take permanent warp but set off everything at once: 100 blocks from the base",
+   "No warping gear on workers"
+  ],
+  "taint": [
+   "Blooms around the corner. A bot that sees taint reports the place and does not step on it",
+   "Magic corner at least 5 chunks from the main base (our choice)",
+   "Never the taint meteor"
+  ],
+  "flux": [
+   "Under 100 points in the crucible. Exact amounts only, nothing left in it",
+   "Essentia goes into jars at once, void jar at the end",
+   "Flux scrubber beside furnace and altar"
+  ],
+  "life": [
+   "No sigil, bound tool or bound armor on a bot. They take missing LP out of the health, through armor",
+   "A ritual with too little LP only gives nausea, a frame only breaks",
+   "Bleed only above 10 health, with food, behind doors",
+   "No Convocation of the Damned in the home worlds. It is only for the tier 6 altar"
+  ],
+  "undying": "The bots may be undying, but these rules hold as if they could die",
+  "sources": [
+   "guide:thaumcraft/warp_eldritch",
+   "guide:thaumcraft/alchemy_essentia",
+   "https://wiki.gtnewhorizons.com/wiki/Warp",
+   "questbook:Novice Thaumaturgy/2820742743395027494:-7526210071214077051",
+   "jar:BloodMagic-1.9.21 SoulNetworkHandler",
+   "questbook:Paying the Highest Price/0:432",
+   "questbook:Paying the Highest Price/0:714"
+  ],
+  "verified": true
+ },
+ "unverified": [
+  "Values of the blood for the first tiers in practice",
+  "Whether the drilling plant finds a meteor that hangs in the air. It should: it scans its chunks downwards",
+  "Whether the crusher keeps its ritual link after a server restart",
+  "Exact number of ritual stones that are dusk",
+  "Which boss drop each wand rod needs, beyond Naga scales and Lich bone",
+  "Names of the catalysts with metaitem numbers: look them up in NEI"
+ ]
+}

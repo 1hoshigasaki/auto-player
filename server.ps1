@@ -2,13 +2,17 @@
 #   .\server.ps1 setup    install Forge, copy mods, configs and the world, and make a bot instance in Prism
 #   .\server.ps1 start    run the server in this window. Type stop to save and quit
 #   .\server.ps1 bot      open the bot's game and join
-#   .\server.ps1 stop     ask the bot's game and the server to save and quit. Never kills them
+#   .\server.ps1 worker   open the game of a second Auto Player that does tasks for the first. Makes its Prism instance once
+#   .\server.ps1 stop     ask the games of the bots and the server to save and quit. Never kills them
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('setup','start','bot','stop')][string] $Action,
+    [Parameter(Mandatory)][ValidateSet('setup','start','bot','worker','stop')][string] $Action,
     [string] $Instance = (Join-Path $env:APPDATA 'PrismLauncher\instances\GregTech Community Pack Modern'),
     [string] $Prism = (Join-Path $env:LOCALAPPDATA 'Programs\PrismLauncher\prismlauncher.exe'),
     [string] $Bot = 'AutoPlayer',
+    [string] $Worker = 'AutoWorker1',
+    [int] $WorkerPort = 8789,
+    [int] $WorkerMemory = 3072,  # MB. The first game used 1.7 GB of its heap.
     [int] $Port = 25566,
     [switch] $NewWorldCopy
 )
@@ -17,13 +21,27 @@ $forge = '1.20.1-47.4.10'
 $world = 'Auto Player Test'
 $server = Join-Path $PSScriptRoot 'runtime\server'
 $botInstance = "$Instance Bot"
+$workerInstance = "$Instance Worker"
 $java = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin\java.exe' } else { 'java' }
 $jar = Join-Path $PSScriptRoot 'build\libs\auto-player-0.1.0.jar'
-if ($Bot -notmatch '^[A-Za-z0-9_]{3,16}$') { throw 'Use 3 to 16 letters, digits or underscores for the bot name.' }
+if (@($Bot, $Worker) -notmatch '^[A-Za-z0-9_]{3,16}$') { throw 'Use 3 to 16 letters, digits or underscores for the bot name.' }
 
 function Copy-Bridge([string] $Folder) {
     if (!(Test-Path -LiteralPath $jar)) { throw 'Build the bridge first with update-bridge.ps1.' }
     Copy-Item -LiteralPath $jar -Destination $Folder -Force
+}
+
+function Copy-Instance([string] $From, [string] $To, $Wanted) {
+    robocopy $From $To /E /XD saves backups logs crash-reports screenshots /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw 'Could not copy the Prism instance.' }
+    $config = Join-Path $To 'instance.cfg'
+    $lines = [Collections.Generic.List[string]](Get-Content -LiteralPath $config)
+    foreach ($key in $Wanted.Keys) {
+        $at = $lines.FindIndex([Predicate[string]]{ param($line) $line -like "$key=*" })
+        if ($at -ge 0) { $lines[$at] = "$key=$($Wanted[$key])" }
+        else { $lines.Insert([int]($lines.Count -gt 0 -and $lines[0] -like '`[*'), "$key=$($Wanted[$key])") }
+    }
+    [IO.File]::WriteAllLines($config, $lines)
 }
 
 if ($Action -eq 'start') {
@@ -37,13 +55,13 @@ if ($Action -eq 'start') {
     }
     Copy-Bridge (Join-Path $server 'mods')
     Push-Location -LiteralPath $server
-    try { & $java -Xms2G -Xmx6G "-Dautoplayer.bot=$Bot" "@libraries/net/minecraftforge/forge/$forge/win_args.txt" nogui }
+    try { & $java -Xms2G -Xmx6G "-Dautoplayer.bot=$Bot,$Worker" "@libraries/net/minecraftforge/forge/$forge/win_args.txt" nogui }
     finally { Pop-Location }
     return
 }
 if ($Action -eq 'stop') {
-    # The game first, so that it leaves the world before the server closes.
-    foreach ($part in @(@("The bot's game", (Join-Path $botInstance 'minecraft'), 8788), @('The server', $server, $Port))) {
+    # The games first, so that they leave the world before the server closes.
+    foreach ($part in @(@("The worker's game", (Join-Path $workerInstance 'minecraft'), $WorkerPort), @("The bot's game", (Join-Path $botInstance 'minecraft'), 8788), @('The server', $server, $Port))) {
         $name, $folder, $number = $part
         $id = (Get-NetTCPConnection -State Listen -LocalPort $number -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
         if (!$id) { Write-Output "$name is not running."; continue }
@@ -65,6 +83,18 @@ if ($Action -eq 'bot') {
     Copy-Bridge (Join-Path $botInstance 'minecraft\mods')
     & $Prism --launch (Split-Path $botInstance -Leaf) --offline $Bot --server "127.0.0.1:$Port"
     Write-Output "Joining as $Bot. When it is in the world, run: python progress.py run --port 8788"
+    return
+}
+
+if ($Action -eq 'worker') {
+    if (!(Test-Path -LiteralPath $botInstance)) { throw 'Run .\server.ps1 setup first.' }
+    if (!(Test-Path -LiteralPath $Prism)) { throw "Prism Launcher is not at $Prism. Pass -Prism with its path." }
+    if (!(Test-Path -LiteralPath $workerInstance)) { Copy-Instance $botInstance $workerInstance ([ordered]@{
+        name = Split-Path $workerInstance -Leaf; OverrideJavaArgs = 'true'; JvmArgs = "-Dautoplayer.port=$WorkerPort"
+        OverrideMemory = 'true'; MinMemAlloc = '1024'; MaxMemAlloc = "$WorkerMemory" }) }
+    Copy-Bridge (Join-Path $workerInstance 'minecraft\mods')
+    & $Prism --launch (Split-Path $workerInstance -Leaf) --offline $Worker --server "127.0.0.1:$Port"
+    Write-Output "Joining as $Worker. When it is in the world, run: python progress.py run --port $WorkerPort --worker 1 --wait"
     return
 }
 
@@ -121,17 +151,7 @@ if (!(Test-Path -LiteralPath $copy)) {
 }
 
 if (!(Test-Path -LiteralPath $botInstance)) {
-    robocopy $Instance $botInstance /E /XD saves backups logs crash-reports screenshots /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw 'Could not copy the Prism instance.' }
-    $config = Join-Path $botInstance 'instance.cfg'
-    $wanted = [ordered]@{ name = Split-Path $botInstance -Leaf; OverrideJavaArgs = 'true'; JvmArgs = '-Dautoplayer.port=8788' }
-    $lines = [Collections.Generic.List[string]](Get-Content -LiteralPath $config)
-    foreach ($key in $wanted.Keys) {
-        $at = $lines.FindIndex([Predicate[string]]{ param($line) $line -like "$key=*" })
-        if ($at -ge 0) { $lines[$at] = "$key=$($wanted[$key])" }
-        else { $lines.Insert([int]($lines.Count -gt 0 -and $lines[0] -like '`[*'), "$key=$($wanted[$key])") }
-    }
-    [IO.File]::WriteAllLines($config, $lines)
+    Copy-Instance $Instance $botInstance ([ordered]@{ name = Split-Path $botInstance -Leaf; OverrideJavaArgs = 'true'; JvmArgs = '-Dautoplayer.port=8788' })
 }
 Write-Output "Ready. Read https://aka.ms/MinecraftEULA. If you agree, write eula=true in $(Join-Path $server 'eula.txt')."
 Write-Output 'Then run .\server.ps1 start here and .\server.ps1 bot in a second window.'

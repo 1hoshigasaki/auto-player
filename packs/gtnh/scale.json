@@ -1,0 +1,159 @@
+{
+ "about": "What steer.py knows about this pack. A number as {value, verified: false} is a guess until a run has measured it. Minutes are work for one machine, hatch pair or power plant.",
+ "limits": {
+  "settle": {"value": 10, "verified": false, "note": "Minutes to watch a line after a change before it is judged."},
+  "every": {"value": 5, "verified": false, "note": "Minutes between two looks at the bottleneck."},
+  "keep": {"value": 120, "verified": false, "note": "Minutes of measurements that count."},
+  "least": {"value": 20, "verified": false, "note": "Minutes an order has to win, or nothing is built."},
+  "share": {"value": 0.2, "verified": false, "note": "Part of the rest of the time it has to win."},
+  "reserve": {"value": 0.1, "verified": false, "note": "Part of the power that stays free."},
+  "cpus": {"value": 16, "verified": false, "note": "Crafting CPUs at most."},
+  "early": {"value": 5, "verified": false, "note": "Minutes a worker comes before a bank runs dry."},
+  "refill": {"value": 0.25, "verified": false, "note": "A visit needs input for this part of a full bank, or for all of the rest."}
+ },
+ "priority": {"power": 8, "machine": 7, "cpu": 7, "visit": 8.5, "bring": 7.5, "feed": 7, "step": 0.3, "fuel": 8.6, "parts": 100},
+ "piped": ["oxygen", "nitrogen", "hydrogen", "water"],
+ "machines": {
+  "default": {
+   "title": "machine", "most": 4,
+   "machine": [
+    {"step": "parts", "kind": "machine_batch", "minutes": {"value": 10, "verified": false}},
+    {"step": "build", "kind": "build_plot", "minutes": {"value": 5, "verified": false}},
+    {"step": "connect", "kind": "connect", "minutes": {"value": 5, "verified": false}}
+   ],
+   "hatches": [
+    {"step": "energy hatches", "kind": "machine_batch", "minutes": {"value": 15, "verified": false}},
+    {"step": "new hatches", "kind": "connect", "minutes": {"value": 5, "verified": false}}
+   ],
+   "tier": [
+    {"step": "parts of the next tier", "kind": "machine_batch", "minutes": {"value": 20, "verified": false}},
+    {"step": "swap", "kind": "connect", "minutes": {"value": 5, "verified": false}}
+   ]
+  },
+  "electric_blast_furnace": {
+   "title": "blast furnace", "most": 16, "goods": {"machine": {"{coil}_coil": 16}, "coils": {"{coil}_coil": 16}}, "brim": {"value": 64, "verified": false, "note": "Runs in one machine after a visit: one stack of dust."},
+   "machine": [
+    {"step": "parts", "kind": "machine_batch", "minutes": {"value": 25, "verified": false}},
+    {"step": "build", "kind": "build_plot", "minutes": {"value": 15, "verified": false}},
+    {"step": "connect", "kind": "connect", "minutes": {"value": 5, "verified": false}},
+    {"step": "fill", "kind": "fill_bank", "minutes": {"value": 2, "verified": false}}
+   ],
+   "coils": [
+    {"step": "coils", "kind": "machine_batch", "minutes": {"value": 30, "verified": false}},
+    {"step": "new coils", "kind": "build_plot", "minutes": {"value": 8, "verified": false}}
+   ]
+  },
+  "bricked_blast_furnace": {
+   "title": "bricked blast furnace", "most": 16, "brim": {"value": 64, "verified": false, "note": "Runs in one machine after a visit."},
+   "machine": [
+    {"step": "firebricks and plates", "kind": "machine_batch", "minutes": {"value": 20, "verified": false}},
+    {"step": "build", "kind": "build_plot", "minutes": {"value": 15, "verified": false}},
+    {"step": "fill", "kind": "fill_bank", "minutes": {"value": 2, "verified": false}}
+   ]
+  },
+  "vacuum_freezer": {
+   "title": "vacuum freezer", "most": 4,
+   "machine": [
+    {"step": "parts", "kind": "machine_batch", "minutes": {"value": 20, "verified": false}},
+    {"step": "build", "kind": "build_plot", "minutes": {"value": 15, "verified": false}},
+    {"step": "connect", "kind": "connect", "minutes": {"value": 5, "verified": false}}
+   ]
+  }
+ },
+ "power": {
+  "lv": {"title": "LV generator", "eut": 32, "work": [{"step": "parts", "kind": "machine_batch", "minutes": {"value": 3, "verified": false}}, {"step": "connect", "kind": "connect", "minutes": {"value": 2, "verified": false}}]},
+  "mv": {"title": "MV generator", "eut": 128, "work": [{"step": "parts", "kind": "machine_batch", "minutes": {"value": 5, "verified": false}}, {"step": "connect", "kind": "connect", "minutes": {"value": 2, "verified": false}}]},
+  "hv": {"title": "HV generator", "eut": 512, "work": [{"step": "parts", "kind": "machine_batch", "minutes": {"value": 8, "verified": false}}, {"step": "connect", "kind": "connect", "minutes": {"value": 2, "verified": false}}]},
+  "ev": {"title": "large gas turbine", "eut": 3790, "work": [{"step": "parts", "kind": "machine_batch", "minutes": {"value": 40, "verified": false}}, {"step": "build", "kind": "build_plot", "minutes": {"value": 20, "verified": false}}, {"step": "connect", "kind": "connect", "minutes": {"value": 10, "verified": false}}]},
+  "iv": {"title": "large gas turbine, HSS-E rotor", "eut": 8190, "work": [{"step": "parts", "kind": "machine_batch", "minutes": {"value": 80, "verified": false}}, {"step": "build", "kind": "build_plot", "minutes": {"value": 30, "verified": false}}, {"step": "connect", "kind": "connect", "minutes": {"value": 10, "verified": false}}]}
+ },
+ "cpu": {"title": "crafting CPU", "work": [{"step": "parts", "kind": "machine_batch", "minutes": {"value": 20, "verified": false}}, {"step": "connect", "kind": "connect", "minutes": {"value": 5, "verified": false}}]},
+ "feed": {
+  "hands": {"title": "larger buses and chests, or a pipe", "work": [{"step": "build", "kind": "connect", "minutes": {"value": 15, "verified": false}}]},
+  "push": {"title": "co-processors and more pattern providers", "work": [{"step": "parts", "kind": "machine_batch", "minutes": {"value": 15, "verified": false}}, {"step": "connect", "kind": "connect", "minutes": {"value": 5, "verified": false}}]}
+ },
+ "visit": {"kind": "fill_bank", "base": {"value": 3, "verified": false}, "each": {"value": 0.5, "verified": false}},
+ "keep": {
+  "about": "Goods that always have to be there. When less than least is left, an order brings it up to fill. from is the step of the plan it begins with, line is from lines.json. priority goes among the orders.",
+  "verified": false,
+  "goods": [
+   {"good": "steel_ingot", "line": "steel_primitive", "from": "steam_steel", "until": "lv_ebf", "least": 256, "fill": 768, "priority": 1},
+   {"good": "steel_ingot", "line": "steel", "from": "lv_ebf", "least": 1024, "fill": 3072, "priority": 1},
+   {"good": "soldering_alloy_dust", "line": "soldering_alloy", "from": "lv_circuit_assembler", "least": 128, "fill": 512, "priority": 1},
+   {"good": "aluminium_ingot", "line": "aluminium", "from": "mv_kanthal", "least": 256, "fill": 1024, "priority": 1},
+   {"good": "stainless_steel_ingot", "line": "stainless_steel", "from": "mv_stainless", "least": 256, "fill": 1024, "priority": 1},
+   {"good": "titanium_ingot", "line": "titanium", "from": "ev_titanium", "least": 256, "fill": 1024, "priority": 1},
+   {"good": "tungstensteel_ingot", "line": "tungstensteel", "from": "ev_tungstensteel", "least": 256, "fill": 1024, "priority": 1}
+  ]
+ },
+ "keeper": {
+  "about": "Work of the fuel keeper. Minutes. ahead is how early it comes on the board, safety how long the old fuel has to last after the new one is there.",
+  "kind": "fuel_keeper", "round": {"value": 20, "verified": false}, "move": {"value": 45, "verified": false}, "way": {"value": 5, "verified": false}, "safety": {"value": 60, "verified": false}, "ahead": {"value": 120, "verified": false}
+ },
+ "bring": {
+  "about": "Who brings a raw good that is short. What is not in here goes to the lead.",
+  "titanium_dust": {"kind": "ore_processing", "item": "titanium dust"},
+  "platinum_dust": {"kind": "ore_processing", "item": "platinum dust"},
+  "vanadium_dust": {"kind": "ore_processing", "item": "vanadium dust"},
+  "tungsten_dust": {"kind": "mine", "item": "scheelite or tungstate"},
+  "iron_ingot": {"kind": "mine", "item": "iron"},
+  "iron_dust": {"kind": "ore_processing", "item": "iron dust"},
+  "carbon_dust": {"kind": "ore_processing", "item": "coal or charcoal dust"},
+  "coal": {"kind": "mine", "item": "coal"},
+  "copper_ingot": {"kind": "mine", "item": "copper"},
+  "tin_ingot": {"kind": "mine", "item": "tin"},
+  "nickel_ingot": {"kind": "explore", "item": "nickel from the Twilight Forest", "batch": 1},
+  "lead_ingot": {"kind": "explore", "item": "lead from the Twilight Forest", "batch": 1},
+  "redstone": {"kind": "mine", "item": "redstone"},
+  "bronze_ingot": {"kind": "machine_batch", "item": "bronze"},
+  "red_alloy_ingot": {"kind": "machine_batch", "item": "red alloy"},
+  "rubber_sheet": {"kind": "machine_batch", "item": "rubber sheets"},
+  "aluminium_ingot": {"kind": "machine_batch", "item": "aluminium"},
+  "nickel_dust": {"kind": "ore_processing", "item": "nickel dust"},
+  "chrome_dust": {"kind": "ore_processing", "item": "chrome dust"},
+  "cupronickel_coil": {"kind": "machine_batch", "item": "cupronickel coils", "minutes": {"value": 2, "verified": false}},
+  "kanthal_coil": {"kind": "machine_batch", "item": "kanthal coils", "minutes": {"value": 3, "verified": false}},
+  "nichrome_coil": {"kind": "machine_batch", "item": "nichrome coils", "minutes": {"value": 4, "verified": false}},
+  "tpv_coil": {"kind": "machine_batch", "item": "TPV coils", "minutes": {"value": 6, "verified": false}},
+  "hss_g_coil": {"kind": "machine_batch", "item": "HSS-G coils", "minutes": {"value": 8, "verified": false}},
+  "hss_s_coil": {"kind": "machine_batch", "item": "HSS-S coils", "minutes": {"value": 8, "verified": false}}
+ },
+ "meanwhile": {
+  "about": "Work that never runs out, for whoever has nothing else to do. every is how many minutes it rests after it was done. from is the step of the plan it begins with. The last two are for the worst case, a full storage or no tools: they need nothing.",
+  "work": [
+   {"kind": "maintenance", "item": "all multiblocks", "every": 480},
+   {"kind": "refuel", "item": "power house", "every": 240},
+   {"kind": "farm", "item": "fields", "every": 180},
+   {"kind": "food", "item": "meals", "every": 480},
+   {"kind": "quests", "item": "finished quests", "every": 240},
+   {"kind": "clean_up", "item": "storage", "every": 480},
+   {"kind": "machine_batch", "item": "steel plates, 4 stacks ahead", "every": 480, "from": "lv_bender"},
+   {"kind": "machine_batch", "item": "common cables, rods and screws, 2 stacks of each that is under 1", "every": 480, "from": "lv_wiremill"},
+   {"kind": "mine", "item": "ore for the next age", "every": 0},
+   {"kind": "ore_processing", "item": "raw ore in storage", "every": 60},
+   {"kind": "cook_hearts", "item": "new foods", "every": 120},
+   {"kind": "frame_repair", "item": "oblivion frames", "every": 720, "from": "mv_restorer"},
+   {"kind": "bees", "item": "apiaries", "every": 240, "from": "lv_twilight"},
+   {"kind": "solar_boilers", "item": "row of solar boilers", "every": 1440, "from": "steam_boiler"},
+   {"kind": "meteor_dig", "item": "rest of the meteor", "every": 1440, "from": "ev_meteor"},
+   {"kind": "clean_up", "item": "one crate or corner that is out of order", "every": 0},
+   {"kind": "checkup", "item": "one hall: roof, doors, light, repairs", "every": 0}
+  ]
+ },
+ "sample": {
+  "about": "80 coils with one machine of each kind. The furnace, freezer and mixer recipes are from lines.json (tpv and nichrome). The coil recipes, the power and the stock are invented. Every new furnace takes 16 nichrome coils, which come out of the same furnaces.",
+  "verified": false, "age": "ev", "order": {"tpv_coil": 80}, "workers": 3,
+  "stock": {"titanium_dust": 300, "platinum_dust": 300, "vanadium_dust": 100, "tpv_dust": 64, "nickel_dust": 1200, "chrome_dust": 300, "nichrome_coil": 32},
+  "supply": 22000, "other": 9000,
+  "lines": {
+   "mix": {"machine": "mixer", "bank": "mixers", "in": {"titanium_dust": 3, "platinum_dust": 3, "vanadium_dust": 1}, "out": {"tpv_dust": 7}, "eut": 1920, "ticks": 175, "volts": 2048, "count": 1, "top": {"tier": "EV"}},
+   "melt": {"machine": "electric_blast_furnace", "bank": "furnaces", "in": {"tpv_dust": 1, "nitrogen": 1000}, "out": {"hot_tpv_ingot": 1}, "eut": 1920, "ticks": 2500, "heat": 3000, "coil": "Nichrome", "hatches": ["EV"], "count": 1, "hand": true, "top": {"tier": "EV", "coil": "Nichrome"}},
+   "cool": {"machine": "vacuum_freezer", "bank": "freezers", "in": {"hot_tpv_ingot": 1}, "out": {"tpv_ingot": 1}, "eut": 1920, "ticks": 333, "hatches": ["EV"], "count": 1, "top": {"tier": "EV"}},
+   "coil": {"machine": "assembler", "bank": "assemblers", "in": {"tpv_ingot": 8}, "out": {"tpv_coil": 1}, "eut": 1920, "ticks": 600, "volts": 2048, "count": 1, "top": {"tier": "EV"}},
+   "nichrome_mix": {"machine": "mixer", "bank": "mixers", "in": {"nickel_dust": 4, "chrome_dust": 1}, "out": {"nichrome_dust": 5}, "eut": 480, "ticks": 500, "volts": 2048, "count": 1, "top": {"tier": "EV"}},
+   "nichrome_melt": {"machine": "electric_blast_furnace", "bank": "furnaces", "in": {"nichrome_dust": 1, "nitrogen": 1000}, "out": {"hot_nichrome_ingot": 1}, "eut": 1920, "ticks": 1200, "heat": 2700, "coil": "Nichrome", "hatches": ["EV"], "count": 1, "hand": true, "top": {"tier": "EV", "coil": "Nichrome"}},
+   "nichrome_cool": {"machine": "vacuum_freezer", "bank": "freezers", "in": {"hot_nichrome_ingot": 1}, "out": {"nichrome_ingot": 1}, "eut": 480, "ticks": 168, "hatches": ["EV"], "count": 1, "top": {"tier": "EV"}},
+   "nichrome_coil": {"machine": "assembler", "bank": "assemblers", "in": {"nichrome_ingot": 8}, "out": {"nichrome_coil": 1}, "eut": 480, "ticks": 600, "volts": 2048, "count": 1, "top": {"tier": "EV"}}
+  }
+ }
+}

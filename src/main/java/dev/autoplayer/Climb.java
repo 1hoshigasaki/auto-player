@@ -17,7 +17,7 @@ import java.util.Set;
 import static dev.autoplayer.Workshop.check;
 
 /** Straight up by jumping and placing a block underneath. Also works in the flowing water that Baritone will not touch. */
-final class Climb {
+final class Climb implements Escape {
     static final Set<Item> BLOCKS = Set.of(Items.DIRT,Items.COBBLESTONE,Items.COBBLED_DEEPSLATE,Items.ANDESITE,Items.GRANITE,Items.DIORITE);
     private final Minecraft mc;
     private final IBaritone bot = BaritoneAPI.getProvider().getPrimaryBaritone();
@@ -48,14 +48,23 @@ final class Climb {
     }
     private void dig(boolean on) { bot.getInputOverrideHandler().setInputForceState(Input.CLICK_LEFT,on); }
 
+    /** Ground close below. Then blocks can lift the player over the bank, which swimming cannot. */
+    private static boolean shallow(LocalPlayer p) {
+        for (int down=1;down<=3;down++) {
+            var at = p.blockPosition().below(down);
+            if (p.level().getBlockState(at).isFaceSturdy(p.level(),at,Direction.UP)) return true;
+        }
+        return false;
+    }
+
     /** Returns a message when finished, successfully or not. */
-    String tick(LocalPlayer p) {
+    public String tick(LocalPlayer p) {
         if (Math.abs(p.getBlockX()-x)>1 || Math.abs(p.getBlockZ()-z)>1) return "Left the column at "+p.getBlockY();
         if (++waited>800) return String.format(java.util.Locale.ROOT,"Climb is stuck at %.2f / %.2f / %.2f. Ground %s, water %s, breaking %s",
                 p.getX(),p.getY(),p.getZ(),p.onGround(),p.isInWater(),mc.gameMode.isDestroying());
         if (p.onGround() && p.getBlockY()>=target) return "Climbed to "+p.getBlockY();
         // Nothing to stand on in a river or lake. Swimming on top is as good, because Baritone can leave from there.
-        if (waited>60 && !p.onGround() && !p.isUnderWater() && p.level().canSeeSky(p.blockPosition().above())
+        if (waited>(shallow(p) ? 500 : 60) && !p.onGround() && !p.isUnderWater() && p.level().canSeeSky(p.blockPosition().above())
                 && (p.isInWater() || !p.level().getFluidState(p.blockPosition().below()).isEmpty()))
             return "Climbed to the water surface at "+p.getBlockY();
         // Water pushes sideways. Keep leaning back to the middle.
@@ -66,7 +75,7 @@ final class Climb {
         mc.options.keyShift.setDown(false);
         if (p.getBlockX()!=x || p.getBlockZ()!=z) return null;
         if (p.onGround()) base = p.getBlockY();
-        else if (p.isUnderWater()) base = Math.max(base,p.getBlockY());
+        else if (p.isInWater()) base = Math.max(base,p.getBlockY());
         var level = p.level();
         for (int up=1;up<=2;up++) {
             var cell = new BlockPos(x,base+up,z);
@@ -104,7 +113,7 @@ final class Climb {
         }
         return null;
     }
-    void stop() {
+    public void stop() {
         dig(false);
         mc.options.keyUp.setDown(false);
         mc.options.keyJump.setDown(false);

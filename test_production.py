@@ -3,6 +3,7 @@ from collections import Counter
 from unittest import TestCase
 from unittest.mock import patch
 import runner
+import types
 from planner import BENCH, CRAFT, FURNACE, SMELT, Factory, Graph, requirements
 from runner import Blocked, Driver, Halt
 
@@ -221,3 +222,171 @@ class TestProduction(TestCase):
         self.assertEqual(self.sim.bag["minecraft:iron_pickaxe"],1)
         self.assertGreaterEqual(self.sim.bag["gtceu:bronze_ingot"],1)
         self.assertGreater(factory.driver.remaining,40)
+
+
+class TestTable(TestCase):
+    def test_it_crafts_at_the_table_after_putting_things_away(self):
+        """The bag was full, the last thing went into the drawer at the far end, and the table was out of reach from there."""
+        from types import SimpleNamespace
+        bag,home,where=Counter({IRON:3,K:2}),[0,64,0],[[9,64,9]]
+        def do(action,**a):
+            self.assertEqual((action,where[0]),("craft",home))
+            bag.update({"minecraft:iron_pickaxe":1})
+            return {}
+        d=SimpleNamespace(features=(),do=do,left=lambda i: 0,station=lambda b: [1,64,0],walk=lambda pos,recover=False: where.__setitem__(0,list(pos)),
+            state=lambda: dict(pos=where[0],items=[]))
+        f=Factory(Graph(dict(recipes=RECIPES)),d)
+        f.home,f.stock=home,lambda: Counter(bag)
+        f.unpack,f.crowded=lambda: None,lambda: True
+        f.tidy=lambda *a,**k: where.__setitem__(0,[2,64,4])
+        f.ensure("minecraft:iron_pickaxe",1)
+        self.assertEqual(bag["minecraft:iron_pickaxe"],1)
+
+    def test_a_load_behind_another_one_takes_longer(self):
+        from types import SimpleNamespace
+        bake=lambda key,ticks,eu: dict(id=key,type="g:ebf",ticks=ticks,tickIn=[dict(eu=eu)],out=[dict(items=[key],count=1)],**{"in":[dict(items=[key+"_dust"],count=1),dict(items=["g:circuit"],count=1,chance=0)]})
+        f=Factory(Graph(dict(recipes=[bake("g:al",884,120),bake("g:steel",1100,480)])),SimpleNamespace(features=(),
+            port=lambda *a: dict(items=[dict(item="g:al_dust",count=13),dict(item="g:al_dust",count=16),dict(item="g:steel_dust",count=1)])))
+        station=dict(pos=[0,0,0],control=[1,0,0],volts=480)
+        self.assertAlmostEqual(f.ahead_of("g:ebf",station,{"g:steel_dust":1}),29*22.1)
+        self.assertEqual(f.ahead_of("g:ebf",dict(pos=[0,0,0]),{}),0)
+
+
+class TestSqueeze(TestCase):
+    def test_spare_ore_is_pressed_before_another_crate(self):
+        from types import SimpleNamespace
+        from progress import Progress
+        raw,block="gtceu:raw_graphite","gtceu:raw_graphite_block"
+        graph=Graph(dict(recipes=[*RECIPES,craft("press",[raw]*9,block,1,3,3),dict(craft("open",[block],raw,9))]))
+        stored,bag,home=Counter({raw:700,GOETHITE:900,"gtceu:raw_opal":400}),Counter(),[]
+        p=Progress.__new__(Progress)
+        p.data=dict(stored=stored)
+        p.slots,p.storing=lambda: 30,False
+        def fetch(key,n):
+            stored[key]-=n
+            bag[key]+=n
+        def do(action,recipe,count):
+            self.assertEqual((action,recipe),("craft","press"))
+            bag.subtract({raw:9*count})
+            bag[block]+=count
+        def store(junk):
+            for i,n in junk.items():
+                stored[i]+=n
+                bag[i]-=n
+        p.fetch,p.go_home,p.store=fetch,lambda: home.append(1),store
+        p.factory=SimpleNamespace(graph=graph,stock=lambda: bag)
+        p.driver=SimpleNamespace(do=do)
+        self.assertTrue(p.squeeze())
+        self.assertEqual((stored[raw]+9*stored[block],stored[GOETHITE],stored["gtceu:raw_opal"]),(700,900,400))
+        self.assertLess(stored[raw],128+9)
+        self.assertFalse(p.squeeze())
+
+
+class TestFurnaceCare(TestCase):
+    def test_a_furnace_that_switched_itself_off_is_started_again(self):
+        """It stood still for half an hour with two kinds of dust in it."""
+        from types import SimpleNamespace
+        bake=lambda key,ticks,eu: dict(id=key,type="g:ebf",ticks=ticks,tickIn=[dict(eu=eu)],out=[dict(items=[key],count=1)],**{"in":[dict(items=[key+"_dust"],count=1)]})
+        views={(0,0,0):dict(items=[dict(item="g:steel_dust",count=1),dict(item="g:al_dust",count=27)]),(1,0,0):dict(getStatus="SUSPEND",items=[]),(2,0,0):dict(items=[])}
+        woken,off=[],[True]
+        def awake(station):
+            if not off[0]: return None
+            off[0]=False
+            woken.append(1)
+            return True
+        port=lambda op,pos,side: dict(views[tuple(pos)],isWorkingEnabled=str(not off[0]).lower())
+        driver=SimpleNamespace(features=(),walk=lambda *a,**k: None,state=lambda: dict(pos=[0,0,0]),awake=awake,port=port)
+        f=Factory(Graph(dict(recipes=[bake("g:al",884,120),bake("g:steel",1100,480)])),driver)
+        f.stations["g:ebf"]=dict(pos=[0,0,0],out=[2,0,0],control=[1,0,0],stand=[0,0,0],own=True,apart=True,volts=480)
+        fed=[]
+        def feed(r,n):
+            self.assertTrue(off[0])  # Before it goes on again.
+            fed.append((r["id"],n))
+        f.prepare["g:ebf"]=feed
+        with patch("planner.time.monotonic",lambda: clock[0]):
+            clock=[0]
+            f.look_inside()
+            job=f.left[(0,0,0)]
+            self.assertEqual((len(woken),job["target"],job["batches"]),(1,"g:al",27))
+            self.assertEqual(sorted(fed),[("g:al",27),("g:steel",1)])
+            self.assertAlmostEqual(job["ready"],27*22.1+55)
+            off[0]=True
+            f.look_inside()
+            self.assertEqual(len(woken),1)
+            clock[0]=400
+            f.look_inside()
+            self.assertEqual(len(woken),2)
+            self.assertAlmostEqual(job["ready"],400+27*22.1+55)
+
+    def test_a_furnace_that_gave_up_gets_fuel_before_it_goes_on(self):
+        """After a restart the bot switched it on every 40 seconds for a quarter of an hour, and nobody brought naphtha."""
+        done=[]
+        view=dict(block="g:ebf",isWorkingEnabled="false")
+        d=types.SimpleNamespace(fuelling=False,port=lambda *a,**k: view,switch=lambda *a: done.append("on"),log=types.SimpleNamespace(event=lambda *a,**k: None))
+        station=dict(pos=[0,0,0],control=[1,0,0],stand=[2,0,0])
+        def refuel(s):
+            done.append("fuel")
+            return Driver.awake(d,s)
+        d.feeder=refuel
+        self.assertTrue(Driver.awake(d,station))
+        self.assertEqual(done,["fuel","on"])
+        Driver.awake(d,dict(pos=[0,0,0],stand=[2,0,0]))  # Any other machine has nothing to burn.
+        self.assertEqual(done,["fuel","on","on"])
+
+
+class TestHotIngots(TestCase):
+    """62 hot kanthal ingots in the bag took two hearts a second. The bot died beside the furnace."""
+    HOT="gtceu:hot_kanthal_ingot"
+    def driver(self,there=62,health=20):
+        world=types.SimpleNamespace(bag=0,furnace=there,bath=0,pos=[0,0,0],walks=0)
+        d=object.__new__(Driver)
+        d.resting,d.world_=({},world)
+        d.state=lambda: dict(pos=list(world.pos),health=health,items=[dict(item=self.HOT,count=world.bag,slot=0)] if world.bag else [])
+        def walk(p,recover=False): world.pos=list(p); world.walks+=bool(world.bag)
+        d.walk=walk
+        def port(op,pos,side="up",item=None,count=0):
+            if op=="inspect": return dict(items=[dict(item=self.HOT,count=world.furnace,extractable=True)] if world.furnace else [])
+            if op=="extract": n=min(count,world.furnace); world.furnace-=n; world.bag+=n
+            else: n=min(count,world.bag); world.bag-=n; world.bath+=n
+            return dict(moved=n)
+        d.port=port
+        return d,world
+
+    def test_they_wait_in_the_furnace_and_go_straight_to_the_bath(self):
+        d,w=self.driver()
+        w.pos=[1,0,0]
+        d.take([5,0,0],"down",self.HOT,62)
+        self.assertEqual((w.bag,d.rested(self.HOT),d.rested(self.HOT,(5,0,0)),d.rested("other")),(0,62,62,0))
+        d.take([5,0,0],"down",self.HOT,62)  # Looking twice does not make more of them.
+        self.assertEqual(d.rested(self.HOT),62)
+        w.pos=[9,0,0]
+        d.transfer("insert",[9,0,1],"up",self.HOT,40)
+        self.assertEqual((w.bag,w.bath,w.furnace,d.rested(self.HOT),w.pos,w.walks),(0,40,22,22,[9,0,0],1))
+        d.transfer("insert",[9,0,1],"up",self.HOT,22)
+        self.assertEqual((w.bath,d.resting),(62,{}))
+
+    def test_not_with_little_health(self):
+        d,w=self.driver(health=9)
+        d.take([5,0,0],"down",self.HOT,62)
+        with patch.object(runner.time,"sleep"),patch.object(runner.time,"monotonic",side_effect=range(0,1000,50)),self.assertRaises(Blocked): d.transfer("insert",[9,0,1],"up",self.HOT,62)
+        self.assertEqual(w.bag,0)
+
+    def test_ingots_from_a_grave_go_into_the_bath_that_can_cool_them(self):
+        """The first try put them into the bath for 32 volts, where they just lay."""
+        from progress import Progress
+        strong=dict(block="mv",pos=[9,0,1],stand=[9,0,0],volts=128)
+        weak=dict(block="lv",pos=[2,0,1],stand=[2,0,0],volts=32,tall=strong)
+        recipe={"id":"cool","type":"gtceu:chemical_bath","in":[dict(items=[self.HOT],count=1)],"out":[],"tickIn":[dict(eu=120)]}
+        d,w=self.driver()
+        w.bag,w.furnace=62,0
+        washed,saved=[],{}
+        p=types.SimpleNamespace(driver=d,plant=types.SimpleNamespace(wash=lambda b,n: washed.append((b["block"],n))),data=dict(warm=[[[5,0,0],"up",self.HOT,[5,0,1]]]),keep=saved.update,
+                                factory=types.SimpleNamespace(stations={"gtceu:chemical_bath":weak},graph=types.SimpleNamespace(by_id={"cool":recipe})))
+        Progress.quench(p)
+        self.assertEqual((w.bag,w.bath,w.pos,washed),(0,62,[9,0,0],[("mv",6200)]))
+        w.furnace=62
+        Progress.warm(p)
+        self.assertEqual((d.rested(self.HOT),w.bag,saved),(62,0,{"warm":[]}))
+
+    def test_only_ingots_straight_from_the_furnace_burn(self):
+        self.assertEqual([runner.burns(i) for i in (self.HOT,"gtceu:kanthal_ingot","gtceu:hot_silicon_ingot","gtceu:hot_iron_dust")],[True,False,True,False])

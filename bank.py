@@ -7,7 +7,7 @@ from collections import Counter
 import time
 
 from foundry import BRICKS, PBF, STEEL
-from planner import HAMMER
+from planner import HAMMERS
 from runner import Blocked, Halt
 
 STRIP=((-9,0,3),9)  # Floor west of the platform.
@@ -55,7 +55,7 @@ class Bank:
             corner,wide=STRIP
             self.route.lay(dict(zip("xyz",self.route.plant.spot(corner)),count=wide),"blast furnace floor")
             self.factory.batch(self.wants())  # Laying the floor can put some of them away.
-            if not self.factory.digger(2): self.factory.ensure(HAMMER)
+            if not self.factory.digger(2): self.factory.ensure(self.factory.hammer)
             self.save(old=self.old(),gone=0,built=0)
         # From here on there are no furnaces, so nothing else may start before they stand again.
         foundry,other=self.route.foundry,self.driver.meanwhile
@@ -87,7 +87,7 @@ class Bank:
     def lighten(self):
         """What was inside the old furnaces fills the bag, and then a block has nowhere to go."""
         if not self.factory.crowded(): return False
-        keep=(HAMMER,BRICKS,PBF)
+        keep=(*HAMMERS,BRICKS,PBF)
         self.route.store({i:n for i,n in self.factory.stock().items() if i not in keep})
         if self.factory.crowded(): raise Blocked("No room in the bag for the old blast furnace")
         return True

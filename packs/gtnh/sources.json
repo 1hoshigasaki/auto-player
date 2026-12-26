@@ -1,0 +1,14 @@
+{
+ "about": "Other ways to the same good, only as hints. Nothing here decides. The lead decides with numbers from NEI, the wiki and above all from the game, also for goods that are not listed.",
+ "verified": false,
+ "hints": {
+  "water": [["stone", "Railcraft water tank under open sky"], ["lv", "Pumps on a pipe to the river or the sea"], ["hv", "Water without the sky"], ["ev", "In the personal dimension the sky gives no rain when the weather is off"]],
+  "hydrogen": [["lv", "Electrolyzed water, with the oxygen as a second good"], ["mv", "Cracked gas of the oil line"], ["luv", "Planetary gas siphon at a gas giant. Wiki says LuV, the guide in the game says IV"], ["luv", "Bees or more of the same electrolyzers, overclocked"]],
+  "noble gases": [["mv", "Air in a centrifuge"], ["ev", "Liquid air in a distillation tower"], ["luv", "Planetary gas siphon"]],
+  "ore": [["stone", "By hand with a hammer"], ["lv", "Miners"], ["ev", "Ore drilling plants, ore meteors"], ["luv", "Void miner, best with a noble gas"]],
+  "steel": [["steam", "Bricked blast furnaces in a bank"], ["lv", "Electric blast furnace"], ["iv", "Volcanus"]],
+  "wood": [["stone", "By hand"], ["lv", "Bonsai farm"], ["iv", "Tree growth simulator"]],
+  "rubber": [["stone", "Resin of trees, slime"], ["steam", "Sticky cane"], ["mv", "Chemical reactor"]],
+  "oil": [["lv", "Pump on a spout"], ["mv", "Fluid drilling rig"], ["mv", "Oil berries"]]
+ }
+}

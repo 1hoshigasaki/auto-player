@@ -176,3 +176,65 @@ class TestNether(TestCase):
     def test_an_older_bridge_says_why_there_is_no_sulfur(self):
         world=World(); world.features=set()
         with self.assertRaisesRegex(Blocked,"only in the Nether"): Route(world).factory.suppliers[SULFUR](1)
+
+
+class TestLooking(TestCase):
+    def test_the_search_widens_and_never_looks_twice(self):
+        import nether
+        start,here,looked=[6,69,5],[6,14,5],[]
+        for _ in range((2*nether.RINGS+1)**2-1):
+            looked.append([here[0],here[2]])
+            to=nether.Nether.onward(start,here,looked)
+            self.assertNotIn(list(to),looked)
+            here=[to[0],14,to[1]]
+        self.assertEqual({max(abs(x-6),abs(z-5)) for x,z in looked[:9]},{0,120})  # Everything near comes first.
+        self.assertIsNone(nether.Nether.onward(start,here,looked+[[here[0],here[2]]]))
+
+
+class TestApproach(TestCase):
+    def test_from_above_it_digs_down_to_the_vein(self):
+        """A trek ended above 145 ores. Nothing was in reach, and the trip went on to two ores 100 blocks away."""
+        for blocked,ends,to,sent in ((1,[40,70,-40],[40,24,-40],["tunnel","trek","tunnel"]),(0,None,[40,24,-40],["tunnel"]),
+                                     (1,[40,26,-40],[40,24,-40],["tunnel","trek"]),(1,[80,70,0],[80,nether.LEVEL,0],["tunnel","trek"]),(9,None,[40,24,-40],["tunnel","trek"])):
+            got,pos=[],[[0,70,0]]
+            def do(action,**a):
+                got.append(action)
+                if len(got)<=blocked: raise Blocked("lava")
+                pos[0]=[a["x"],a["y"],a["z"]] if action=="tunnel" else ends
+            n=nether.Nether.__new__(nether.Nether)
+            n.driver=SimpleNamespace(do=do,state=lambda: dict(pos=pos[0]))
+            n.approach(to)
+            self.assertEqual(got,sent)
+
+    def test_two_ores_far_away_are_not_worth_it(self):
+        spots={"a_sulfur_ore":[72,40,-120],"b_sulfur_ore":[10,20,0],"c_sulfur_ore":[90,20,0]}
+        n=nether.Nether.__new__(nether.Nether)
+        n.driver=SimpleNamespace(do=lambda a: dict(ores=dict.fromkeys(spots,1),spots=spots,amounts=dict(a_sulfur_ore=2,b_sulfur_ore=2,c_sulfur_ore=90)),state=lambda: dict(pos=[0,20,0]))
+        self.assertEqual({r[0][0] for r in n.veins()},{"b","c"})
+        spots["d_quartzite_ore"]=[20,30,0]
+        n.goal=nether.QUARTZITE
+        self.assertEqual([r[0] for r in n.veins()],["d_quartzite_ore"])
+
+
+class TestZinc(TestCase):
+    """The first trip brought 252 raw sulfur and no zinc, and the second one turned around in the portal."""
+    def nether(self,own):
+        bag,trips=Counter({SULFUR:254}),[]
+        factory=SimpleNamespace(suppliers={},stock=lambda: bag)
+        n=Nether(SimpleNamespace(factory=factory,driver=SimpleNamespace()))
+        def trip(goal,count):
+            trips.append((goal,count))
+            if goal==nether.ZINC and not own: raise Blocked("none in sight")
+            bag[nether.ZINC]+=5
+        n.trip=trip
+        return factory.suppliers[nether.ZINC],trips
+
+    def test_its_own_ore_comes_first(self):
+        get,trips=self.nether(True)
+        get(9)
+        self.assertEqual(trips,[(nether.ZINC,9)])
+
+    def test_otherwise_it_comes_with_sulfur(self):
+        get,trips=self.nether(False)
+        with redirect_stdout(io.StringIO()): get(9)
+        self.assertEqual(trips,[(nether.ZINC,9),(SULFUR,318),(SULFUR,318)])

@@ -72,8 +72,9 @@ final class Workshop {
         check(known,"This pack has no recipe that empties it");
         check(stack.getCount()==1 || p.getInventory().getFreeSlot()>=0,"Need an empty inventory slot");
         var lost = net.minecraftforge.fluids.FluidUtil.getFluidContained(stack).orElseThrow();
+        var clean = new ItemStack(stack.getItem());  // Before it leaves the slot. An empty stack says that it is air.
         p.getInventory().removeItem(slot,1);
-        p.getInventory().placeItemBackInInventory(new ItemStack(stack.getItem()));
+        p.getInventory().placeItemBackInInventory(clean);
         return Map.of("emptied",c.block(),"fluid",String.valueOf(ForgeRegistries.FLUIDS.getKey(lost.getFluid())),"amount",lost.getAmount());
     }
 
@@ -100,12 +101,12 @@ final class Workshop {
             case "discard" -> discard(p,c);
             case "trash" -> Plant.trash(p,c);
             case "purge" -> purge(p,c);
-            case "circuit","connect","shutter","face","maintain","output_items","output_fluids" -> Plant.run(p,c);
+            case "circuit","toggle","connect","shutter","face","cover","uncover","maintain","output_items","output_fluids" -> Plant.run(p,c);
             case "claim" -> Quests.claim(p);
             case "loadout" -> Tools.loadout(p);
             case "anchor" -> Land.keep(p,c);
             case "unbuild" -> unbuild(p,c);
-            default -> Machines.run(p,c);
+            default -> Wiring.ACTIONS.contains(c.action()) ? Wiring.run(p,c) : Machines.run(p,c);
         };
     }
 
@@ -165,12 +166,18 @@ final class Workshop {
     }
     /** Parts of a multiblock may hang on the side of the part before. */
     private static final java.util.regex.Pattern LATERAL = java.util.regex.Pattern.compile(
-            "minecraft:obsidian|gtceu:[a-z0-9_]+_(hatch|bus|casing|frame|coil_block|bricks|pipe)");
+            "minecraft:obsidian|gtceu:(plascrete|cleanroom|cleanroom_glass)|gtceu:[a-z0-9_]+_(machine_hull|hatch|bus|casing|frame|coil_block|bricks|pipe|cable|crate|pump|drum|reactor)");
     /** Frames have a thin outline but a player can build on them. */
     private static boolean firm(Level world,BlockPos pos,Direction side) {
         var state = world.getBlockState(pos);
         var key = ForgeRegistries.BLOCKS.getKey(state.getBlock());
         return state.isFaceSturdy(world,pos,side) || key!=null && key.getNamespace().equals("gtceu") && (key.getPath().endsWith("_frame") || key.getPath().endsWith("_fluid_pipe"));
+    }
+
+    /** A point just inside the middle of one side of a box. */
+    static Vec3 contact(AABB box,Direction side) {
+        var n=side.getNormal();
+        return box.getCenter().add(n.getX()*(box.getXsize()/2-.001),n.getY()*(box.getYsize()/2-.001),n.getZ()*(box.getZsize()/2-.001));
     }
 
     /** Fill one held bucket from visible water, through the normal item use. */
@@ -201,6 +208,12 @@ final class Workshop {
                 && (ground(level,pos) || furnace && level.getBlockState(pos.below()).is(Blocks.HOPPER))
                 && !p.getBoundingBox().intersects(new AABB(pos)) && clickable(p,pos)
                 && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(p,pos);
+    }
+    /** A drum may stand on the open end of a pipe, which it feeds. */
+    private static boolean onPipe(ServerPlayer p, BlockPos pos) {
+        var level = p.serverLevel();
+        return level.hasChunkAt(pos) && level.getBlockEntity(pos.below()) instanceof com.gregtechceu.gtceu.api.pipenet.IPipeNode
+                && clear(level,pos) && clickable(p,pos) && !p.getBoundingBox().intersects(new AABB(pos)) && level.mayInteract(p,pos);
     }
     /** Can the player see and touch the top face that the new block goes on? */
     private static boolean clickable(ServerPlayer p, BlockPos pos) {
@@ -238,14 +251,18 @@ final class Workshop {
                     && side!=null && side.getAxis().isHorizontal(),"Only parts of a structure use lateral support");
             var support=pos.relative(side.getOpposite());
             check(reachable(p,support) && reachable(p,pos) && level.getBlockState(pos).isAir()
-                    && level.getBlockState(pos.above()).isAir() && !p.getBoundingBox().intersects(new AABB(pos))
+                    && (level.getBlockState(pos.above()).isAir() || cmd.block().endsWith("_cable") || cmd.block().endsWith("_pipe")) && !p.getBoundingBox().intersects(new AABB(pos))
                     && firm(level,support,side),"Need clear space and reachable roof support");
-            var contact=support.getCenter().add(Vec3.atLowerCornerOf(side.getNormal()).scale(.499));
-            hit=level.clip(new ClipContext(p.getEyePosition(),contact,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
+            // A pipe is thinner than a block, so aim at the side of its real outline.
+            var context=new ClipContext(p.getEyePosition(),support.getCenter(),ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p);
+            var outline=context.getBlockShape(level.getBlockState(support),level,support);
+            check(!outline.isEmpty(),"The roof support has no outline");
+            hit=level.clip(new ClipContext(context.getFrom(),contact(outline.bounds(),side).add(Vec3.atLowerCornerOf(support)),
+                    ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
             check(hit.getType()==HitResult.Type.BLOCK && hit.getBlockPos().equals(support)
                     && hit.getDirection()==side,"Roof support face is obscured");
         } else {
-            check(available(p,pos,item==Items.FURNACE),"Placement requires clear air over reachable solid ground");
+            check(available(p,pos,item==Items.FURNACE) || cmd.block().endsWith("_drum") && onPipe(p,pos),"Placement requires clear air over reachable solid ground");
             hit=new BlockHitResult(Vec3.atBottomCenterOf(pos),Direction.UP,pos.below(),false);
         }
         equip(p,item);
@@ -261,12 +278,18 @@ final class Workshop {
     }
 
     /** Parts of the base that the bot may take down again. Nothing with items in it. */
-    private static final Set<String> MOVABLE = Set.of("gtceu:firebricks","gtceu:primitive_blast_furnace","minecraft:chest",
-            "storagedrawers:oak_full_drawers_2","gtstoragedrawers:gtceu_rubber_full_drawers_2");
+    private static final Set<String> MOVABLE = Set.of("gtceu:firebricks","gtceu:tin_single_cable","gtceu:primitive_blast_furnace","minecraft:chest",
+            "storagedrawers:oak_full_drawers_2","gtstoragedrawers:gtceu_rubber_full_drawers_2",
+            "gtceu:bronze_drum","gtceu:steel_drum","gtceu:lv_pump","gtceu:lv_steam_turbine","gtceu:hp_steam_solid_boiler","gtceu:lp_steam_solid_boiler",
+            "gtceu:tin_double_cable","gtceu:tin_quadruple_cable",
+            "gtceu:tin_single_wire","gtceu:tin_double_wire","gtceu:tin_quadruple_wire",  // A cable that carried too much loses its insulation.
+            "gtceu:bronze_normal_fluid_pipe",
+            "gtceu:lv_energy_input_hatch","gtceu:lv_gas_turbine","gtceu:lv_combustion","gtceu:lv_distillery","gtceu:lv_electrolyzer","gtceu:lv_chemical_reactor",
+            "gtceu:lv_miner","gtceu:mv_miner","gtceu:bronze_crate","gtceu:cupronickel_coil_block");  // A miner moves on when its vein is empty.
 
     /** Break one block with a tool that fits, and pick up what it drops. Sneaking keeps a mining hammer to this one block. */
-    private static Map<String,Object> unbuild(ServerPlayer p,Command c) {
-        check(MOVABLE.contains(c.block()),"Not a part that may be taken down");
+    static Map<String,Object> unbuild(ServerPlayer p,Command c) {
+        check(MOVABLE.contains(c.block()) || c.action().equals("ae_remove") && Wiring.ours(c.block()),"Not a part that may be taken down");
         var pos = new BlockPos(c.x(),c.y(),c.z());
         var level = p.serverLevel();
         if (level.getBlockState(pos).isAir()) return Map.of("removed",false,"empty",true);

@@ -3,7 +3,7 @@ from collections import Counter
 from math import ceil
 import time
 
-from planner import PREFERRED, SMELT, requirements
+from planner import PILE, PREFERRED, SMELT, requirements
 from runner import Blocked, Halt
 
 STEEL="gtceu:steel_ingot"
@@ -49,7 +49,7 @@ WORTH = 8  # Smallest load that is worth the walk.
 
 def fed(items):
     """Steel that this load will give."""
-    return min(items[IRON],items[COKE]+items[COAL]//2)
+    return max(0,min(items[IRON],items[COKE]+items[COAL]//2))
 
 
 def shortage(items,batches,coke):
@@ -94,8 +94,10 @@ class Foundry:
     def collect(self,s):
         self.visit(s)
         out=self.driver.port("inspect",s["pos"],"down")
+        # Coke leaves another ash than coal.
+        known={i for r in self.factory.graph.by_item.get(STEEL,[]) if r["type"]==PBF for p in r["out"] for i in p.get("items",[])}
         for row in out["items"]:
-            if row["item"] not in (STEEL,"gtceu:tiny_dark_ash_dust"):
+            if row["item"] not in known:
                 raise Blocked("Unknown output in steel furnace")
             if row["extractable"]:
                 self.driver.transfer("extract",s["pos"],"down",row["item"],row["count"])
@@ -116,7 +118,7 @@ class Foundry:
         start=time.monotonic()
         for _ in range(3):
             if needs[IRON]: self.factory.ensure(IRON,needs[IRON])
-            if needs[COAL]: self.factory.ensure(COAL,needs[COAL])
+            if needs[COAL]: self.route.coal(needs[COAL])  # Cooks for the next furnaces as well. 20 at a time took a minute for each.
             if needs[COKE]: self.factory.ensure(COKE,needs[COKE])
             if not needs-self.factory.stock(): break
         else: raise Blocked("Insufficient iron and coal for the furnace")
@@ -129,13 +131,19 @@ class Foundry:
             elapsed=(time.monotonic()-start)/batches
             self.route.keep(feed_seconds=elapsed)
 
-    def top_up(self):
-        """Fill the furnaces before other long work, so that none of them runs dry in the meantime."""
+    def top_up(self,trips=True):
+        """Fill the furnaces before other long work, so that none of them runs dry in the meantime.
+        Without trips they only get what lies at the base."""
         self.due=time.monotonic()+600  # Also after a failure, so that a missing material is not asked for all the time.
         queue=[(s,*self.collect(s)) for s in self.stations()]
         more=self.forecast-sum(fed(items)+busy for _,items,busy in queue)
+        def spare():
+            """What the furnaces may have. In passing they leave a pile of coal, or nothing else at the base can smelt."""
+            owned=Counter(self.route.owned())
+            if not trips: owned[COAL]=max(-2*owned["gtceu:raw_coal"],owned[COAL]-PILE)
+            return owned
         cold=[(s,items) for s,items,busy in queue if not busy and not fed(items)]
-        if cold and more>=WORTH and (have:=min(more,fed(self.route.owned())))<min(more,FULL_LOAD*len(cold)):
+        if cold and more>=WORTH and (have:=min(more,fed(spare())))<min(more,FULL_LOAD*len(cold)):
             # A trip takes a quarter of an hour. Whatever is here already can smelt in the meantime.
             cold=cold[:max(1,have//WORTH)]
             for i,(s,items) in enumerate(cold):
@@ -161,7 +169,12 @@ class Foundry:
         short=False
         try:
             for item in (COKE,COAL,IRON):
-                if total[item]: self.factory.ensure(item,total[item])
+                n=total[item]
+                if not trips:
+                    owned=spare()
+                    here=owned[item]+2*owned["gtceu:raw_coal"]*(item==COAL)
+                    if here<n: n,short=here,True
+                if n: self.factory.ensure(item,n)
         except Halt: raise
         except Blocked as e:
             print("Not enough iron or coal for every furnace.",e,flush=True)
@@ -170,7 +183,7 @@ class Foundry:
         for s,items,_ in queue:
             loaded=fed(items)
             n=min(FULL_LOAD-loaded,more)
-            if short: n=min(n,fed(items+self.route.owned())-loaded)  # Whatever there is, so that it keeps running.
+            if short: n=min(n,fed(Counter(items)+spare())-loaded)  # Whatever there is, so that it keeps running.
             lots.append(loaded)
             if n<WORTH: continue  # Not worth the walk.
             try: self.load(s,items,loaded+n)

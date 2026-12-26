@@ -1,0 +1,23 @@
+{
+ "about": "Which model plays whom, for worker.py. A key never stands here, only the name of the environment variable that holds it. Copy it to runtime/models.local.json to change it for one computer. An empty model has to be chosen first. Nothing here was ever tried against a real service",
+ "use": {"Lead": "local", "Worker-1": "local", "Worker-2": "local", "Worker-3": "local"},
+ "limits": {"steps": 80, "minutes": 90, "tokens": 1000000, "day_tokens": 10000000, "context": 80000, "letters": 12000, "note": "For one task, day_tokens for one worker and day. Input counts again with every step, also when the service has it cached. context: from this size on a talk starts afresh with a short list of what was done. letters: the longest result a model gets. All our own guesses"},
+ "models": {
+  "claude": {"kind": "claude", "url": "https://api.anthropic.com", "model": "claude-opus-5-6", "key": "ANTHROPIC_API_KEY", "most": 16000,
+   "extra": {"output_config": {"effort": "medium"}, "fallbacks": "default"}, "beta": "server-side-fallback-2026-07-01",
+   "verified": "docs", "link": "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback", "note": "When a safety check declines a request, another Claude model answers. Take out fallbacks and beta to switch that off. The service keeps the data of this model for 30 days"},
+  "gemini": {"kind": "gemini", "url": "https://generativelanguage.googleapis.com/v1beta", "model": "", "key": "GEMINI_API_KEY", "most": 16000,
+   "extra": {}, "verified": false, "link": "https://aistudio.google.com/api-reference/generate-content", "note": "Field names are from the page. The form of functionResponse and the header for the key are not on it. The guide now shows another interface first, called Interactions"},
+  "gpt": {"kind": "openai", "url": "https://api.openai.com/v1", "model": "", "key": "OPENAI_API_KEY", "most": 16000, "most_field": "max_completion_tokens",
+   "extra": {"parallel_tool_calls": false}, "verified": false, "link": "https://developers.openai.com/api/reference/resources/chat", "note": "Field names are from the page. Whether the chosen model takes tools here has to be tried. Its thoughts are not shown by this interface"},
+  "qwen": {"kind": "openai", "url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "", "key": "DASHSCOPE_API_KEY", "most": 8000, "most_field": "max_tokens",
+   "extra": {}, "verified": false, "link": "https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope", "note": "This is the old address. The page names https://WORKSPACE.REGION.maas.aliyuncs.com/compatible-mode/v1 now, and a key only works in its own region"},
+  "deepseek": {"kind": "openai", "url": "https://api.deepseek.com", "model": "deepseek-flash", "key": "DEEPSEEK_API_KEY", "most": 16000, "most_field": "max_tokens", "give_back_thoughts": true,
+   "extra": {}, "verified": "docs", "link": "https://api-docs.deepseek.com/guides/thinking_mode", "note": "Thinks by default, and with tools its thoughts have to go back to it. The other model is deepseek-v4-pro, about 4 times dearer. On 26 December 2026 flash cost 0.15 to 0.30 dollars for a million new tokens in, 0.60 to 1.20 out"},
+  "claude-plan": {"kind": "claude_plan", "model": "claude-opus-5-6", "effort": "medium", "verified": false, "link": "https://code.claude.com/docs/en/headless", "note": "Claude Code (claude.exe), signed in with a plan. Counts against the limits of that plan"},
+  "chatgpt-plan": {"kind": "codex", "model": "gpt-6.2-sol", "effort": "medium", "verified": false, "link": "https://developers.openai.com/codex/noninteractive", "note": "Codex CLI, signed in with ChatGPT. OpenAI recommends keys for automation. codex shows the names of its models with /model"},
+  "google-plan": {"kind": "antigravity", "model": "gemini-helium-medium", "verified": false, "link": "https://antigravity.google/docs/cli/headless", "note": "Antigravity CLI (agy), signed in with the Google account. Gemini CLI has not taken Google AI plans since June 2026. agy models lists the names. Whether a sign-in uses the plan or a key cannot be asked from outside"},
+  "local": {"kind": "openai", "url": "http://127.0.0.1:11434/v1", "model": "", "key": "", "most": 4000, "most_field": "max_tokens",
+   "extra": {}, "verified": false, "note": "Any program with an OpenAI-style address on this computer. The port is a guess"}
+ }
+}

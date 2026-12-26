@@ -1,0 +1,37 @@
+{
+ "about": "Tools of Tinkers' Construct. Numbers from the wiki page Tinkers Tools (version 26426) and the jar of the pack. A bot may choose otherwise when it sees something better in NEI.",
+ "sources": ["https://wiki.gtnewhorizons.com/wiki/Tinkers_Tools", "questbook:Tier 0.5 - Steam/0:741", "questbook:Tier 1 - LV/0:1863", "guide:changelog/qol/tinkers_stacks"],
+ "maker": "One bot makes the new tools and parts for all. Everybody repairs and upgrades the own tools.",
+ "ages": ["stone", "steam", "lv", "mv", "hv", "ev", "iv", "luv"],
+ "heads": [
+  {"name": "flint", "age": "stone", "durability": 113, "speed": 4.0, "mines": 1, "made": "part builder"},
+  {"name": "bronze", "age": "stone", "durability": 285, "speed": 6.5, "mines": 4, "made": "smeltery and casting table"},
+  {"name": "steel", "age": "steam", "durability": 300, "speed": 7.0, "mines": 5, "made": "smeltery and casting table"},
+  {"name": "obzinite", "age": "steam", "durability": 413, "speed": 7.9, "mines": 6, "made": "smeltery and casting table"},
+  {"name": "cobalt", "age": "lv", "durability": 600, "speed": 11.0, "mines": 8, "made": "smeltery and casting table"},
+  {"name": "vanadium steel", "age": "mv", "durability": 1440, "speed": 18.0, "mines": 5, "made": "MV extruder with the same cast"},
+  {"name": "vibrant alloy", "age": "hv", "durability": 3036, "speed": 18.0, "mines": 6, "made": "MV extruder with the same cast"},
+  {"name": "ademic steel", "age": "ev", "durability": 4608, "speed": 12.0, "mines": 6, "made": "MV extruder with the same cast"},
+  {"name": "HSS-E", "age": "iv", "durability": 7680, "speed": 32.0, "mines": 8, "made": "MV extruder with the same cast"}
+ ],
+ "rods": [["bronze", "stone", 1.25], ["steel", "steam", 1.3], ["magnetic iron", "lv", 1.5], ["cobalt", "lv", 1.75], ["vanadium steel", "mv", 2.5], ["damascus steel", "mv", 5.0], ["HSS-E", "iv", 6.5]],
+ "kinds": {
+  "Pickaxe": {"parts": ["pickaxe head", "tool rod", "binding"], "station": "tool station", "from": "stone", "until_forge": true, "for": "everybody until the tool forge stands"},
+  "Hammer": {"parts": ["hammer head", "tough rod", "large plate", "large plate"], "station": "tool forge", "from": "steam", "for": "everybody. Sneak for a single block, so it is the pickaxe as well"},
+  "Broadsword": {"parts": ["sword blade", "tool rod", "guard"], "station": "tool station", "from": "stone", "for": "everybody", "weapon": true},
+  "Crossbow": {"parts": ["crossbow limb", "crossbow body", "bowstring", "tough binding"], "station": "tool forge", "from": "steam", "for": "who fights. Bolts too: bolt tip cast onto a tool rod, then fletching", "roles": ["outside"], "weapon": true},
+  "LumberAxe": {"parts": ["broad axe head", "tough rod", "large plate", "tough binding"], "station": "tool forge", "from": "steam", "for": "only who fells trees", "roles": ["outside"]},
+  "Cleaver": {"parts": ["large sword blade", "tough rod", "large plate", "tough rod"], "station": "tool forge", "from": "hv", "for": "one for the team, for the skulls of wither skeletons", "roles": ["outside"], "weapon": true}
+ },
+ "adds": {
+  "about": "In this order, one at a time, while a modifier is free. id is what goes into the station, most is when it is full. A whole stack goes in at once.",
+  "dig": [{"what": "lapis", "id": "minecraft:dye:4", "most": 450, "why": "Fortune: more crushed ore from each block"}, {"what": "redstone", "id": "minecraft:redstone", "most": 150, "why": "Speed. 50 fill one modifier"}, {"what": "moss", "id": "TConstruct:materials:6", "most": 1, "why": "Ball of moss: mends itself"}],
+  "fight": [{"what": "modattack", "id": "minecraft:quartz", "most": 144, "why": "Sharpness. 72 fill one modifier"}, {"what": "lapis", "id": "minecraft:dye:4", "most": 450, "why": "Looting"}],
+  "shoot": [{"what": "redstone", "id": "minecraft:redstone", "most": 150, "why": "Loads faster, down to a quarter second"}, {"what": "lapis", "id": "minecraft:dye:4", "most": 450, "why": "Looting"}]
+ },
+ "repair": {"at": 0.25, "trip": 0.6, "part": 1.0, "why": "One repair with much material wears the tool less than many small ones. The material is that of the head. A part can only be changed on a tool that is whole"},
+ "better": 1.4,
+ "void": {"lv": "Voiding drop filter: RandomThings:dropFilter:1 with an item filter inside. Put cobblestone, dirt, gravel and plain stone dust in, never an ore. It throws them away when they are picked up", "before": "The command trash after each layer"},
+ "bags": {"stone": "Forestry backpack for the trip: miner's for ore, digger's for dirt and gravel, forester's for wood, hunter's for drops. 15 stacks, fills itself", "lv": "Adventure backpack: 48 slots, and it repairs and changes tools like a crafting station", "hv": "Compressed chest: it keeps its content when an axe breaks it, so it goes along to a far mine"},
+ "unverified": ["Which numbers the forge gives for a tool of several materials. The tool itself shows it", "The ID of the ball of moss", "Whether quartz counts 72 for one modifier on every weapon"]
+}

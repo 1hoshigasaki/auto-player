@@ -16,10 +16,10 @@ import bank
 import oven
 import runner
 import smelting
-from planner import BENCH, CRAFT, FURNACE, HOMEGROWN, SMELT, TOOLS, Factory, Graph, choose, requirements
+from planner import BENCH, CRAFT, FURNACE, HAMMER, HOMEGROWN, SMELT, TOOLS, Factory, Graph, choose, requirements
 from progress import BOILER, BRICKS, COMPRESSOR, FULL, PBF, STEEL, Progress, structure
 from quests import Book
-from runner import Blocked, Driver, Halt
+from runner import Astray, Blocked, Driver, Halt
 from test_production import Clock
 
 LIVE='''
@@ -119,6 +119,9 @@ NEW=("claim","loadout","longmine","discard")
 FULL_SET=(*NEW,"shaft","axe","tunnel","patient")
 FULL_SET=(*FULL_SET,"crafts")
 PICK="minecraft:iron_pickaxe"
+
+
+LOG="gtceu:rubber_log"
 
 
 class Machine:
@@ -979,6 +982,29 @@ class TestRoute(TestCase):
         works.load=short
         works.top_up()
 
+    def test_the_bag_is_tidied_without_a_digging_tool(self):
+        """The last hammer broke on a coal trip. 320 raw graphite then stayed in the bag and nothing else fitted."""
+        for settled,wanted in ((True,[{"gtceu:raw_graphite":320}]),(False,[])):
+            stored=[]
+            route=SimpleNamespace(shed=lambda: None,storing=False,gathering=False,wanted=set(),idle=set(),store=stored.append,
+                driver=SimpleNamespace(features={"longmine"},state=lambda: dict(items=[dict(slot=n) for n in range(35)])),
+                depot=SimpleNamespace(done=lambda: settled),oil=SimpleNamespace(kept={"gtceu:lv_pump"}),
+                factory=SimpleNamespace(digger=lambda t: None,stock=lambda: Counter({"gtceu:raw_graphite":320,"gtceu:lv_pump":1}),crowded=lambda: True,
+                                        graph=SimpleNamespace(by_item={}),shovel="s"))
+            progress.Progress.tidy(route,True)
+            self.assertEqual(stored,wanted)
+
+    def test_a_liquid_in_a_cell_is_not_sixteen_slots_of_junk(self):
+        """Nine stacks of copper stayed in a full bag, because 1000 mB of naphtha seemed to make room enough."""
+        stored,copper=[],"minecraft:copper_ingot"
+        route=SimpleNamespace(shed=lambda: None,storing=False,gathering=False,wanted={copper},idle=set(),store=stored.append,
+            driver=SimpleNamespace(features={"longmine"},state=lambda: dict(items=[dict(slot=n) for n in range(36)])),
+            depot=SimpleNamespace(done=lambda: True),oil=SimpleNamespace(kept=()),
+            factory=SimpleNamespace(digger=lambda t: "h",stock=lambda: Counter({copper:576,"~gtceu:naphtha":1000}),crowded=lambda: True,
+                                    graph=SimpleNamespace(by_item={}),shovel="s"))
+        progress.Progress.tidy(route,True)
+        self.assertEqual(stored,[{copper:576}])
+
     def test_a_broken_hammer_does_not_strand_the_bot_in_a_mine(self):
         world=World(self.clock,START,features=FULL_SET)
         driver=Driver(world,50)
@@ -1000,6 +1026,52 @@ class TestRoute(TestCase):
         world.pos=[0,63,0]  # On the surface it is something else.
         driver.do=lambda *a,**k: (_ for _ in ()).throw(Blocked("Walk failed at the river"))
         with self.assertRaisesRegex(Blocked,"river"): driver.walk([-94,64,22],recover=True)
+
+    def test_slipping_at_the_shore_gets_a_second_try(self):
+        world=World(self.clock,START,features=FULL_SET)
+        driver=self.open(world).driver
+        for fails,filled in ((2,4),(3,0)):
+            steps,left=[],[fails]
+            def do(action,**a):
+                if action=="survey": return dict(water=[1,63,1])
+                if action=="return" and left[0]:
+                    left[0]-=1
+                    raise Blocked("Walk failed at [1, 63, 2]. Destination reached")
+                steps.append(action)
+                if action=="bucket":
+                    world.bag["minecraft:water_bucket"]+=1
+                    if steps.count("bucket")==4: raise Blocked("Bucket did not fill")  # It did, only later than the answer.
+            with patch.object(driver,"do",do):
+                if filled: driver.draw(4)
+                else:
+                    with self.assertRaises(Blocked): driver.draw(4)
+            self.assertEqual(steps.count("bucket"),filled)
+
+    def test_no_way_through_a_shaft_from_the_open(self):
+        """A shaft on a hill starts above the plain beside it. Underground the ladders are the way up."""
+        world=World(self.clock,START,features=FULL_SET)
+        driver=self.open(world).driver
+        driver.shafts=[dict(top=[-6,85,30],bottom=[-6,62,30])]
+        for ground,used in ((64,[]),(85,[[-6,62,30],[-6,85,30]])):
+            went,world.pos=[],[-42,63,37]
+            def do(action,**a):
+                if action=="probe": return dict(top=[-42,ground,37])
+                went.append([a[k] for k in "xyz"])
+            with patch.object(driver,"do",do): driver.surface()
+            self.assertEqual(went,used)
+        went,plain=[],world.state
+        def stuck(action,**a):
+            went.append(action)
+            raise Blocked("Walk failed")
+        for sky,tries in ((True,0),(False,1),(False,1)):  # The bridge knows better, and a lost shaft is tried once.
+            with patch.object(driver,"do",stuck),patch.object(driver,"state",lambda: {**plain(),"open":sky}): driver.surface()
+            self.assertEqual(len(went),tries)
+        driver.shafts=[dict(top=[-13,97,51],bottom=[-13,15,51])]
+        for y,rides in ((80,0),(30,2)):  # Just below the top under a tree, and deep in the mine.
+            went.clear()
+            with patch.object(driver,"do",lambda action,**a: went.append(action)), \
+                 patch.object(driver,"state",lambda: {**plain(),"pos":[-10,y,50],"open":False}): driver.surface()
+            self.assertEqual(len(went),rides)
 
     def test_a_worn_out_file_counts_as_gone(self):
         """GregTech refused a file with three uses left, and the bot kept trying with it."""
@@ -1039,6 +1111,17 @@ class TestRoute(TestCase):
         works.top_up()
         self.assertEqual(steps[:5],[(0,28),(1,27),(2,27),(3,27),"trip"])
         self.assertEqual([foundry.fed(i) for i in inside.values()],[64]*4)
+        # A round between two parts of a job never starts a trip. What lies at the base is loaded all the same.
+        for i in inside.values(): i.clear()
+        chest.clear()
+        chest.update({iron:50,coal:foundry.PILE+4})
+        steps.clear()
+        works.top_up(trips=False)
+        self.assertEqual((steps,chest[coal]),([],foundry.PILE+4))  # A pile stays there for everything else that has to be smelted.
+        chest[coal]=foundry.PILE+40
+        works.top_up(trips=False)
+        self.assertNotIn("trip",steps)
+        self.assertEqual(sum(foundry.fed(i) for i in inside.values()),20)
 
     def test_steel_for_the_next_machine_is_started_first(self):
         world=World(self.clock,START,features=FULL_SET)
@@ -1046,7 +1129,8 @@ class TestRoute(TestCase):
         class Works:
             forecast,filled,due=0,[],0
             def stations(self): return [1,2]
-            def top_up(self): self.filled.append(self.forecast)
+            def top_up(self,trips): self.filled.append(self.forecast),self.trips.append(trips)
+            trips=[]
         route.go_home=lambda: None
         route.steel_ahead=26
         route.start_steel("gtceu:lv_wiremill")  # No steel works yet.
@@ -1056,7 +1140,7 @@ class TestRoute(TestCase):
         self.assertEqual(route.foundry.filled,[512])  # A stock for later, not only what the plan knows of.
         world.bag["gtceu:steel_ingot"]=200
         route.rounds()
-        self.assertEqual(route.foundry.filled,[512,312])
+        self.assertEqual((route.foundry.filled,route.foundry.trips),([512,312],[True,False]))  # Only for steel that a plan waits for.
         route.foundry.due=self.clock.now+500
         route.rounds()
         world.bag["gtceu:steel_ingot"]=512
@@ -1066,6 +1150,17 @@ class TestRoute(TestCase):
         world.bag["gtceu:steel_ingot"]=0
         route.rounds()  # Not in the middle of an errand.
         self.assertEqual(route.foundry.filled,[512,312])
+
+    def test_trees_out_of_reach_are_not_tried_twice(self):
+        world=World(self.clock,START,features=FULL_SET)
+        factory=self.open(world).factory
+        factory.farm=None
+        def lost(*a): raise Astray("Mining search exceeded 180 blocks")
+        factory.dig=lost
+        factory.look=lambda: factory.spots.update({LOG:[8,64,8]}) or dict(ores={LOG:6},tiers={LOG:0},spots=dict(factory.spots))
+        with self.assertRaises(Astray): factory.collect(LOG,4,())
+        self.assertEqual(factory.failed_ores,{LOG:[[8,64,8]]})
+        self.assertEqual(factory.visible(factory.look(),LOG,LOG),[])
 
     def test_used_up_places_are_remembered_and_the_search_widens(self):
         world=World(self.clock,START,features=FULL_SET)
@@ -1083,7 +1178,7 @@ class TestRoute(TestCase):
         route.factory.home=[0,64,0]
         self.assertEqual(route.factory.failed_ores,{clay:[[8,56,8]]})
         self.assertEqual(route.factory.search(nothing,clay),[])
-        self.assertLess(world.sent["scout"]-first,4)
+        self.assertLess(world.sent["scout"]-first,24)  # Only new ground, not the ring again.
         before=world.sent["scout"]
         self.assertEqual(route.factory.search(nothing),[])  # Ore is looked for everywhere again.
         self.assertGreaterEqual(world.sent["scout"]-before,16)
@@ -1129,6 +1224,20 @@ class TestRoute(TestCase):
         made.clear()
         self.open(world,steel=world.bag[STEEL]+4).run()
         self.assertFalse([r for r in made if "pickaxe" in r])
+
+    def test_no_deep_shaft_with_a_mining_hammer(self):
+        """A ladder shaft 80 blocks down took four minutes, a tunnel to the same depth 50 seconds."""
+        for hammer,down,digs in ((1,50,False),(1,28,True),(0,50,True)):
+            with self.subTest(hammer=hammer,down=down):
+                asked=[]
+                def do(action,**a):
+                    asked.append(action)
+                    raise Blocked("far enough")
+                route=SimpleNamespace(no_shaft=set(),driver=SimpleNamespace(state=lambda: dict(pos=[0,64,0]),shafts=[],features={"tunnel","shaft"},do=do,hop=lambda *a: None),
+                    factory=SimpleNamespace(spots={"g:ore":[40,64-down,0]},home=[0,64,0],striker=Factory.striker,single=True,stock=lambda: Counter({HAMMER:hammer}),stations={},ensure=lambda *a: None,
+                                            graph=SimpleNamespace(expand=lambda *a: dict(unresolved={},raw=Counter()))),log=SimpleNamespace(event=lambda *a,**k: None))
+                Progress.descend(route,"g:ore",64,())
+                self.assertEqual(asked==["probe"],digs)
 
     def test_towers_out_of_a_flooded_pit(self):
         world=World(self.clock,START,features=(*FULL_SET,"climb"))
@@ -1190,6 +1299,23 @@ class TestRoute(TestCase):
         route.exhume()
         self.assertEqual(seen,[("hop",-173,254),("dive",52)])
 
+    def test_a_grave_it_never_came_near_gets_another_try(self):
+        """Vines in a lake held the worker 80 blocks away, and that counted as the only try."""
+        world=World(self.clock,START,features=(*FULL_SET,"climb","dive"))
+        route=self.open(world)
+        driver,seen=route.driver,[]
+        snapshot,grave=driver.state,[world.pos[0]+90,52,world.pos[2]]
+        driver.state=lambda: dict(snapshot(),death=grave)
+        def fail(*a,**k): raise Blocked("No open way to the grave from here")
+        driver.hop=driver.walk=fail
+        driver.do=lambda action,**a: seen.append(action) or fail()
+        for _ in range(5): route.exhume()
+        self.assertEqual(len(seen),6)  # Two places in each of three tries.
+        near=[world.pos[0]+9,52,world.pos[2]]
+        driver.state=lambda: dict(snapshot(),death=near)
+        for _ in range(3): route.exhume()
+        self.assertEqual(len(seen),8)  # That close it is the grave itself, so once is enough.
+
     def test_digs_through_a_swamp_when_walking_fails(self):
         world=World(self.clock,START,features=(*FULL_SET,"climb","trek"))
         world.pos=[72,64,178]
@@ -1206,6 +1332,23 @@ class TestRoute(TestCase):
         driver.hop(-27,65)
         self.assertEqual(world.pos[::2],[-27,65])
         self.assertEqual(seen,["scout","trek"])
+
+    def test_goes_around_when_even_digging_gets_nowhere(self):
+        """Under mangroves it hung for ten minutes, and 40 blocks to the side was open water."""
+        world=World(self.clock,START,features=(*FULL_SET,"climb","trek"))
+        world.pos=[-83,62,301]
+        driver,seen=Driver(world,50),[]
+        def swamp(action,**a):
+            seen.append(action)
+            if world.pos[0]>-100 and (action=="trek" or a["z"]<250): raise Blocked("Walk failed at [-83, 62, 301]. Stuck for 45 seconds at -83, 62, 301")
+            if action=="scout" and a["x"]>-83: raise Blocked("Walk failed at [-83, 62, 301]. Baritone stopped before reaching the target")
+            world.pos=[a["x"],62,a["z"]]
+            return {}
+        driver.do=swamp
+        driver.hop(-91,157)
+        self.assertEqual(world.pos[::2],[-91,157])
+        self.assertEqual(seen[:2],["scout","trek"])
+        self.assertLessEqual(len(seen),5)
 
     def test_leaves_a_shaft_sideways_before_mining(self):
         world=World(self.clock,START,features=FULL_SET)
@@ -1233,6 +1376,7 @@ class TestRoute(TestCase):
         do,logs=driver.do,{}
         spots=[dict(pos=[-60+5*i,64,40],stand=[-61+5*i,64,40]) for i in range(8)]
         def farm(action,**a):
+            if action=="place" and "sapling" not in a["item"]: return do(action,**a)
             if action in ("place","mine","grove"): sent.append((action,a))
             if action=="trash":
                 world.bag[a["item"]]-=a["count"]
@@ -1264,11 +1408,16 @@ class TestRoute(TestCase):
         self.clock.now+=600
         self.assertFalse(route.grove.harvest("gtceu:sticky_resin",16))
         self.clock.now+=600
+        # The axe was left at the base for a haul. It comes along first.
+        world.bag["gtceu:iron_axe"]=1
+        route.store({"gtceu:iron_axe":1})
+        self.assertFalse(world.bag["gtceu:iron_axe"])
         logs["gtceu:rubber_log"]=20
         sent.clear()
         route.factory.gather("gtceu:rubber_log",16,())
         self.assertEqual([a for op,a in sent if op=="mine"],[dict(block="gtceu:rubber_log",count=20)])
         self.assertEqual(sum(op=="place" for op,_ in sent),2)
+        self.assertTrue(world.bag["gtceu:iron_axe"])
         HOMEGROWN["wood"]="minecraft:oak"
 
     def test_coke_oven_is_closed_and_its_coke_goes_into_steel(self):
@@ -1444,7 +1593,7 @@ class TestRoute(TestCase):
         self.assertTrue(campaign.steel_ready())
         stages=[name for name,_,_ in campaign.stages()]
         self.assertLess(stages.index("steel"),stages.index(progress.CIRCUIT))
-        self.assertEqual(stages[-1],"gtceu:hv_macerator")
+        self.assertEqual(stages[-1],"gtceu:advanced_integrated_circuit")
         self.assertEqual(stages.count(progress.CIRCUIT),1)
 
     def test_iron_stop_and_remaining_steel_plan(self):
@@ -1466,6 +1615,23 @@ class TestRoute(TestCase):
         self.assertEqual(world.bag[STEEL],5)
         self.assertEqual(len(route.foundry.stations()),1)
         self.assertEqual(world.bag["gtceu:tiny_dark_ash_dust"],10)
+
+    def test_coke_leaves_another_ash(self):
+        """The ash of coke stopped every round, so three of the four blast furnaces were not looked after."""
+        from foundry import Foundry
+        row=lambda i: dict(item=i,count=3,extractable=True)
+        recipes=[dict(type=t,out=[dict(items=[STEEL]),dict(items=[ash])]) for t,ash in ((PBF,"gtceu:tiny_dark_ash_dust"),(PBF,"gtceu:ash_dust"),("x","g:slag"))]
+        for item,fine in (("gtceu:ash_dust",True),("g:slag",False)):
+            taken=[]
+            foundry=Foundry.__new__(Foundry)
+            foundry.visit,foundry.forecast=lambda s: dict(items=[]),0
+            foundry.factory=SimpleNamespace(graph=SimpleNamespace(by_item={STEEL:recipes}),demand=Counter())
+            foundry.driver=SimpleNamespace(port=lambda *a: dict(items=[row(STEEL),row(item)]),transfer=lambda *a: taken.append(a[3]))
+            if fine:
+                foundry.collect(dict(pos=[0,0,0]))
+                self.assertEqual(taken,[STEEL,item])
+            else:
+                with self.assertRaisesRegex(Blocked,"Unknown output"): foundry.collect(dict(pos=[0,0,0]))
 
     def test_interrupted_anywhere_then_resumed(self):
         """Stop after every few commands, as F8 would, and start a new process each time."""

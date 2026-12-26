@@ -68,6 +68,31 @@ class SmeltingTests(TestCase):
         self.assertEqual(self.world.bag[GOETHITE],0)
         self.assertEqual(len(self.world.lanes),6)
 
+    def test_a_load_is_left_alone_and_collected_later(self):
+        """Copper kept the bot at the furnaces for 100 seconds at a time, while a machine had long been done."""
+        route=self.open()
+        r=next(iter(route.factory.graph.options(IRON,self.world.bag,{})))
+        start,ore=self.clock.now,self.world.bag[GOETHITE]
+        self.assertTrue(route.smeltery.process(r,IRON,48,(),leave=True))
+        self.assertLess(self.clock.now-start,40)  # With building the furnaces. Cooking takes 80.
+        self.assertEqual((self.world.bag[IRON],self.world.bag[GOETHITE],route.owned()[IRON]),(0,ore-48,48))
+        route.smeltery.collect()
+        self.assertEqual(self.world.bag[IRON],0)  # Not done yet, and nobody needs it.
+        self.clock.now=route.data["pot"]["due"]
+        route.smeltery.collect()
+        self.assertEqual((self.world.bag[IRON],route.data["pot"],route.owned()[IRON]),(48,None,48))
+
+    def test_metal_from_a_load_that_is_needed_early(self):
+        route=self.open()
+        r=next(iter(route.factory.graph.options(IRON,self.world.bag,{})))
+        route.smeltery.process(r,IRON,48,(),leave=True)
+        self.clock.now+=70
+        route.smeltery.collect(IRON)
+        self.assertEqual(self.world.bag[IRON]+self.world.bag[GOETHITE],48)
+        self.assertGreater(self.world.bag[IRON],20)
+        route.factory.ensure(IRON,48)
+        self.assertEqual(self.world.bag[IRON],48)
+
     def test_works_from_the_other_side_when_the_spot_is_built_over(self):
         route=self.open()
         row=[[-70,y,z] for y in (64,65) for z in (12,14,13)]

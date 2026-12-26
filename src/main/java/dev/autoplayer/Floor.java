@@ -26,13 +26,13 @@ final class Floor extends AbstractSchematic {
     static List<Item> items() { return FILL.stream().map(Block::asItem).filter(i -> i instanceof BlockItem).toList(); }
 
     static final int WIDE = 2, FAR = 64;
-    /** A square from its lowest corner, or a strip two blocks wide that starts at a cell and runs to one side. */
+    /** A square from its lowest corner, or a strip two blocks wide that starts at a cell and runs to one side. A square towards DOWN is soil for trees. */
     record Area(BlockPos corner,int width,int depth,Direction way) {
         static Area of(Command c) {
             var at = new BlockPos(c.x(),c.y(),c.z());
             var way = Direction.byName(c.side());
             int n = c.count();
-            if (way==Direction.UP) {
+            if (way==Direction.UP || way==Direction.DOWN) {
                 check(n);
                 return new Area(at,n,n,way);
             }
@@ -41,8 +41,10 @@ final class Floor extends AbstractSchematic {
             var corner = way.getAxisDirection()==Direction.AxisDirection.POSITIVE ? at : at.relative(way,n-1);
             return new Area(corner,x ? n : WIDE,x ? WIDE : n,way);
         }
-        boolean strip() { return way!=Direction.UP; }
-        Map<String,Object> gaps(Level world) { return Floor.gaps(world,corner,width,depth); }
+        boolean strip() { return way.getAxis().isHorizontal(); }
+        boolean soil() { return way==Direction.DOWN; }
+        List<Item> items() { return soil() ? List.of(Blocks.DIRT.asItem()) : Floor.items(); }
+        Map<String,Object> gaps(Level world) { return Floor.gaps(world,corner,width,depth,soil()); }
         void verify(Level world) { Floor.verify(world,corner,width,depth); }
         Map<String,Object> report(Level world) {
             if (!strip()) return gaps(world);
@@ -75,11 +77,16 @@ final class Floor extends AbstractSchematic {
         private static boolean level(Level world,BlockPos cell) { return Math.abs(top(world,cell))<=1; }
     }
 
-    Floor(Area area) { super(area.width(),1+HEADROOM,area.depth()); }
+    private final boolean soil;
+    Floor(Area area) {
+        super(area.width(),1+HEADROOM,area.depth());
+        soil = area.soil();
+    }
 
     @Override
     public BlockState desiredState(int x,int y,int z,BlockState now,List<BlockState> held) {
         if (y>0) return now.isAir() ? now : Blocks.AIR.defaultBlockState();
+        if (soil) return now.is(BlockTags.DIRT) ? now : Blocks.DIRT.defaultBlockState();
         if (laid(now)) return now;
         // Take whatever rock is in the bag.
         for (var state : held) if (state!=null && FILL.contains(state.getBlock())) return state;
@@ -102,13 +109,13 @@ final class Floor extends AbstractSchematic {
     }
 
     /** How much is still to do, or a refusal when something other than nature is in the way. */
-    private static Map<String,Object> gaps(Level world,BlockPos corner,int width,int depth) {
+    private static Map<String,Object> gaps(Level world,BlockPos corner,int width,int depth,boolean soil) {
         int missing=0, above=0;
         for (int x=0;x<width;x++) for (int z=0;z<depth;z++) for (int y=0;y<=HEADROOM;y++) {
             var pos=corner.offset(x,y,z);
             if (!world.hasChunkAt(pos)) throw new IllegalArgumentException("The platform area is not loaded");
             var state=world.getBlockState(pos);
-            if (y==0 ? laid(state) : state.isAir()) continue;
+            if (y==0 ? soil ? state.is(BlockTags.DIRT) : laid(state) : state.isAir()) continue;
             if (y==0) missing++;
             else above++;
         }

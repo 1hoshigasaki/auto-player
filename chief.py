@@ -4,7 +4,7 @@ The model only ever returns the number of an option, so it cannot invent a comma
 """
 from collections import Counter
 
-from planner import SMELT, TOOLS, METALS, GEMS, MILESTONES, powered, refined
+from planner import DEEP, SMELT, TOOLS, METALS, GEMS, MILESTONES, powered, refined
 
 STACK=64
 TIERS=("lv","mv","hv")
@@ -12,7 +12,8 @@ WHOLE=("_hull","_casing","_hatch","_bus","_furnace","_block","_boiler","_turbine
 POWERED=("gtceu:bender","gtceu:wiremill","gtceu:assembler","gtceu:alloy_smelter","gtceu:polarizer","gtceu:macerator","gtceu:extractor","gtceu:electric_blast_furnace","gtceu:circuit_assembler")
 STEEL_GOALS=(512,256,384,768)  # The furnaces are slow, so they work ahead all the time.
 SPARE_STEAM=15000  # One full tank. A glass tube takes 5000, so 58 spare ones kept the bot waiting for hours.
-SPARE_TIME=120  # Seconds that spare parts may add at one machine.
+SPARE_TIME=600  # Seconds that spare parts may add at one machine. They are only made while another one runs.
+STOCK=4*STACK  # Most of a part to have for the stages to come.
 
 
 class Chief:
@@ -43,6 +44,17 @@ class Chief:
         self.future=Counter()
         for job in plan["jobs"]: self.future[job["item"]]+=job["made"]
         self.parts=self.common_parts()
+        self.factory.coming=self.coming(plan)
+
+    def coming(self,plan):
+        """What electric machines have to make for all of it. The busiest one sets the pace, so its parts come first.
+        Not the steam machines on the lawn. Their boilers take minutes to fill, and the job itself would wait for that."""
+        stations,busy,kinds=self.factory.stations,Counter(),{}
+        for j in plan["jobs"]:
+            if j["type"] not in stations or j["type"]==SMELT or "control" in stations[j["type"]] or stations[j["type"]].get("slow"): continue
+            busy[j["type"]]+=j["batches"]*self.factory.graph.by_id[j["recipe"]].get("ticks",0)
+            if j["item"] not in METALS and j["item"] not in GEMS and not j["item"].endswith((*WHOLE,*TOOLS)): kinds.setdefault(j["item"],j["type"])
+        return {i: self.future[i] for i in sorted(kinds,key=lambda i: -busy[kinds[i]])}
 
     def common_parts(self):
         """What the tier after this one is made of. Parts it needs again and again are worth making by the stack."""
@@ -70,7 +82,7 @@ class Chief:
         extras=Counter()
         # Half of the metal stays for tools and the blast furnaces. Using it all up sends the bot mining in the middle of a job.
         half=Counter({k:n//2 if k in METALS or refined(k) else n for k,n in owned.items()})
-        base=graph.expand(goals,1,half,stations,limit=600)
+        base=graph.expand(goals,1,half,stations,limit=DEEP)
         def steam(plan):
             """What the small steam machines need for it. Each has a single boiler that makes 30 to 100 mB a second."""
             return sum(j["batches"]*2*graph.by_id[j["recipe"]]["ticks"]*max((e.get("eu",0) for e in graph.by_id[j["recipe"]].get("tickIn",[])),default=0)
@@ -83,14 +95,18 @@ class Chief:
                 if j["type"]==SMELT: busy[SMELT]+=j["batches"]*graph.by_id[j["recipe"]].get("ticks",200)/20/furnaces
                 elif j["type"] in stations: busy[j["type"]]+=j["batches"]*graph.by_id[j["recipe"]].get("ticks",0)/20*stations[j["type"]].get("slow",1)
             return max(busy.values(),default=0)
+        def alone(plan):
+            """What the blast furnace still has to do. It is so slow that the job at hand would always wait for the spare parts."""
+            return sum(j["batches"]*graph.by_id[j["recipe"]].get("ticks",0) for j in plan["jobs"] if stations.get(j["type"],{}).get("apart"))
         def free(more):
-            trial=graph.expand({**goals,**more},1,half,stations,limit=600)
+            trial=graph.expand({**goals,**more},1,half,stations,limit=DEEP)
+            if alone(trial)>alone(base): return False
             if steam(trial)-steam(base)>SPARE_STEAM or longest(trial)-longest(base)>SPARE_TIME: return False
             return not (trial["raw"]-base["raw"] or trial["unresolved"]-base["unresolved"])
         for item,n in now.items():
             if item in goals or item in METALS or item in GEMS or item.endswith((*TOOLS,"_ingot","_bucket")): continue
             batch=self.batch(item)
-            most=max(batch,min(self.future[item],STACK))-n
+            most=max(batch,min(self.future[item],STOCK))-n
             if most<1: continue
             low,high=0,most  # Largest amount that costs nothing extra. Keep the ones already chosen.
             while low<high:

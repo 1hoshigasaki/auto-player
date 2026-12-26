@@ -1,5 +1,8 @@
 package dev.autoplayer;
 
+import com.gregtechceu.gtceu.api.capability.IControllable;
+import com.gregtechceu.gtceu.api.cover.CoverDefinition;
+import com.gregtechceu.gtceu.api.item.IComponentItem;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
@@ -8,6 +11,8 @@ import com.gregtechceu.gtceu.api.machine.feature.IAutoOutputItem;
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMaintenanceMachine;
 import com.gregtechceu.gtceu.api.machine.trait.NotifiableItemStackHandler;
 import com.gregtechceu.gtceu.api.pipenet.IPipeNode;
+import com.gregtechceu.gtceu.common.cover.ConveyorCover;
+import com.gregtechceu.gtceu.common.item.CoverPlaceBehavior;
 import com.gregtechceu.gtceu.common.item.IntCircuitBehaviour;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 import net.minecraft.core.BlockPos;
@@ -64,6 +69,12 @@ final class Plant {
         throw new IllegalArgumentException("Need a "+type.name);
     }
 
+    /** A screwdriver lets a machine take goods in where it puts them out. */
+    private static boolean both(ServerPlayer p,boolean already) {
+        if (!already) ToolHelper.damageItem(tool(p,GTToolType.SCREWDRIVER),p);
+        return true;
+    }
+
     static Map<String,Object> run(ServerPlayer p,Command c) {
         var pos = new BlockPos(c.x(),c.y(),c.z());
         check(reachable(p,pos),"Machine must be visible and within reach");
@@ -81,9 +92,34 @@ final class Plant {
                     check(machine.getFrontFacing()==side,"The block did not turn");
                     ToolHelper.damageItem(wrench,p);
                 }
+                // Placed from above, a controller lies on its back and stays upside down when its front turns. Then it never forms.
+                if (side.getAxis().isHorizontal() && machine instanceof com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine heart
+                        && heart.getUpwardsFacing()!=Direction.NORTH) {
+                    tool(p,GTToolType.WRENCH);
+                    heart.setUpwardsFacing(Direction.NORTH);
+                }
                 return Map.of("front",side.getName(),"pos",xyz(pos));
             }
             case "maintain" -> { return maintain(p,machine); }
+            case "cover" -> { return cover(p,machine,side,item(c.block())); }
+            case "uncover" -> {
+                if (machine.getCoverContainer().getCoverAtSide(side)!=null) {
+                    var crowbar = tool(p,GTToolType.CROWBAR);
+                    check(machine.getCoverContainer().removeCover(side,p),"The cover does not come off");
+                    ToolHelper.damageItem(crowbar,p);
+                }
+                return Map.of("side",side.getName(),"pos",xyz(pos));
+            }
+            case "toggle" -> {  // What a soft mallet does. A paused machine keeps its progress.
+                check(machine instanceof IControllable,"This block has no switch");
+                var control = (IControllable) machine;
+                if (control.isWorkingEnabled()!=(c.count()>0)) {
+                    var mallet = tool(p,GTToolType.SOFT_MALLET);
+                    control.setWorkingEnabled(c.count()>0);
+                    ToolHelper.damageItem(mallet,p);
+                }
+                return Map.of("on",control.isWorkingEnabled());
+            }
             case "circuit" -> {
                 check(ConfigHolder.INSTANCE.machines.ghostCircuit,"This pack needs a real programmed circuit");
                 check(Machines.call(machine,"getCircuitInventory") instanceof NotifiableItemStackHandler,"No circuit slot");
@@ -99,6 +135,7 @@ final class Plant {
                 var out = (IAutoOutputItem) machine;
                 out.setOutputFacingItems(side);
                 out.setAutoOutputItems(true);
+                if (Wiring.feeds(p.serverLevel(),pos,side)) out.setAllowInputFromOutputSideItems(both(p,out.isAllowInputFromOutputSideItems()));
                 ToolHelper.damageItem(wrench,p);
                 return Map.of("side",c.side());
             }
@@ -109,10 +146,31 @@ final class Plant {
                 var out = (IAutoOutputFluid) machine;
                 out.setOutputFacingFluids(side);
                 out.setAutoOutputFluids(true);
+                if (Wiring.feeds(p.serverLevel(),pos,side)) out.setAllowInputFromOutputSideFluids(both(p,out.isAllowInputFromOutputSideFluids()));
                 ToolHelper.damageItem(wrench,p);
                 return Map.of("side",c.side());
             }
         }
+    }
+
+    /** Put a cover from the bag on one side, like a click on the matching part of the grid. A conveyor starts out exporting. */
+    private static Map<String,Object> cover(ServerPlayer p,MetaMachine machine,Direction side,net.minecraft.world.item.Item item) {
+        var covers = machine.getCoverContainer();
+        CoverDefinition kind = null;
+        if (item instanceof IComponentItem parts) for (var part : parts.getComponents())
+            if (part instanceof CoverPlaceBehavior behavior) kind = behavior.coverDefinition();
+        check(kind!=null,"Not a cover");
+        var there = covers.getCoverAtSide(side);
+        if (there==null) {
+            ItemStack stack = ItemStack.EMPTY;
+            for (int i=0;i<36 && stack.isEmpty();i++) if (p.getInventory().getItem(i).is(item)) stack = p.getInventory().getItem(i);
+            check(!stack.isEmpty(),"No such cover in the bag");
+            check(covers.canPlaceCoverOnSide(kind,side) && covers.placeCoverOnSide(side,stack,kind,p),"The cover does not fit there");
+            stack.shrink(1);
+            there = covers.getCoverAtSide(side);
+        }
+        check(there!=null && there.coverDefinition==kind,"Another cover sits there");
+        return Map.of("side",side.getName(),"mode",there instanceof ConveyorCover c ? c.getIo().name() : "","pos",xyz(machine.getPos()));
     }
 
     /** Clears each problem that the bag has the right tool for, like the button on the hatch. */

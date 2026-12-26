@@ -11,6 +11,7 @@
                                   do everything needed for one item and make it
 """
 import argparse
+import desk
 import json
 import os
 from collections import Counter
@@ -18,31 +19,35 @@ from math import ceil, dist
 from pathlib import Path
 import sys
 import time
+import traceback
 from urllib.error import HTTPError
 
 from client import Bridge
 from nether import ITEMS as NETHER_ITEMS, Nether
-from planner import AXE, BENCH, BURN, FURNACE, GEMS, HAMMER, HAUL, LADDER, METALS, MILESTONES, PICKS, SHOVEL, SMELT, SURFACE, TOOLS, WORN, Factory, Graph, output_count, refined, requirements
+from planner import AXE, BENCH, BURN, CRAFT, FURNACE, GEMS, HAMMER, HAMMERS, HAUL, LADDER, METALS, MILESTONES, PICKS, REMOTE, SHOVEL, SMELT, SURFACE, TOOLS, WORN, Factory, Graph, output_count, refined, requirements, strong
 from advisor import Advisor, PROVIDERS
 import fieldbook
 from quests import Book, DEFAULT
-from runner import TEST_WORLD, Blocked, Driver, Halt, bag, spent
+from runner import TEST_WORLD, Blocked, Driver, Halt, bag, burns, spent
 from smelting import Smeltery
-from stew import Stew
+from stew import Roast, Stew
+MALLET="gtceu:wood_mallet"
 from foundry import Foundry
 from chief import Chief
 import lines
 from grove import Grove, SAPLINGS
 from bank import Bank
 from depot import CRATE, Depot
+from oil import Oil, PUMP as OIL_PUMP
+from outpost import Outposts
 from oven import CREOSOTE, Oven
 from works import Works
-from agenda import Agenda
+from agenda import EARLY, Agenda
 from atlas import Atlas, picture, readings
 from liquids import Liquids
 import works
 from lines import Plant
-from runlog import Quiet, RunLog
+from runlog import RUNS, Quiet, RunLog
 
 SAVE=Path(__file__).with_name("runtime")/"progress.json"
 BOILER,COMPRESSOR="gtceu:lp_steam_solid_boiler","gtceu:lp_steam_compressor"
@@ -53,13 +58,19 @@ STEEL,CHEST="gtceu:steel_ingot","minecraft:chest"
 # A low pressure boiler drains 1 mB every 10 ticks while above 100 degrees. A coal burns 1600 ticks and
 # cooling from 500 takes about 18400 more. Refilling a hot dry boiler explodes, so always keep this in hand.
 COOLING,PER_FUEL=1900,160
+COAL_LOT=144  # Coal to cook at a time when the boilers run low.
 LOAD=4  # Coal for a boiler at a time, 5 minutes of heat.
 WARM=30000  # Steam still to be used in a stage that makes it worth keeping the electric base hot.
 BUCKETS=2
 # Rock the bridge agrees to throw away, and how much to keep for furnaces, pistons and climbing out of holes.
+SHORT=30  # Below this a tunnel with a mining hammer is quicker. A shaft takes 3 seconds a block, a tunnel 55 for 80 blocks down, and its stairs stay too.
 DEEP,LONGEST=24,90  # A shaft saves time for ore at least this far down, and needs a ladder for each block.
 CHESTS=6  # Storage chests at the base.
+LOOSE=128
+PRESSED=320  # From five stacks on, raw ore that is hardly used gets pressed into blocks.
 SPARE,FETCH=25,60  # Seconds of machine time worth starting a smelt or a mining trip for.
+POT=512  # Ore that goes into the furnace banks at once and is left alone there.
+PARK=14  # Slots in use from which the bag is emptied before a trip while a machine runs.
 RUBBLE={"minecraft:cobblestone":64,"minecraft:dirt":16,"minecraft:granite":0,"minecraft:diorite":0,"minecraft:andesite":0,
         "minecraft:tuff":0,"minecraft:cobbled_deepslate":0,"gtceu:marble_cobblestone":0}
 STEAM={"gtceu:"+name:"gtceu:lp_steam_"+name for name in ("alloy_smelter","extractor","macerator")}
@@ -76,7 +87,7 @@ STONES=["minecraft:"+n for n in ("cobblestone","cobbled_deepslate","andesite","d
 CIRCUIT="gtceu:basic_electronic_circuit"
 CUTTER="gtceu:iron_wire_cutter"
 MOLDS=["gtceu:block_casting_mold","gtceu:ball_casting_mold","gtceu:plate_casting_mold"]
-TARGETS=("iron","tools","steel","steam","circuit","lv","mv","hv","ae2")
+TARGETS=("iron","tools","steel","steam","circuit","lv","mv","hv","hv machines","ae2")
 
 
 def structure(stand,back,facing,height=4,bricks=BRICKS,controller=PBF,lid=False):
@@ -108,9 +119,9 @@ class Progress:
         self.factory,self.driver,self.path,self.steel=factory,factory.driver,Path(save),steel
         if steel<1 or through not in TARGETS: raise ValueError("Invalid production target")
         self.goal=goal  # Item and count to make at the end, or nothing.
-        self.through=reach(factory.graph,*goal) if goal else through
         self.stage=None
         self.data=json.loads(self.path.read_text()) if self.path.exists() else {}
+        self.through=self.base_for(*goal) if goal else through
         world=self.driver.state().get("world") or TEST_WORLD
         if self.data.get("world",world)!=world: raise Halt("Saved progress belongs to "+self.data["world"])
         self.data["world"]=world
@@ -123,7 +134,8 @@ class Progress:
         for kind in STEAM:
             if kind in self.data.get("boilers",{}): self.register_steam(kind)
         self.wanted=self.route_items()
-        self.storing=False
+        self.storing=self.expanding=False
+        self.ends=[]  # When each running machine is due, the job at hand first.
         self.idle=set()
         self.factory.tidy=self.tidy
         self.factory.restock=self.restock
@@ -135,29 +147,41 @@ class Progress:
         self.factory.had_hammer="mining tools" in self.data.get("done",[])
         self.claimed=None
         if "claim" in self.driver.features: self.factory.claim=self.claim
-        self.stew=Stew(self)
+        self.stew,self.roast=Stew(self),Roast(self)
+        self.tier_costs=None
         self.driver.reserved=lambda: [*self.smeltery.positions(),*self.stew.data.get("built",())]
         self.driver.standing=self.standing
         self.factory.shed,self.factory.holdings=self.shed,self.owned
         if {"longmine","loadout"}<=self.driver.features: self.factory.pack,self.factory.unpack=self.pack,self.unpack
         self.factory.remember,self.factory.recall=self.remember,self.recall
         self.factory.failed_ores.update({k:list(v) for k,v in self.data.get("dry",{}).items()})
+        self.factory.looked=self.data.get("looked",[])
+        self.factory.drained.update({k:list(v) for k,v in self.data.get("drained",{}).items()})
         self.factory.barren.update({k:list(v) for k,v in self.data.get("barren",{}).items()})
         self.factory.forget=self.forget
         self.no_shaft=set()
         self.driver.shafts=self.data.get("shafts",[])
+        self.driver.bogs=list(self.data.get("bogs",[]))
+        self.driver.mark=lambda spots: self.keep(bogs=spots)
         if "shaft" in self.driver.features: self.factory.descend=self.descend
         self.gathering=False
         self.skipped=set()
+        self.idle_note=""  # The last reason for waiting, so that the log has each one once.
         if "longmine" in self.driver.features: self.driver.meanwhile=self.meanwhile
         self.quarrying=False  # Stone is only worth carrying while a platform is being built.
         self.plant=Plant(self)
+        self.driver.pour_water=self.plant.wash
+        self.driver.leave=self.overdue
+        self.driver.refill=self.restock
+        if "toggle" in self.driver.features: self.driver.switch=self.switch
+        self.driver.feeder=lambda station: self.factory.wake(next((k for k,s in self.factory.stations.items() if isinstance(s,dict) and s.get("pos")==station["pos"]),None),station)
         self.grove=Grove(self)
         self.oven=Oven(self)
         self.works=Works(self)
         self.depot=Depot(self)
         self.bank=Bank(self)
         self.liquids=Liquids(self)
+        self.oil=Oil(self)
         self.agenda=Agenda(self)
         self.atlas=Atlas(self.data["world"],":memory:" if type(self.log) is Quiet else self.path.with_name("atlas.db"))
         self.factory.suppliers[CREOSOTE]=self.oven.creosote
@@ -165,6 +189,10 @@ class Progress:
         self.factory.quarry=self.cobble
         self.nether=Nether(self)
         self.chief=Chief(self)
+        from crew import Crew  # Workers are built on this class.
+        self.outposts=Outposts(self)
+        self.crew=Crew(self)
+        self.factory.helped=self.crew.digs
         self.factory.amounts,self.factory.between=self.chief.amounts,self.rounds
         self.warmed=None
         self.electric=0  # Steam in mB that the electric machines will take in this stage.
@@ -180,6 +208,18 @@ class Progress:
             for pos,block,there in self.atlas.verify(state["nearby"],state["pos"]): print("Expected",block,"at",pos,"but found",there,flush=True)
         except Halt: raise
         except Exception as e: print("The map of the base was not updated.",type(e).__name__,e,flush=True)
+        if self.log.desk: self.publish(self.log.desk)
+
+    def publish(self,desk):
+        """The same for the people at the website, with every pump."""
+        try:
+            desk.survey(picture(self)[0])
+            for w in self.oil.data.get("wells",{}).values():
+                here=(self.oil.data.get("site") or {}).get("pump")==w["pump"]
+                desk.rig(w["pump"],"pump",OIL_PUMP,target="oil",state="pumping" if here else "dug, no pump there now",remaining=f"{w['amount']} buckets when found",note="Shaft at "+" ".join(map(str,w["top"])))
+            if self.works.done("water line"): desk.rig(self.works.spot((-7,1,-21)),"pump","gtceu:primitive_pump",target="water",state="running",note="For all boilers")
+            self.outposts.show()
+        except Exception as e: print("The website did not get the map.",type(e).__name__,e,flush=True)
 
     def keep(self,**values):
         self.data.update(values)
@@ -190,7 +230,12 @@ class Progress:
 
     def remember(self,survey):
         """Keep where each ore was seen. Only rough section centers, checked again on arrival."""
-        fieldbook.record(self.data,"survey",survey,self.driver.state())
+        state=self.driver.state()
+        fieldbook.record(self.data,"survey",survey,state)
+        if survey.get("spots") and state.get("dimension","minecraft:overworld")=="minecraft:overworld":  # Older bridges tell no places to come back to.
+            x,_,z=map(int,state["pos"])
+            if not any(dist((x,z),p)<16 for p in self.factory.looked): self.factory.looked.append([x,z])
+            self.data["looked"]=self.factory.looked
         self.keep()
 
     def standing(self):
@@ -206,7 +251,7 @@ class Progress:
 
     def forget(self):
         """Surface blocks do not grow back, so a place without them stays that way after a restart. Ore may need a better pick."""
-        self.keep(dry={k:v for k,v in self.factory.failed_ores.items() if k in SURFACE},barren=self.factory.barren)
+        self.keep(dry={k:v for k,v in self.factory.failed_ores.items() if k in SURFACE},barren=self.factory.barren,drained=self.factory.drained)
 
     def recall(self,match):
         here=self.driver.state()["pos"]
@@ -238,18 +283,29 @@ class Progress:
         stock=self.factory.stock()
         return all(stock[i] for i in items)
 
+    def base_for(self,item,count=1):
+        """The part of the route that an order builds on. A finished tier has machines that the first steps of the route know nothing of."""
+        try: return reach(self.factory.graph,item,count)
+        except Blocked:
+            tier=next((t for t in ("hv","mv","lv") if set(MILESTONES[t])<=set(self.data.get("done",[]))),None)
+            if not tier: raise
+            return tier
+
+    def armed(self): return bool(self.factory.striker(self.factory.stock())) and self.held(self.factory.shovel)
+
     def route_items(self):
         """Everything the route makes or uses. Anything else in the bag is only taking up space."""
         graph=self.factory.graph
-        goals={**dict.fromkeys([*PICKS[:3],*TOOLKIT,HAMMER,self.factory.shovel,AXE,BENCH,FURNACE,CHEST,BUCKET,BOILER,COMPRESSOR,BRICKS,PBF,STEEL,LADDER],1)}
+        goals={**dict.fromkeys([*PICKS[:3],*TOOLKIT,HAMMER,*(h for h in HAMMERS if h in graph.by_item),self.factory.shovel,AXE,BENCH,FURNACE,CHEST,BUCKET,BOILER,COMPRESSOR,BRICKS,PBF,STEEL,LADDER],1)}
         if self.goal: goals[self.goal[0]]=self.goal[1]
         if self.through not in ("iron","tools","steel"):
             goals.update(dict.fromkeys([*STEAM.values(),*MOLDS,CUTTER,CIRCUIT],1))
-            for tier in ("lv","mv","hv","ae2"):
+            for tier in ("lv","mv","hv","hv machines","ae2"):
                 if TARGETS.index(tier)<=TARGETS.index(self.through): goals.update(dict.fromkeys(MILESTONES[tier],1))
             goals.update(dict.fromkeys([lines.HP_BOILER,lines.CABLE,lines.TORCH,*lines.MACHINES.values()],1))
             if "liquids" in self.driver.features:
-                for name in works.PLANS: goals.update(works.parts(name))
+                for name in works.PLANS:
+                    if name not in works.LATE or self.beyond("mv"): goals.update(works.parts(name))
                 goals.update({"gtceu:coke_oven_bricks":25,"gtceu:coke_oven":1,"gtceu:coke_gem":1,**dict.fromkeys(works.TOOLS,1)})
         wanted={*goals,*NETHER_ITEMS,*BURN,FULL,*METALS,"minecraft:oak_log","gtceu:rubber_log","minecraft:coal","minecraft:redstone","minecraft:diamond"}
         if "grove" in self.driver.features: wanted|=set(SAPLINGS)  # Or they vanish from the books in a chest.
@@ -261,25 +317,36 @@ class Progress:
         return wanted
 
     def look_ahead(self):
-        """Raw totals for everything still to do up to LV. Later recipes are too speculative to stock up for."""
-        horizon="lv" if TARGETS.index(self.through)>=TARGETS.index("lv") else None
-        plan=remaining(self,horizon)
+        """Raw totals for everything still to do in this tier. Later recipes are too speculative to stock up for."""
+        self.crew.sync()
+        first,last=TARGETS.index("lv"),TARGETS.index(self.through)
+        for horizon in (TARGETS[first:last+1] or [None]):  # Once a tier is done, trips are sized for the next one.
+            plan=remaining(self,horizon if horizon in MILESTONES else None)
+            if any(n>0 for n in plan["raw"].values()): break
         self.factory.outlook=Counter({k:n for k,n in plan["raw"].items() if n>0})
         for job in plan["jobs"]:
             if job["item"] in METALS: self.factory.outlook[job["item"]]+=job["made"]
+        self.factory.planned=Counter()
+        for job in plan["jobs"]: self.factory.planned[job["item"]]+=job["made"]
         self.chief.learn(plan)
         self.factory.gross=self.whole_tier()
         self.steel_ahead=sum(j["made"] for j in plan["jobs"] if j["item"]==STEEL)
         self.skipped.clear()
 
+    def beyond(self,tier): return TARGETS.index(self.through)>TARGETS.index(tier)
+
     def whole_tier(self):
         """Raw totals of all machines up to LV from nothing. A trip for these is worth a full bag."""
         goals=Counter(lines.MACHINES.values())+Counter(MILESTONES["lv"])+Counter({lines.HP_BOILER:3,BRICKS:64,HAMMER:12})
         if "liquids" in self.driver.features:
-            for name in works.PLANS: goals.update(works.parts(name))
+            for name in works.PLANS.keys()-works.LATE.keys(): goals.update(works.parts(name))
         goals={k:n for k,n in goals.items() if k in self.factory.graph.by_item}
         stations={**self.factory.stations,"gtceu:compressor":{},PBF:{},**STEAM}
-        return self.factory.graph.expand(goals,1,Counter(),stations,limit=1800)["raw"]
+        same=[{k:[bool(s.get(i)) if i=="feeder" else s.get(i) for i in ("electric","volts","feeder")] if isinstance(s,dict) else None
+               for k,s in stations.items()},goals]
+        if not self.tier_costs or self.tier_costs[0]!=same:  # It only changes with a new machine.
+            self.tier_costs=same,self.factory.graph.expand(goals,1,Counter(),stations,limit=1800)["raw"]
+        return self.tier_costs[1]
 
     def start_steel(self,stage):
         """A steel ingot takes 90 seconds. Load the furnaces now, so they work while the bot makes everything else."""
@@ -291,7 +358,8 @@ class Progress:
         short=self.chief.steel_goal(self.steel_ahead)-self.owned()[STEEL]
         if short<=0: return
         self.foundry.forecast=short
-        self.foundry.top_up()
+        # With 483 ingots in stock the bot once left a job three times in a night to mine coal for more.
+        self.foundry.top_up(trips=not self.rounding and self.steel_ahead>self.owned()[STEEL])
         self.go_home()
 
     def rounds(self):
@@ -299,12 +367,15 @@ class Progress:
         if self.rounding or self.gathering or self.driver.state().get("dimension","minecraft:overworld")!="minecraft:overworld": return
         now,self.rounding=time.monotonic(),True
         try:
+            self.crew.serve()
             if self.foundry and now>=self.foundry.due: self.feed_foundry()
             self.grove.tend()
+            self.grove.separate()
             self.oven.tend()
-            self.stew.tend()
+            self.smeltery.collect()
+            for cooker in (self.stew,self.roast): cooker.tend()
             coal=sum(self.owned()[k] for k in ("minecraft:coal","gtceu:raw_coal"))
-            if (self.electric>=WARM or coal>=48) and self.plant.powered() and (self.warmed is None or now-self.warmed>240):
+            if (self.electric>=WARM or coal>=48) and not self.oil.packed() and self.plant.powered() and (self.warmed is None or now-self.warmed>240):
                 self.plant.keep_warm()
                 self.warmed=time.monotonic()
         except Halt: raise
@@ -340,6 +411,25 @@ class Progress:
         self.factory.ensure("minecraft:oak_log",6)
         self.claim(force=True)
 
+    def sink(self,top,bottom):
+        """Dig a ladder shaft and stand at its bottom. One that is there already is climbed down."""
+        if any(s["top"]==top and s["bottom"]==bottom for s in self.driver.shafts):
+            self.driver.walk(top,recover=True)
+            self.driver.do("return",**dict(zip("xyz",bottom)))
+            return
+        self.driver.do("loadout")
+        for _ in range(3):  # A walk ends on entering the block, and the bot slides on for a moment.
+            self.driver.walk(top)
+            time.sleep(1)
+            if self.driver.state()["pos"][::2]==top[::2]: break
+        else: raise Blocked("Could not stand on the column")
+        try: self.driver.do("shaft",**dict(zip("xyz",bottom)))
+        finally:  # Keep a half finished one too. It is still a way up.
+            x,y,z=self.driver.bridge.state().get("pos",top)
+            if [x,z]==top[::2] and y<top[1]-3:
+                self.driver.shafts.append(dict(top=top,bottom=[x,y,z]))
+                self.keep(shafts=self.driver.shafts)
+
     def descend(self,ore,count,trail):
         """Go down a ladder shaft to deep ore. Falls back to Baritone's own staircase when anything is in the way."""
         spot=self.factory.spots.get(ore)
@@ -354,6 +444,7 @@ class Progress:
                 self.driver.walk(known["top"],recover=True)
                 self.driver.do("return",**dict(zip("xyz",known["bottom"])))
                 return
+            if down>SHORT and "tunnel" in self.driver.features and self.factory.single and self.factory.striker(self.factory.stock()): return
             need=min(LONGEST,surface-spot[1]+8)
             wood=self.factory.graph.expand(LADDER,need,self.factory.stock(),self.factory.stations)
             if wood["unresolved"] or set(+wood["raw"])-{"minecraft:oak_log","gtceu:rubber_log"}:
@@ -365,18 +456,7 @@ class Progress:
             top,bottom=plan["top"],plan["bottom"]
             bottom[1]=max(bottom[1],top[1]-self.factory.stock()[LADDER])
             if top[1]-bottom[1]<DEEP: raise Blocked("Only a short shaft is safe here")
-            self.driver.do("loadout")
-            for _ in range(3):  # A walk ends on entering the block, and the bot slides on for a moment.
-                self.driver.walk(top)
-                time.sleep(1)
-                if self.driver.state()["pos"][::2]==top[::2]: break
-            else: raise Blocked("Could not stand on the column")
-            try: self.driver.do("shaft",**dict(zip("xyz",bottom)))
-            finally:  # Keep a half finished one too. It is still a way up.
-                x,y,z=self.driver.bridge.state().get("pos",top)
-                if [x,z]==top[::2] and y<top[1]-3:
-                    self.driver.shafts.append(dict(top=top,bottom=[x,y,z]))
-                    self.keep(shafts=self.driver.shafts)
+            self.sink(top,bottom)
         except Halt: raise
         except Blocked as e:
             print("No shaft for",ore,"·",e,flush=True)
@@ -386,17 +466,27 @@ class Progress:
     def meanwhile(self,seconds,product):
         """Do other needed work while a machine runs, then return to it. True when something got done."""
         if self.gathering or seconds<SPARE: return False
-        spot,end,worked=self.driver.state()["pos"],time.monotonic()+seconds,False
+        spot,worked=self.driver.state()["pos"],False
+        end=min([time.monotonic()+seconds,*self.ends[-1:]])  # Side work of side work also ends when the job at hand is due.
+        if end-time.monotonic()<SPARE: return False
         jobs=self.data.get("jobs",[])
         self.keep(jobs=jobs+[dict(product=product,at=spot,due=round(time.time()+seconds))])
+        self.ends.append(end)
         try:
             while end-time.monotonic()>=SPARE and self.errand(product,end-time.monotonic()): worked=True
-        finally: self.keep(jobs=jobs)
+        finally:
+            self.ends.pop()
+            self.keep(jobs=jobs)
         self.driver.walk(spot,recover=True)
         return worked
 
+    def overdue(self):
+        """The job at hand waits for what was only started to fill the time."""
+        return self.factory.local and not self.factory.errand and bool(self.ends) and time.monotonic()>=self.ends[-1]
+
     def errand(self,product,left):
         """One useful job from the material outlook. Smelt what is in the bag first, then fetch more nearby."""
+        self.crew.sync()  # What a worker brought can be of use at once.
         factory,stock=self.factory,self.factory.stock()
         def attempt(key,work):
             try:
@@ -407,35 +497,45 @@ class Progress:
                 self.log.event("note",text=f"Left {key} for later. {e}")
             self.skipped.add(key)
             return False
+        if factory.collect_left(lambda job: job["ready"]<=time.monotonic()): return True
+        # A worker without tools stands still, and the next round can be ten minutes away.
+        bender="gtceu:bender"
+        if ("tools" not in self.skipped and bender not in factory.running and not any(job["kind"]==bender for job in factory.left.values())
+                and self.crew.waiting() and attempt("tools",self.crew.between)): return True
         # The next parts of the job itself come before anything for later.
-        if item:=factory.early(product,self.skipped,not self.smeltery.busy):
+        if item:=factory.early(product,self.skipped,not self.smeltery.busy,left):
             print("Meanwhile making",item,flush=True)
             self.log.event("note",text="Meanwhile making "+item)
             if attempt(item,lambda: factory.make_early(item)): return True
-        if self.smeltery.number and not self.smeltery.busy:
+        if not self.smeltery.busy: self.smeltery.collect()
+        if self.smeltery.number and not self.smeltery.busy and not self.data.get("pot"):
             stored=Counter(self.data.get("stored",{}))
             for key in (*METALS,*GEMS):
                 if key==product or key in self.skipped or stock[key]>=64: continue
-                wanted=64-stock[key] if key in GEMS else factory.outlook[key]
                 rows=factory.graph.options(key,stock,factory.stations)
+                wanted=64-stock[key]-(stored[key] if key!="minecraft:coal" else 0) if key in GEMS else max(factory.outlook[key],
+                    factory.refill(key,stock[key]+stored[key],{i for r in rows if r["type"]==SMELT for i in r["in"][0].get("items",[]) if refined(i)}))
                 mined=any(refined(i) for r in rows if r["type"]==SMELT for i in r["in"][0].get("items",[]))
                 for r in rows:
                     if r["type"]!=SMELT or len(r["in"])!=1: continue
                     raw=max(r["in"][0]["items"],key=lambda i: stock[i]+stored[i])
                     if raw.endswith("_dust") and mined: continue  # Ground on purpose, for an alloy.
-                    ready=min(wanted,64,(stock[raw]+stored[raw])*output_count(r,key))
+                    ready=min(wanted,POT if key in METALS else 64,(stock[raw]+stored[raw])*output_count(r,key))
                     if ready<6: continue
                     if stored[raw]: self.fetch(raw,ceil(ready/output_count(r,key))-stock[raw])
                     print("Meanwhile smelting",key,flush=True)
                     self.log.event("note",text="Meanwhile smelting "+key)
-                    if attempt(key,lambda: self.smeltery.process(r,key,ready,())): return True
+                    if attempt(key,lambda: self.smeltery.process(r,key,ready,(),leave=True)): return True
                     break
+        if factory.idle and (why:="; ".join(f"{k.split(':')[-1]} {v}" for k,v in factory.idle.items()))!=self.idle_note:
+            self.idle_note=why
+            self.log.event("note",text=f"Nothing to make beside {product.split(':')[-1]} for {left:.0f} s. {why}")
         if left<FETCH: return False
         # A hammer that breaks down there leaves no way back. A new one has to wait, because its machine may be running.
         if factory.fragile() and (factory.single and factory.had_hammer or factory.stock()["minecraft:iron_ingot"]<3): return False
         # Keep room for what the machine returns and for the parts of the current stage.
         self.tidy()
-        if sum(i["slot"]<36 for i in self.driver.state()["items"])>24: return False
+        if self.slots()>24 and not self.depot.done(): return False
         self.go_home()
         rows=[r for r in factory.in_sight(factory.look(),self.owned()) if r[1] not in self.skipped]
         if factory.advisor and factory.advisor.mode in ("jobs","shadow"):
@@ -445,6 +545,7 @@ class Progress:
             self.driver.state()  # F8 or a session change while awaiting advice must still stop us.
             if left-(time.monotonic()-began)<FETCH: return False
         for _,key,n in rows:
+            if self.crew.digs(key): continue
             def fetch():
                 before=factory.stock()
                 if key not in GEMS: factory.outlook[key]=max(factory.outlook[key],n)
@@ -452,10 +553,15 @@ class Progress:
                 return any(factory.stock()[k]>before[k] for k in (key,GEMS.get(key,key)))
             print("Meanwhile fetching",key,flush=True)
             self.log.event("note",text="Meanwhile fetching "+key)
+            parked=self.park()
+            if self.slots()>24:
+                self.unpark(parked)
+                return False
             self.gathering=factory.errand=True
-            try:
-                if attempt(key,fetch): return True
+            try: found=attempt(key,fetch)
             finally: self.gathering=factory.errand=False
+            self.unpark(parked)
+            if found: return True
         return False
 
     def prepare_stage(self,name):
@@ -472,7 +578,7 @@ class Progress:
         self.electric=sum(lines.steam_for(graph.by_id[j["recipe"]])*j["batches"] for j in plan["jobs"]
                           if self.factory.stations.get(j["type"],{}).get("electric"))
         active={*goals,*all_inputs["raw"],*all_inputs["tool_estimate"],*BURN,*METALS,
-                PICKS[2],PICKS[3],HAMMER,self.factory.shovel,AXE,LADDER,BUCKET,FULL,CHEST,STEEL,"minecraft:oak_log","gtceu:rubber_log","minecraft:cobblestone"}
+                PICKS[2],PICKS[3],*HAMMERS,self.factory.shovel,AXE,LADDER,BUCKET,FULL,CHEST,STEEL,"minecraft:oak_log","gtceu:rubber_log","minecraft:cobblestone"}
         for job in all_inputs["jobs"]:
             active.update([job["item"],*requirements(graph.by_id[job["recipe"]],Counter())])
         self.idle=self.wanted-active
@@ -481,8 +587,10 @@ class Progress:
     def restock(self,key,need):
         """Bring back what this runner stored. Ore for a missing metal or gem counts too."""
         self.fetch(key,need-self.factory.stock()[key])
+        if (key in METALS or key in GEMS) and self.factory.stock()[key]<need and not self.factory.crowded(): self.smeltery.collect(key)
+        for cooker in (self.stew,self.roast):
+            if cooker.data.get("key")==key and self.factory.stock()[key]<need and not self.factory.crowded(): cooker.collect(need)
         if key not in METALS and key not in GEMS: return
-        if self.stew.data.get("key")==key and self.factory.stock()[key]<need and not self.factory.crowded(): self.stew.collect(need)
         for r in self.factory.graph.by_item.get(key,[]):
             if r["type"]!=SMELT: continue
             for raw in r["in"][0].get("items",[]):
@@ -502,17 +610,20 @@ class Progress:
         stored=self.data.get("stored",{})
         if self.storing or key not in stored: return
         self.go_home()
-        for pos in (*self.depot.where(key),*self.chests()):
+        for pos in (*self.crew.crates(),*self.depot.where(key),*self.chests()):  # The crates of the workers have to stay empty.
             if need<=0: break
             view=self.driver.port("inspect",pos,"up")
             if view["block"] not in (CHEST,CRATE,self.depot.data.get("drawer")): raise Halt("Storage chest missing")
             available=sum(s["count"] for s in view["items"] if s["item"]==key and s["extractable"])
             room=64*(35-sum(i["slot"]<36 for i in self.driver.state()["items"]))
             while (count:=min(64,need,stored[key],available,room))>0:
-                self.driver.transfer("extract",pos,"up",key,count)
-                need,available,room=need-count,available-count,room-count
-                stored[key]-=count
+                moved=self.driver.port("extract",pos,"up",item=key,count=count)["moved"]
+                need,available,room=need-moved,available-moved,room-moved
+                stored[key]-=moved
                 self.keep(stored=stored)
+                if moved<count:  # The bag had less room than it looked. That is no reason to give up on the rest of the job.
+                    self.idle.discard(key)
+                    return
         # Whatever is still wanted is not there any more. Someone else took it.
         if need>0 and room>0 or not stored[key]: del stored[key]
         self.keep(stored=stored)
@@ -523,7 +634,7 @@ class Progress:
 
     def owned(self):
         """What is in the bag plus what this runner stored."""
-        return self.factory.stock()+Counter(self.data.get("stored",{}))+self.stew.cooking()
+        return self.factory.stock()+Counter(self.data.get("stored",{}))+self.smeltery.cooking()+self.stew.cooking()+self.roast.cooking()
 
     def shed(self):
         """Trash surplus rock. A mining hammer makes more of it than any chest can hold."""
@@ -553,6 +664,7 @@ class Progress:
         try: return self.driver.do("trash",item=item,count=count)["discarded"]
         except Halt: raise
         except Blocked as e:
+            if "Nothing to throw away" in str(e): return count  # A tool that broke in the last craft was still on the list.
             if "no trash can" not in str(e): raise
             print("Throwing rock on the ground instead.",e,flush=True)
             self.driver.features.discard("trash")
@@ -633,6 +745,16 @@ class Progress:
             raise Blocked(f"The {name} is taking too long")
         finally: self.quarrying=False
 
+    def pave(self,areas,name):
+        """Lay several floors with the rock of a single trip. One stack took three and a half minutes, most of it on ladders."""
+        gaps=[self.driver.do("gaps",**a) for a in areas]
+        short=sum(g["missing"] for g in gaps)-self.rock()
+        if short>0 and not any(g["above"] for g in gaps):
+            self.quarrying=True
+            try: self.quarry(min(short+self.rock(),HAUL)+8-self.rock())
+            finally: self.quarrying=False
+        for a in areas: self.lay(a,name)
+
     def rock(self):
         stock=self.factory.stock()
         return sum(stock[k] for k in STONES)
@@ -655,7 +777,9 @@ class Progress:
         x,_,z=factory.home
         corner=self.data["platform"]["corner"]
         # The bottom of an own ladder shaft is dry rock below every river. Open ground can turn out to be a lake.
-        shafts=[s for s in self.driver.shafts if 24<=dist(s["bottom"][::2],(x,z))<=96 and dist(s["bottom"][::2],corner[::2])>=24]
+        # One next to the base is the best of all when it goes far below everything that stands there.
+        shafts=[s for s in self.driver.shafts if dist(s["bottom"][::2],(x,z))<=96 and (factory.home[1]-s["bottom"][1]>=20
+                or min(dist(s["bottom"][::2],(x,z)),dist(s["bottom"][::2],corner[::2]))>=24)]
         spots=[*sorted(shafts,key=lambda s: dist(s["top"][::2],(x,z))),
                *sorted(((x+dx,z+dz) for dx,dz in ((56,0),(0,56),(-56,0),(0,-56))),key=lambda p: -dist(p,corner[::2]))]
         spent=self.data.get("quarried",[])  # Places that gave nothing.
@@ -689,8 +813,12 @@ class Progress:
         self.shed()
         used=sum(i["slot"]<36 for i in self.driver.state()["items"])
         roomy="longmine" in self.driver.features  # Long trips need more free slots at the start.
-        if self.storing or used<(24 if roomy else 28 if away else 22) or not self.factory.digger(3): return
-        stock=self.factory.stock()
+        home=getattr(self.factory,"home",None)
+        far=away and roomy and home and dist(self.driver.state()["pos"],home)>REMOTE  # Going home and back costs minutes.
+        if self.storing or used<(31 if far else 24 if roomy else 28 if away else 22) or not self.factory.digger(3) and not self.depot.done(): return
+        # Neither goes into a chest. 1000 mB in a cell passed for 16 slots of rubbish, and the bag stayed full.
+        stock=Counter({i:n for i,n in self.factory.stock().items() if i[0]!="~" and not burns(i)})
+        trail=(*trail,*self.oil.kept)  # The pump once went back into the chest, and the bot left without it.
         # Some dirt is kept for climbing out of holes.
         junk={i:n-16*(i=="minecraft:dirt") for i,n in stock.items()
               if (i not in self.wanted or i in self.idle) and i not in trail}
@@ -704,7 +832,7 @@ class Progress:
             # Useful things fill a bag too. Anything put away here is fetched again by ensure().
             slots=used-sum(ceil(n/64) for n in junk.values())
             least=1 if self.factory.crowded() else 32  # Small stacks only when nothing else fits.
-            tools={*PICKS,SHOVEL,self.factory.shovel,HAMMER,AXE,LADDER}
+            tools={*PICKS,SHOVEL,self.factory.shovel,*HAMMERS,AXE,LADDER}
             for item,n in sorted(stock.items(),key=lambda kv: -kv[1]):
                 if slots<=22: break
                 if n<least or item in junk or item in trail or item in RUBBLE: continue
@@ -713,17 +841,35 @@ class Progress:
                 slots-=ceil(n/64)
         self.store(junk)
 
+    def slots(self): return sum(i["slot"]<36 for i in self.driver.state()["items"])
+
+    def park(self):
+        """Leave the parts of the job in the drawers during a trip. With them in the bag, it was full after a dozen ores."""
+        if not self.depot.done() or self.slots()<=PARK: return {}
+        before=self.factory.stock()
+        self.pack(())
+        if self.factory.crowded():  # Seven hammers and three spades came along to the trees.
+            extra={i:n-1 for i,n in self.factory.stock().items() if n>1 and i in (*HAMMERS,self.factory.shovel,LADDER)}
+            if extra: self.store(extra)
+        return dict(before-self.factory.stock())
+
+    def unpark(self,parked):
+        """Back in the bag comes exactly what was there. The ore makes room for it."""
+        if not parked: return
+        if self.slots()+len(parked)>32: self.store({i:n for i,n in self.factory.stock().items() if refined(i)})
+        for item,n in parked.items(): self.fetch(item,n-self.factory.stock()[item])
+
     def pack(self,trail):
         """Before a haul, leave crafting tools and clutter at the base so that the bag is free for ore."""
         if self.storing or self.gathering or not self.data.get("home"): return
-        keep={HAMMER,self.factory.shovel,PICKS[2],PICKS[3],AXE,LADDER,"minecraft:oak_log","gtceu:rubber_log","minecraft:dirt","minecraft:cobblestone",*BURN,*trail}
+        keep={*HAMMERS,self.factory.shovel,PICKS[2],PICKS[3],AXE,LADDER,"minecraft:oak_log","gtceu:rubber_log","minecraft:dirt","minecraft:cobblestone",*BURN,*trail}
         if not self.factory.digger(3): keep|=set(PICKS)
         spare={i:n for i,n in self.factory.stock().items() if i not in keep and i not in METALS}
         if len(spare)>=4: self.store(spare)
 
     def unpack(self):
         """Bring the crafting tools back before the next recipe."""
-        tools=[i for i,n in self.data.get("stored",{}).items() if n and i.endswith(TOOLS) and i!=HAMMER and i in self.wanted]
+        tools=[i for i,n in self.data.get("stored",{}).items() if n and i.endswith(TOOLS) and i not in HAMMERS and i in self.wanted]
         if self.storing or not tools: return
         self.go_home()
         if self.factory.crowded(): self.tidy(True)
@@ -732,12 +878,13 @@ class Progress:
 
     def store(self,junk):
         """Put these in the chests at the base. Anything on the route is written down and can be fetched again."""
+        junk={i:n for i,n in junk.items() if i[0]!="~" and not burns(i)}  # Full cells stay in the bag, hot ingots in the furnace.
         if not junk: return
         self.storing=True
         try:
             self.go_home()
             if not self.chests(): self.add_chest()
-            queue=self.chests()
+            queue,left=self.chests(),Counter()
             self.keep(uncounted=True)
             for item,n in junk.items():
                 n=min(n,self.factory.stock()[item])
@@ -745,16 +892,34 @@ class Progress:
                 while n>0:
                     try: moved=self.driver.port("insert",queue[0],"up",item=item,count=min(64,n))["moved"]
                     except Halt: raise
-                    except Blocked:  # Full, or gone.
-                        if self.driver.port("inspect",queue[0],"up")["block"] not in (CHEST,CRATE): raise Halt("Storage chest missing")
+                    except Blocked:  # Full, or gone. A tool that just wore out can still be on the list of the bag.
+                        view=self.driver.port("inspect",queue[0],"up")
+                        if view["block"] not in (CHEST,CRATE): raise Halt("Storage chest missing")
+                        if self.factory.stock()[item]<n:
+                            n=self.factory.stock()[item]
+                            continue
+                        if len(view["items"])<view.get("slots",0): break  # There is room, so it is this item. It stays in the bag.
                         moved=0
                     if moved<=0:
                         queue.pop(0)
-                        if not queue: queue=self.purge() or [self.add_chest()]
-                        continue
+                        if not queue: queue=self.purge()
+                        if queue: continue
+                        left[item]=n
+                        queue=self.chests()[-1:]
+                        break  # Other things may still fit in a drawer.
                     self.booked(item,moved)
                     n-=moved
             self.keep(uncounted=False)
+            if left and not self.expanding:
+                # Not before this is over. Nothing can be fetched while things are being stored, and a trip needs an empty bag.
+                self.storing,self.expanding=False,True
+                try:
+                    try: made=self.squeeze()
+                    except Halt: raise
+                    except Blocked as e: made=print("Could not press the ore.",e,flush=True)
+                    made or self.add_chest()
+                finally: self.expanding=False
+                self.store({i:min(n,self.factory.stock()[i]) for i,n in left.items() if self.factory.stock()[i]})
         except Halt: raise
         except Blocked as e: print("Could not store everything.",e,flush=True)
         finally: self.storing=False
@@ -785,11 +950,48 @@ class Progress:
         """A stop between moving an item and writing it down leaves the list wrong. Look in the chests."""
         if not self.data.get("uncounted"): return
         self.go_home()
+        import crew
         stored=Counter(self.depot.count())  # Everything. A part that is no longer on the list would be made again.
         for pos in self.chests():
             for i in self.driver.port("inspect",pos,"up")["items"]:
                 stored[i["item"]]+=i["count"]
+        for pos in self.crew.crates():
+            for i in self.driver.port("inspect",pos,"up")["items"]:
+                if not crew.tool(i["item"]): stored[i["item"]]+=i["count"]
+        self.crew.counted()
         self.keep(stored=dict(stored),uncounted=False)
+
+    def presses(self):
+        """Raw ore that no staple is made of, with the recipe that turns nine into a block. Only where the block gives all nine back."""
+        from crew import forms
+        graph=self.factory.graph
+        staples={i for k in (*METALS,*GEMS) for i in forms(graph,k)}
+        found={}
+        for block,rows in graph.by_item.items():
+            raw=block.removesuffix("_block")
+            if raw==block or not refined(raw) or raw in staples: continue
+            r=next((r for r in rows if r["type"]==CRAFT and requirements(r,Counter({raw:9}))=={raw:9}),None)
+            if r and any(r2["type"]==CRAFT and requirements(r2,Counter({block:1}))=={block:1} for r2 in graph.by_item.get(raw,[])): found[raw]=r["id"]
+        return found
+
+    def squeeze(self):
+        """Raw ore that no staple is made of goes into blocks, nine in one. Nothing is lost, and the crates have room again.
+        1500 graphite from the coal veins had taken 24 slots, and with a full bag the bot could not even take out copper for a new crate."""
+        stored,presses,did=self.data.get("stored",{}),self.presses(),False
+        for raw,n in sorted(stored.items(),key=lambda kv: -kv[1]):
+            if n<PRESSED: break
+            if raw not in presses: continue
+            block=raw+"_block"
+            # Two stacks stay loose, or a plan that needs some would send the bot to a mine.
+            while (left:=self.data["stored"].get(raw,0)-LOOSE)>=9 and (free:=34-self.slots())>0:
+                self.fetch(raw,min(left,64*free,448))
+                self.go_home()
+                while (k:=self.factory.stock()[raw]//9): self.driver.do("craft",recipe=presses[raw],count=min(7,k))
+                if not (n:=self.factory.stock()[block]): break
+                self.storing=False
+                self.store({block:n,raw:self.factory.stock()[raw]})
+                did=True
+        return did
 
     def add_chest(self):
         """Place another chest beside the base. Two next to each other join, which only adds room."""
@@ -809,14 +1011,14 @@ class Progress:
         item,count=self.goal
         # Something the route makes anyway can be needed more than once.
         return [s for s in route if s[0]!=item]+[
-            (item,lambda: self.factory.stock()[item]>=count,lambda: self.factory.bulk({item:count}))]
+            (item,lambda: self.factory.stock()[item]>=count,lambda: (self.factory.batch if self.factory.unpack else self.factory.bulk)({item:count}))]
 
     def route(self):
         done=self.data.get("done",[])
         stages=[
             ("base",lambda: "home" in self.data,self.base),
             ("iron pickaxe",lambda: bool(self.factory.digger(3)),lambda: self.factory.digger(3) or self.factory.ensure(PICKS[2])),  # A new hammer may just have been made.
-            ("mining tools",lambda: self.held(HAMMER,self.factory.shovel) or "mining tools" in done and "loadout" not in self.driver.features,
+            ("mining tools",lambda: self.armed() or "mining tools" in done and "loadout" not in self.driver.features,
                 lambda: self.factory.bulk({HAMMER:1,self.factory.shovel:1})),
             ("axe",lambda: self.held(AXE) or "axe" in done or "axe" not in self.driver.features,
                 lambda: self.factory.bulk({AXE:1})),
@@ -845,13 +1047,17 @@ class Progress:
         if self.through=="steam": return stages
         stages.extend(product(i) for i in (CUTTER,*MOLDS[1:],CIRCUIT))
         if self.through=="circuit": return stages
-        for tier in ("lv","mv","hv","ae2"):
+        for tier in ("lv","mv","hv","hv machines","ae2"):
+            # The circuits of this tier were made already when their assembler stands.
+            if tier=="mv" and "well" in self.driver.features and self.plant.ready("gtceu:circuit_assembler"): stages.extend(self.oil_stages())
             for i in MILESTONES[tier]:
                 if i==CIRCUIT or i==lines.MACHINES["gtceu:macerator"] and "plant" in self.driver.features: continue
                 stages.append(product(i))
                 if i==works.EBF:  # Also there when it already stands in its line.
                     stages[-1]=(i,lambda ready=stages[-1][1]: ready() or self.works.done("blast furnace power"),stages[-1][2])
                 if i==lines.TURBINE and "plant" in self.driver.features: stages.extend(self.powered_stages())
+                if i=="gtceu:good_electronic_circuit" and "liquids" in self.driver.features: stages.append(self.circuit_stage())
+                if i=="gtceu:good_electronic_circuit" and "well" in self.driver.features: stages.extend(self.oil_stages())
             if tier=="ae2" and "plant" in self.driver.features:
                 stages.append(("ae2 network",lambda: "network" in self.plant.data,self.plant.network))
             if tier==self.through: break
@@ -869,8 +1075,46 @@ class Progress:
             yield "blast furnace quad",self.bank.done,self.bank.build
         for kind,block in ((k,lines.MACHINES[k]) for k in lines.in_order(self.data.get("plant",{}).get("machines",{}))):
             yield block,lambda k=kind: self.plant.ready(k),lambda k=kind,b=block: self.plant.add_machine(k,b)
+            if kind=="gtceu:centrifuge" and "liquids" in self.driver.features: yield from self.agenda.stages(EARLY)
         if "liquids" in self.driver.features:
             yield from self.agenda.stages()
+
+    def circuit_stage(self,kind="gtceu:circuit_assembler"):
+        """Right after the first MV circuits (fixed rule), because every later circuit then costs about half. Without a way to its parts the rest goes on."""
+        block,tried=lines.LATER[kind],[]
+        def build():
+            try: self.plant.add_machine(kind,block)
+            except Halt: raise
+            except Blocked as e:
+                tried.append(str(e))
+                print("Circuit assembler later.",e,flush=True)
+                self.log.event("note",text=f"Circuit assembler later. {e}")
+        return block.split(":")[1],lambda: self.plant.ready(kind) or bool(tried),build
+
+    def oil_stages(self):
+        """Oil power comes right after the MV circuits. On steam the first 30 aluminium alone take 800 coal,
+        with oil less than one drum. Without a way to it the rest goes on with steam."""
+        tried=[]
+        def attempt(name,work):
+            def go():
+                for n in range(3):  # Something small may fail once. The next try goes on where it stopped.
+                    if tried: return
+                    try: return work()
+                    except Halt: raise
+                    except Blocked as e:
+                        if n==2: tried.append(name)
+                        print("Oil power later." if n==2 else "Once more.",e,flush=True)
+                        self.log.event("note",text=f"{name} {'later' if n==2 else 'once more'}. {e}")
+            return go
+        yield "oil turbines",lambda: self.works.done("oil turbines") or bool(tried),attempt("oil turbines",lambda: self.works.build("oil turbines"))
+        yield "oil power",lambda: self.oil.done() or bool(tried),attempt("oil power",self.oil.work)
+        yield "row turbines",lambda: self.works.done("row turbines") or not self.oil.done() or bool(tried),attempt("row turbines",lambda: self.works.build("row turbines"))
+        yield "clean naphtha",lambda: self.oil.data.get("clean") or not self.oil.done() or bool(tried),attempt("clean naphtha",self.oil.purify)
+        yield "furnace cables",lambda: self.works.done("furnace cables") or not self.oil.data.get("clean") or bool(tried),attempt("furnace cables",lambda: self.works.build("furnace cables"))
+        yield "closer generators",lambda: self.works.done("closer generators") or not self.works.done("furnace cables") or bool(tried),attempt("closer generators",lambda: self.works.build("closer generators"))
+        yield "hatch cables",lambda: self.works.done("hatch cables") or not self.works.done("closer generators") or bool(tried),attempt("hatch cables",lambda: self.works.build("hatch cables"))
+        yield "old steam line",lambda: self.works.done("old steam line") or not self.works.done("closer generators") or bool(tried),attempt("old steam line",lambda: self.works.build("old steam line"))
+        yield "row generators",lambda: self.works.done("row generators") or not self.oil.data.get("clean") or bool(tried),attempt("row generators",lambda: self.works.build("row generators"))
 
     def steel_ready(self):
         # A previous stock milestone can have been consumed by later crafts. An old boolean is not a quantity.
@@ -880,6 +1124,7 @@ class Progress:
     def run(self):
         if self.data.get("gate",{}).get("far"): self.nether.homeward()  # A pause can end on the other side.
         self.exhume()
+        self.warm()
         self.smeltery.recover()
         self.recount()
         if self.depot.settled() and self.data["depot"].get("old_chests"): self.depot.carry()  # Until then nobody knows what is in them.
@@ -903,6 +1148,7 @@ class Progress:
                 self.look_ahead()
                 self.renew(name)
                 self.start_steel(name)
+                self.crew.serve()  # The first round can be many minutes away.
                 self.grove.scout()
                 self.grove.tend()
                 work()
@@ -933,21 +1179,46 @@ class Progress:
             except Halt: raise
             except Blocked as e: print("Trying from here.",e,flush=True)
             for _ in range(2):
-                try: return self.driver.do("dive",x=x,y=y,z=z)
+                try:
+                    self.driver.do("dive",x=x,y=y,z=z)
+                    return self.quench()
                 except Halt: raise
                 except Blocked as e:
                     print("Grave not reached.",e,flush=True)
                     if "air" not in str(e): break
                     time.sleep(6)
         self.log.event("note",text="Gave up on the grave")
+        # A lake on the way is no danger at the grave. It may go again on the next trip, but not for ever.
+        here=self.driver.state()["pos"]
+        far=max(abs(here[0]-x),abs(here[2]-z))>48
+        tries=self.data["tries"]+1 if self.data.get("lost")==grave else 1
+        if far and tries<3: self.keep(graves=[g for g in self.data["graves"] if g!=grave],lost=grave,tries=tries)
+
+    def warm(self):
+        """Hot ingots that lie in a machine that cannot cool them. Written down as [position, side, item, stand]."""
+        for pos,side,item,stand in self.data.get("warm",[]):
+            self.driver.walk(stand,recover=True)
+            self.driver.take(pos,side,item,0)
+        if self.data.get("warm"): self.keep(warm=[])
+
+    def quench(self):
+        """Hot ingots out of a grave go into the bath at once. They killed the bot, and they would do it again."""
+        hot={i:n for i,n in bag(self.driver.state()).items() if burns(i)}
+        bath=self.factory.stations.get("gtceu:chemical_bath")
+        if not hot or not bath: return
+        cools=[r for r in self.factory.graph.by_id.values() if r["type"]=="gtceu:chemical_bath" and any(i in hot for p in r["in"] for i in p.get("items",()))]
+        bath=strong(bath,max((e.get("eu",0) for r in cools for e in r.get("tickIn",[])),default=0))  # In a bath that is too weak they just lie there.
+        self.driver.walk(bath["stand"],recover=True)
+        for item,n in hot.items(): self.driver.port("insert",bath["pos"],bath.get("input","up"),item=item,count=min(64,n))
+        self.plant.wash(bath,min(8000,100*sum(hot.values())))
 
     def renew(self,stage):
         """Tools break in the middle of the route. Replace the mining hammer and shovel before the next stage."""
         if stage=="mining tools" or not self.factory.had_hammer or "loadout" not in self.driver.features: return
-        if self.held(HAMMER,self.factory.shovel): return
+        if self.armed(): return
         print("Replacing worn out mining tools",flush=True)
         self.log.event("note",text="Replacing worn out mining tools")
-        self.factory.bulk({HAMMER:1,self.factory.shovel:1})
+        self.factory.bulk({self.factory.hammer:1,self.factory.shovel:1})
 
     # Stages
 
@@ -964,15 +1235,13 @@ class Progress:
     def go_home(self):
         if self.data.get("gate",{}).get("far"): self.nether.homeward()
         self.driver.walk(self.factory.home,recover=True)
+        self.crew.sync()  # It passes here about once a minute. A worker that unloads waits for the board to change.
 
     def water(self,count):
         if count>BUCKETS: raise Blocked("Collect water in batches of two buckets")
         self.factory.ensure(BUCKET,count-self.factory.stock()[FULL])
         self.go_home()
-        shore=self.driver.do("survey").get("water")
-        if not shore: raise Blocked("No accessible shore in the loaded base area")
-        self.driver.walk(shore,recover=True)
-        while self.factory.stock()[FULL]<count: self.driver.do("bucket")
+        self.driver.draw(count-self.factory.stock()[FULL])
         self.go_home()
 
     def register_steam(self,kind):
@@ -1085,10 +1354,7 @@ class Progress:
             stock=self.factory.stock()
             if not stock[FULL]:
                 self.factory.ensure(BUCKET)
-                shore=self.driver.do("survey").get("water")
-                if not shore: raise Blocked("No open water within 64 blocks of the base")
-                self.driver.walk(shore,recover=True)
-                for _ in range(self.factory.stock()[BUCKET]): self.driver.do("bucket")
+                self.driver.draw(self.factory.stock()[BUCKET])
                 level=self.boiler(pos)
             if level[0]==0 and level[2]>=90:
                 raise Blocked("The boiler is dry and hot. Water would make it explode. Wait until it cools down.")
@@ -1097,14 +1363,22 @@ class Progress:
     def raise_steam(self,recipe,batches,kind="gtceu:compressor"):
         """Feed the paired boiler and check the steam buffer before and during processing."""
         per=recipe["ticks"]*2*max([e.get("eu",0) for e in recipe.get("tickIn",[])],default=0)
-        need=min(15000,ceil(per*batches))
+        # A machine that runs dry starts the batch again from the beginning, so all it takes has to be there before.
+        need=min(15000,ceil(batches*max(per,self.factory.drain(recipe)))+300)
         boiler=self.data["boiler"] if kind=="gtceu:compressor" else self.data["boilers"][kind]
         pos=self.factory.stations[kind]["pos"]
         self.driver.walk(self.post(boiler),recover=True)
         deadline=time.monotonic()+1500
-        while (have:=self.tanks(pos)[0].get("gtceu:steam",0))<need:
+        while True:
+            tanks,view=self.tanks(pos)
+            have,status,on=tanks.get("gtceu:steam",0),view.get("getStatus"),view.get("isWorkingEnabled")!="false"
+            if have>=need: break
+            if status=="WAITING" and on and "toggle" in self.driver.features:
+                # It lost its progress and would burn whatever comes in on the first part of the batch, again and again.
+                self.switch(pos,self.post(boiler),False)
+                self.log.event("note",text=f"Paused the starved {view['block']} until it has {need} mB of steam")
             if time.monotonic()>deadline: raise Blocked(f"Only {have} of {need} mB steam after 25 minutes")
-            water,fuel,_,status=self.boiler(boiler)
+            water,fuel,*_=self.boiler(boiler)
             if water<COOLING+PER_FUEL*(LOAD+1):
                 self.refill(4000,boiler)
                 continue
@@ -1117,19 +1391,33 @@ class Progress:
                     continue
                 # What burns and waits stays inside the water reserve even if this script stops. A cold boiler takes minutes to heat.
                 self.driver.port("insert",boiler,"up",item=item,count=min(LOAD-fuel,stock[item]))
+            if status=="WORKING": break  # It has what it needs. Only the fire had to be looked after.
             if self.driver.meanwhile:
                 began=time.monotonic()
-                worked=self.meanwhile(60,"steam")
+                # This boiler has nothing to do with the turbines, so electric machines may run. It makes 5 mB a tick.
+                worked=self.meanwhile(max(60,min(240,(need-have)//100)),"small boiler")
                 deadline+=time.monotonic()-began
                 if worked: continue
             for _ in range(5):
                 time.sleep(2)
                 self.driver.state()
+        if not on: self.switch(pos,self.post(boiler))
+
+    def switch(self,pos,stand,on=True):
+        """A machine that finds no power five times in a row switches itself off for good. Only a soft mallet starts it again."""
+        if not self.factory.stock()[MALLET]: self.factory.ensure(MALLET)
+        self.driver.walk(stand,recover=True)
+        self.driver.do("toggle",**dict(zip("xyz",pos)),count=int(on))
 
     def coal(self,count):
         """This pack has no furnace recipe for charcoal, so the boiler and steel both wait for real coal."""
         have=self.factory.stock()
         if have["minecraft:charcoal"]>=count: return
+        if have["minecraft:coal"]<count:
+            # The bank next door is done long before a single furnace, and the side work ends sooner this way.
+            if self.smeltery.busy=="minecraft:coal": raise Blocked("The coal is still in the furnaces")
+            # The boilers ask again and again. All furnaces together cook this much in a minute.
+            count=max(count,have["minecraft:coal"]+min(COAL_LOT,2*self.owned()["gtceu:raw_coal"]))
         self.factory.ensure("minecraft:coal",count)
 
     def firebricks(self):
@@ -1296,6 +1584,7 @@ def remaining(progress,horizon=None):
     for name in pending:
         if name not in works.PLANS: continue
         for item,n in progress.works.wants(name).items(): goals[item]+=n
+    if "second turbine" in pending: goals.update(progress.plant.still_missing())
     if "blast furnace quad" in pending: goals.update(progress.bank.wants())
     if "platform home" in pending: goals.update(progress.depot.wants())
     if "coke oven" in pending: goals.update({"gtceu:coke_oven_bricks":25,"gtceu:coke_oven":1})
@@ -1330,7 +1619,11 @@ def connect(args,advisor=None,log=None):
     state=bridge.state()
     if not state.get("catalog",{}).get("ready"): raise Blocked("Join the test world and wait for the recipe index")
     driver=Driver(bridge,args.limit)
-    if log: driver.log=log
+    if log:
+        driver.log=log
+        if log.desk:
+            from crew import ore_named
+            log.desk.attach(driver,state.get("world") or TEST_WORLD,log,ore_named)
     if not driver.updated and args.action=="run":
         if input(f"This bridge cannot name the world. Is {TEST_WORLD} open? [y/N] ").lower()!="y":
             raise Halt("Open the test world first")
@@ -1339,6 +1632,9 @@ def connect(args,advisor=None,log=None):
     if state.get("session")!=driver.session: raise Halt("Session changed during scan")
     factory.home=args.home or layout.get("home")
     save=args.save or (SAVE.with_name("server-progress.json") if state.get("remote") else SAVE)
+    if getattr(args,"worker",None):
+        from crew import Worker
+        return Worker(factory,save,args.worker,through=args.through)
     return Progress(factory,save,args.steel,args.through,args.kilns,args.max_blast_furnaces,
                     (args.item,args.count) if args.item else None)
 
@@ -1380,10 +1676,12 @@ def main():
     p.add_argument("--model",default=os.getenv("AUTO_PLAYER_MODEL"))
     p.add_argument("--calls",type=int,default=4)
     p.add_argument("--save",type=Path,help="Progress file (default runtime/progress.json, or server-progress.json on the private server)")
+    p.add_argument("--worker",help="Do tasks from the board of the lead under this name instead of following the route. See crew.py")
     p.add_argument("--retries",type=int,default=3,help="Tries after a problem without finishing another stage. 0 stops at once")
     p.add_argument("--wait",action="store_true",help="Resume after a pause or after surfacing for air")
     args=p.parse_args()
     if args.limit<1 or args.steel<1 or args.calls<0 or args.count<1 or args.retries<0: p.error("Use positive limits and a nonnegative call budget")
+    if args.worker and (args.action!="run" or not args.worker.isalnum()): p.error("Use --worker with run and a name of letters and digits")
     if args.action=="make" and not args.item: p.error("Name the item to make")
     if args.action=="run" and args.item: p.error("Use make to produce an item")
     if args.action=="platform" and (args.item or not 5<=args.size<=24): p.error("Give only --size from 5 to 24")
@@ -1404,7 +1702,8 @@ def main():
         advisor=Advisor(args.provider,args.model,args.calls,args.advice)
     session=Bridge(args.port).state().get("session")
     if not session: raise Halt("Open the test world before starting a run")
-    log=RunLog(through=f"{args.count} {args.item}" if args.item else args.through,steel=args.steel,port=args.port)
+    log=RunLog(RUNS/f"worker-{args.worker}" if args.worker else RUNS,through=f"{args.count} {args.item}" if args.item else args.through,steel=args.steel,port=args.port)
+    log.desk=desk.Desk(f"Worker-{args.worker}",desk.LEAD,"worker",["mine","collect"]) if args.worker else desk.Desk(desk.LEAD,role="lead")
     print("Recording to",log.path,flush=True)
     try: result=play(args,advisor,session,log)
     except (Exception,KeyboardInterrupt) as e:
@@ -1416,7 +1715,7 @@ def main():
 
 def play(args,advisor,session,log):
     """Run until the target. A pause with --wait and a few failures in a row only interrupt it."""
-    failures,reached=0,None
+    failures,reached,odd=0,None,[]
     while True:
         progress=None
         try:
@@ -1436,6 +1735,14 @@ def play(args,advisor,session,log):
             log.event("pause",reason=str(e))
             if progress: args.limit=progress.driver.remaining
             session=wait_ready(args,session)
+        except (TypeError,AttributeError,IndexError,SystemError) as e:
+            # Once the interpreter itself tripped over a line that had run thousands of times, and the night was over.
+            traceback.print_exc()
+            if not progress or str(e) in odd or len(odd)>=5: raise  # A real mistake comes back.
+            odd.append(str(e))
+            session,args.limit=progress.driver.session,progress.driver.remaining
+            log.event("retry",reason=f"Unexpected {type(e).__name__}. {e}",attempt=len(odd))
+            time.sleep(5)
         except (Blocked,ValueError,KeyError) as e:
             if not progress: raise
             session=progress.driver.session
@@ -1452,6 +1759,7 @@ def play(args,advisor,session,log):
 
 
 if __name__=="__main__":
+    sys.modules["progress"]=sys.modules[__name__]  # Else crew.py would load all of this a second time.
     try: main()
     except (Blocked,ValueError,KeyError,OSError,HTTPError) as e: sys.exit(f"Stopped. {e}")
     except KeyboardInterrupt: sys.exit("Interrupted")

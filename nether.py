@@ -13,12 +13,17 @@ SULFUR,OBSIDIAN,LAVA="gtceu:raw_sulfur","minecraft:obsidian","minecraft:lava_buc
 WATER,BUCKET,ROCK="minecraft:water_bucket","minecraft:bucket","minecraft:cobblestone"
 LIGHTER,PICK="minecraft:flint_and_steel","gtceu:steel_pickaxe"  # Steel digs obsidian as well as diamond does.
 OVERWORLD,NETHER="minecraft:overworld","minecraft:the_nether"
-ITEMS={SULFUR,OBSIDIAN,LAVA,LIGHTER,PICK}
+ZINC="gtceu:raw_sphalerite"  # Lies in the same veins as sulfur.
+QUARTZITE,EMERALD="gtceu:raw_quartzite","gtceu:raw_emerald"
+ITEMS={ZINC,SULFUR,QUARTZITE,EMERALD,OBSIDIAN,LAVA,LIGHTER,PICK}
 SIDES={"east":(1,0),"west":(-1,0),"south":(0,1),"north":(0,-1)}
 BACK={"east":"west","west":"east","south":"north","north":"south"}
 FRAME=10  # Obsidian blocks. The corners are ordinary rock.
 LOAD=128  # Raw sulfur per trip. All of LV needs less than this.
+NEAR=6  # Blocks from a vein. Further away nothing of it may be in reach.
 LEVEL=20  # Middle of the heights where sulfur veins lie, below the lava sea.
+STRIDE,RINGS=120,2  # Blocks between two places to look from. Ore is seen for about 96 blocks to every side.
+LEVELS={SULFUR:LEVEL,ZINC:LEVEL-8,QUARTZITE:60,EMERALD:14}  # Ores that only the Nether has, and where to tunnel while none is in sight.
 
 
 def frame(gate):
@@ -41,9 +46,11 @@ def inside(gate):
 
 
 class Nether:
+    goal=SULFUR  # What this trip is for.
+
     def __init__(self,route):
         self.route,self.driver=route,route.driver
-        route.factory.suppliers.update({SULFUR:self.sulfur,OBSIDIAN:self.obsidian,LAVA:self.lava})
+        route.factory.suppliers.update({**{k:lambda count,key=k: self.trip(key,count) for k in LEVELS},ZINC:self.zinc,OBSIDIAN:self.obsidian,LAVA:self.lava})
         self.shafts=None
 
     def abroad(self): return self.driver.state().get("dimension")==NETHER
@@ -220,13 +227,28 @@ class Nether:
 
     # The trip
 
-    def sulfur(self,count):
+    def zinc(self,count):
+        """Its own ore first, there is little of it in a sulfur vein. 252 raw sulfur once came without a single piece. Otherwise a
+        hammer brings some along with sulfur, so mine more of that until there is enough."""
+        try: return self.trip(ZINC,count)
+        except Halt: raise
+        except Blocked as e: print("No sphalerite of its own.",e,flush=True)
+        for _ in range(3):
+            if self.route.factory.stock()[ZINC]>=count: return
+            self.trip(SULFUR,self.route.factory.stock()[SULFUR]+64)
+        raise Blocked("Not enough sphalerite in the sulfur veins")
+
+    @property
+    def name(self): return self.goal.split("raw_")[-1]
+
+    def trip(self,goal,count):
         factory,driver=self.route.factory,self.driver
-        if "nether" not in driver.features: raise Blocked("Sulfur is only in the Nether. That needs the updated bridge")
-        want=min(192,max(count,LOAD,factory.outlook[SULFUR]))
+        self.goal=goal
+        if "nether" not in driver.features: raise Blocked(f"{self.name.capitalize()} is only in the Nether. That needs the updated bridge")
+        want=max(count,min(192,max(LOAD if goal==SULFUR else 16 if goal==ZINC else LOAD//2,factory.outlook[goal])))
         if not self.gate()["lit"]: self.build()
         factory.spare((),WORN+want)
-        if factory.pack: self.route.pack((SULFUR,ROCK))
+        if factory.pack: self.route.pack((goal,ROCK))
         factory.ensure(ROCK,64)  # To bridge gaps on the way back.
         gate=self.gate()
         driver.walk(gate["stand"],recover=True)
@@ -241,45 +263,67 @@ class Nether:
             print("Leaving the Nether.",e,flush=True)
         self.homeward()
         self.route.go_home()
-        if factory.stock()[SULFUR]<count: raise Blocked("Not enough sulfur found. "+reason)
+        if factory.stock()[goal]<count: raise Blocked(f"Not enough {self.name} found. "+reason)
 
     def veins(self):
-        """Sulfur in loaded chunks as ore, place and amount. Big and near first."""
+        """The wanted ore in loaded chunks as ore, place and amount. Big and near first."""
         s=self.driver.do("survey")
         here=self.driver.state()["pos"]
-        rows=[(ore,s["spots"][ore],s["amounts"].get(ore,1)) for ore in s["ores"] if ore.endswith("sulfur_ore") and ore in s.get("spots",{})]
+        rows=[(ore,s["spots"][ore],s["amounts"].get(ore,1)) for ore in s["ores"] if ore.endswith(self.name+"_ore") and ore in s.get("spots",{})]
+        rows=[r for r in rows if r[2]>=(2 if self.goal==ZINC else 8) or dist(r[1],here)<=32]  # Two ores are not worth a tunnel of 100 blocks.
         return sorted(rows,key=lambda r: dist(r[1],here)/min(64,r[2]))
 
     def search(self,want):
         """Dig straight to a vein that is loaded. Otherwise tunnel out and look again."""
         factory,driver=self.route.factory,self.driver
-        x,_,z=driver.state()["pos"]
-        ways=[(x+dx,z+dz) for dx,dz in ((80,0),(0,80),(-80,0),(0,-80),(80,80),(-80,-80))]
-        failed=[]
-        while factory.stock()[SULFUR]<want:
+        start=driver.state()["pos"]
+        failed,tried=[],[]
+        while factory.stock()[self.goal]<want:
             rows=[r for r in self.veins() if r[1] not in failed]
             if not rows:
-                if not ways: raise Blocked("No sulfur vein found around the portal")
-                to=ways.pop(0)
-                print("No sulfur in sight. Digging towards",to,flush=True)
-                self.approach([to[0],LEVEL,to[1]])
+                here=driver.state()["pos"]
+                looked={**self.route.data["gate"].get("looked",{})}
+                looked[self.goal]=[*looked.get(self.goal,[]),[here[0],here[2]]]
+                self.keep(looked=looked)  # The next trip does not search the same places again.
+                to=self.onward(start,here,looked[self.goal]+tried)
+                if not to: raise Blocked(f"No {self.name} vein found around the portal")
+                tried.append(to)
+                print("No",self.name,"in sight. Digging towards",to,flush=True)
+                self.approach([to[0],LEVELS[self.goal],to[1]])
                 if factory.shed: factory.shed()
                 continue
             ore,spot,amount=rows[0]
-            print("Sulfur at",spot,"·",amount,flush=True)
-            before=factory.stock()[SULFUR]
+            print(self.name.capitalize(),"at",spot,"·",amount,flush=True)
+            before=factory.stock()[self.goal]
             self.approach(spot)
             if factory.shed: factory.shed()  # Tunnelling fills the bag with netherrack.
             driver.do("loadout")
-            try: factory.dig(ore,min(64,want-before),{SULFUR},True)
+            try: factory.dig(ore,min(64,want-before),{self.goal},True)
             except Halt: raise
             except Blocked as e: print("Could not dig it.",e,flush=True)
-            if factory.stock()[SULFUR]<=before: failed.append(spot)
+            if factory.stock()[self.goal]<=before: failed.append(spot)
+
+    @staticmethod
+    def onward(start,here,looked):
+        """The nearest place on a grid around the portal from which enough is new. Six fixed ways of 80 blocks ended just before the
+        first emeralds, and the next trip would have dug the same six again."""
+        steps=[STRIDE*n for n in range(-RINGS,RINGS+1)]
+        spots=[(start[0]+dx,start[2]+dz) for dx in steps for dz in steps]
+        spots=[s for s in spots if all(max(abs(s[0]-u),abs(s[1]-v))>.6*STRIDE for u,v in looked)]
+        return min(spots,key=lambda s: (dist(s,(here[0],here[2])),dist(s,(start[0],start[2]))),default=None)
 
     def approach(self,to):
         """Tunnelling is quick. Over a gap or beside lava the slower way that also places blocks can help."""
         for action in ("tunnel","trek"):
-            try: return self.driver.do(action,**(dict(zip("xyz",to)) if action=="tunnel" else dict(x=to[0],z=to[2])))
+            try: done=self.driver.do(action,**(dict(zip("xyz",to)) if action=="tunnel" else dict(x=to[0],z=to[2])))
             except Halt: raise
-            except Blocked as e: print("No way with",action+".",e,flush=True)
+            except Blocked as e:
+                print("No way with",action+".",e,flush=True)
+                continue
+            # The slower way only ends in the right column. From there it is straight down, with the rock around it closed.
+            if action=="trek" and to[1]!=LEVELS[self.goal] and dist(self.driver.state()["pos"],to)>NEAR:
+                try: return self.driver.do("tunnel",**dict(zip("xyz",to)))
+                except Halt: raise
+                except Blocked as e: print("No way down.",e,flush=True)
+            return done
         return None

@@ -45,7 +45,7 @@ final class Dive {
         int cost = 1;
         for (var part : List.of(cell,cell.above())) {
             if (level.getFluidState(part).is(FluidTags.LAVA)) return -1;
-            if (soft(level,part)) cost += 40;
+            if (soft(level,part)) cost += level.getFluidState(part.above()).isEmpty() ? 40 : 400;  // Far slower with the head under water.
             else if (!level.getBlockState(part).getCollisionShape(level,part).isEmpty()) return -1;
         }
         return cost;
@@ -54,7 +54,7 @@ final class Dive {
     static boolean soft(Level level,BlockPos cell) {
         var state = level.getBlockState(cell);
         float speed = state.getDestroySpeed(level,cell);
-        return !state.getCollisionShape(level,cell).isEmpty() && !state.hasBlockEntity() && speed>=0 && speed<=.6f
+        return !state.getCollisionShape(level,cell).isEmpty() && !state.hasBlockEntity() && speed>=0 && speed<=.7f  // Mangrove roots take .7.
                 && !state.requiresCorrectToolForDrops();
     }
     /** Soft blocks, and seagrass and other plants that only hide what is behind them. */
@@ -70,7 +70,7 @@ final class Dive {
         var queue = new PriorityQueue<Reach>(Comparator.comparingInt(Reach::cost));
         queue.add(new Reach(from,0));
         costs.put(from,0);
-        while (!queue.isEmpty() && costs.size()<40000) {
+        while (!queue.isEmpty() && costs.size()<150000) {
             var top = queue.poll();
             var at = top.at();
             if (top.cost()>costs.get(at)) continue;
@@ -87,7 +87,8 @@ final class Dive {
                 // Going up needs water or a floor to jump from.
                 if (side==Direction.UP && level.getFluidState(at).isEmpty()
                         && level.getBlockState(at.below()).getCollisionShape(level,at.below()).isEmpty()) continue;
-                if (Math.abs(next.getX()-goal.getX())>RANGE || Math.abs(next.getZ()-goal.getZ())>RANGE) continue;
+                if (Math.abs(next.getX()-goal.getX())>RANGE || Math.abs(next.getZ()-goal.getZ())>RANGE
+                        || Math.abs(next.getY()-goal.getY())>RANGE) continue;
                 int more = cost(level,next);
                 if (more<0 || costs.getOrDefault(next,Integer.MAX_VALUE)<=top.cost()+more) continue;
                 costs.put(next,top.cost()+more);
@@ -106,7 +107,9 @@ final class Dive {
     }
     private void turn(String why) {
         result = why;
-        way = new ArrayList<>(way.subList(0,Math.min(step+1,way.size())));
+        // Without the cell that it was still digging at. It went on there until the air was gone.
+        int last = step<way.size() && near(mc.player,way.get(step)) ? step+1 : step;
+        way = new ArrayList<>(way.subList(0,Math.max(1,Math.min(last,way.size()))));
         Collections.reverse(way);
         step = 0;
         back = true;
@@ -115,7 +118,7 @@ final class Dive {
     /** Returns a message when finished, successfully or not. */
     String tick(LocalPlayer p) {
         if (++ticks>1600) return back ? result : "Dive timed out at "+p.blockPosition().toShortString();
-        if (!back && (p.getAirSupply()<20 || p.getHealth()<14)) turn("Turned back for air at "+p.blockPosition().toShortString());
+        if (!back && (p.getAirSupply()<40+8*step || p.getHealth()<14)) turn("Turned back for air at "+p.blockPosition().toShortString());
         while (step<way.size() && near(p,way.get(step))) step++;
         if (step>=way.size()) {
             if (back) return result;
@@ -135,7 +138,9 @@ final class Dive {
         for (var part : List.of(next.above(),next)) {
             if (!soft(mc.level,part)) continue;
             look(p,part);
-            keys(mc,false,false,false);
+            var grip = Tools.plain(p,mc.level.getBlockState(part));
+            if (grip.slot()>=0) p.getInventory().selected = grip.slot();
+            keys(mc,false,p.isInWater() && p.getY()<next.getY()-.3,false);  // Or it sinks away from what it digs at. Afloat it digs five times slower than on the ground.
             // Something soft in front of it has to go as well.
             dig(mc.hitResult instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK && clears(mc.level,hit.getBlockPos()));
             return;

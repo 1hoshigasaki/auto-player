@@ -1,6 +1,6 @@
 """Simulate the stone platform and the powered base with the rules read from GTCEu 7.5.1 and the pack's config."""
 from collections import Counter
-from math import dist, floor
+from math import ceil, dist, floor
 from pathlib import Path
 import tempfile
 from unittest import TestCase
@@ -10,7 +10,7 @@ import lines
 import planner
 import progress
 import runner
-from lines import CABLE, HP_BOILER, SIDES, TURBINE
+from lines import CABLE, HP_BOILER, SIDES, TURBINE, WIDE
 from planner import BENCH, FURNACE, Factory, Graph
 from progress import FULL, STONES, TRASH, Progress
 from quests import Book
@@ -51,7 +51,8 @@ class Powered(World):
         self.hill=0  # Blocks to dig away. Half of them drop as dirt.
         self.floor,self.fronts,self.open,self.settings=set(),{},set(),{}
         self.pushes,self.liquid={},Counter()
-        self.fires,self.tank,self.energy,self.stock,self.work_left={},0,0,{},{}
+        self.ejects,self.covers={},{}
+        self.fires,self.tanks,self.energy,self.stock,self.work_left={},Counter(),0,{},{}
         self.river={(x,z) for x in range(3,7) for z in range(-60,60) if z!=11 or x<6}  # Narrower at one place.
         self.trashed,self.dropped,self.quarried=Counter(),Counter(),[]
         self.blocks.update({(1,64,0):BENCH,(0,64,1):FURNACE})
@@ -113,12 +114,22 @@ class Powered(World):
             if not any(c!=tuple(pos) and (c in self.blocks or c in self.floor) for c in cells): return dist(eye,spot)<5
         return False
 
-    def place(self,item,x,y,z):
-        if y!=65: return super().place(item,x,y,z)
+    def place(self,item,x,y,z,side="up"):
+        if y<65: return super().place(item,x,y,z)
         pos=(x,y,z)
-        if (x,64,z) not in self.floor or pos in self.blocks: raise ValueError("Occupied or unsupported")
+        base=tuple(a-b for a,b in zip(pos,SIDES[side]))
+        if base not in self.floor and self.blocks.get(base) in (None,CABLE) or pos in self.blocks: raise ValueError("Occupied or unsupported")
         if [x,z]==self.pos[::2]: raise ValueError("Standing in the way")
         if not self.sees(pos): raise ValueError("Cannot reach "+str(pos))
+        if side=="up":  # The middle of the ground has to be visible as well. A grazed corner counts as hidden.
+            eye,spot=(self.pos[0]+.5,self.pos[1]+1.62,self.pos[2]+.5),(x+.5,y,z+.5)
+            for t in range(400):
+                at=[e+(g-e)*t/400 for e,g in zip(eye,spot)]
+                if tuple(map(floor,at))==base: break  # Any side of the block below will do.
+                for a in (-.02,.02):
+                    cell=(floor(at[0]+a),floor(at[1]),floor(at[2]+a))
+                    if cell==base: continue
+                    if cell!=pos and (cell in self.floor or self.blocks.get(cell) not in (None,CABLE,WIDE)): raise ValueError("Placement requires clear air over reachable solid ground")
         dx,dz=self.pos[0]-x,self.pos[2]-z
         self.fronts[pos]=("east" if dx>0 else "west") if abs(dx)>abs(dz) else "south" if dz>0 else "north"
         if item==HP_BOILER: self.fires[pos]=Fire()
@@ -126,13 +137,65 @@ class Powered(World):
         return self.put(item,pos)
 
     def connect(self,x,y,z,side):
-        assert self.blocks.get((x,y,z))==CABLE
+        assert self.blocks.get((x,y,z)) in (CABLE,WIDE)
         if not self.sees((x,y,z)): raise ValueError("Machine must be visible and within reach")
         if not self.bag["gtceu:iron_wire_cutter"]: raise ValueError("Need a wire_cutter")
         there=self.blocks.get(tuple(a+b for a,b in zip((x,y,z),SIDES[side])))
         if not there: raise ValueError("Nothing to connect on this side")
         self.open.add(((x,y,z),side))
+        if there in (CABLE,WIDE): self.open.add((tuple(a+b for a,b in zip((x,y,z),SIDES[side])),dict(west="east",east="west",up="down",down="up",north="south",south="north")[side]))
+        assert self.joined()<2 or CABLE not in self.blocks.values(),"A single cable burns behind two turbines"
         return dict(connected=side)
+
+    def joined(self):
+        """Turbines that feed the row."""
+        return sum(b==TURBINE and self.fronts[p]=="east" and ((p[0]+1,*p[1:]),"west") in self.open and (p[1]==65 or ((p[0]+1,*p[1:]),"down") in self.open)
+                   for p,b in self.blocks.items())
+
+    def face(self,x,y,z,side):
+        assert self.bag["gtceu:iron_wrench"] and self.blocks[x,y,z]==TURBINE
+        if not self.sees((x,y,z)): raise ValueError("Machine must be visible and within reach")
+        self.fronts[x,y,z]=side
+        return dict(front=side)
+
+    def unbuild(self,x,y,z,side,item):
+        assert item==CABLE==self.blocks[x,y,z] and self.bag["gtceu:iron_wire_cutter"]
+        if not self.sees((x,y,z)): raise ValueError("Block must be visible and within reach")
+        assert not self.work_left,"A machine lost its power"
+        del self.blocks[x,y,z],self.stock[x,y,z]
+        around={(tuple(a+b for a,b in zip((x,y,z),d)),{"west":"east","east":"west","up":"down","down":"up","north":"south","south":"north"}[s]) for s,d in SIDES.items()}
+        self.open={o for o in self.open if o[0]!=(x,y,z) and o not in around}
+        self.bag[item]+=1
+        return dict(removed=True,empty=False)
+
+    def output_items(self,x,y,z,side):
+        assert side!=self.fronts[x,y,z] and self.sees((x,y,z)) and self.bag["gtceu:iron_wrench"]
+        self.ejects[x,y,z]=side
+        return dict(side=side)
+
+    def cover(self,x,y,z,side,item):
+        assert self.sees((x,y,z)) and self.blocks[x,y,z]==lines.CRATE
+        if ((x,y,z),side) not in self.covers:
+            self.bag[item]-=1
+            assert self.bag[item]>=0
+            self.covers[(x,y,z),side]=item
+        return dict(side=side,mode="OUT")
+
+    def move(self):
+        """Conveyors and outputs into crates. A machine has two slots, and a conveyor fills them with whatever comes first."""
+        for (pos,side),_ in self.covers.items():
+            crate,there=self.stock[pos][0],tuple(a+b for a,b in zip(pos,SIDES[side]))
+            inside,left=self.stock[there][0],8
+            for item in [*crate]:
+                while crate[item] and left:
+                    if inside[item]%64==0 and sum(ceil(n/64) for n in inside.values())>=2: break
+                    crate[item]-=1
+                    inside[item]+=1
+                    left-=1
+        for pos,side in self.ejects.items():
+            there,out=tuple(a+b for a,b in zip(pos,SIDES[side])),self.stock[pos][1]
+            self.stock[there][0].update(out)
+            out.clear()
 
     def output_fluids(self,x,y,z,side):
         assert side!=self.fronts[x,y,z]
@@ -152,15 +215,20 @@ class Powered(World):
         x,y,z=pos
         z,side=next(((z+d,s) for d,s in ((1,"north"),(-1,"south")) if ((x,y,z+d),s) in self.open),(0,""))
         if not side: return False
-        while self.blocks.get((x,y,z))==CABLE and ((x,y,z),"west") in self.open: x-=1
+        if y==66:
+            y-=1
+            if ((x,y,z),"up") not in self.open: return False
+        while self.blocks.get((x,y,z)) in (CABLE,WIDE) and ((x,y,z),"west") in self.open: x-=1
         return self.blocks.get((x,y,z))==TURBINE and self.fronts[x,y,z]=="east"
 
     def tick(self):
         n=int((self.clock.now-self.last)*20)
         super().tick()
         if self.paused or not self.fires: return
-        turbine=next((p for p,b in self.blocks.items() if b==TURBINE),None)
-        for _ in range(n):
+        turbines=[p for p,b in self.blocks.items() if b==TURBINE]
+        joined=self.joined()
+        for t in range(n):
+            if t%20==0: self.move()
             for pos,b in self.fires.items():
                 b.ticks+=1
                 if not b.burn and b.fuel: b.fuel,b.burn=b.fuel-1,800
@@ -178,16 +246,19 @@ class Powered(World):
                         b.water-=wet
                         b.dry=not wet
                         if wet: b.steam=min(16000,b.steam+int(150*b.temp/1000))
-                side=next((s for s,d in SIDES.items() if turbine and tuple(a+c for a,c in zip(pos,d))==turbine),None)
+                side,turbine=next(((s,t) for s,d in SIDES.items() for t in turbines if tuple(a+c for a,c in zip(pos,d))==t),(None,None))
                 if side and side!=self.fronts[pos]:
-                    sent=min(b.steam,16000-self.tank)
-                    self.tank+=sent
+                    sent=min(b.steam,16000-self.tanks[turbine])
+                    self.tanks[turbine]+=sent
                     b.steam-=sent
-            if self.tank>=64 and self.energy<=2048-32: self.tank,self.energy=self.tank-64,self.energy+32
+            for turbine in turbines[:max(1,joined)]:
+                if self.tanks[turbine]>=64 and self.energy<=2048-32:
+                    self.tanks[turbine]-=64
+                    self.energy+=32
             for pos,(inside,out) in self.stock.items():
                 kind=self.blocks[pos].replace("gtceu:lv_","gtceu:")
-                if kind not in lines.MACHINES or not +inside and pos not in self.work_left: continue
-                name=dict(extractor="extractor/extract_tin_alloy_ingot",assembler="assembler/coil_cupronickel").get(
+                if kind not in (*lines.MACHINES,*lines.CRATED) or not +inside and pos not in self.work_left: continue
+                name=dict(extractor="extractor/extract_tin_alloy_ingot",assembler="assembler/coil_cupronickel",alloy_smelter="alloy_smelter/rubber_bar").get(
                     kind.split(":")[1],"bender/bend_steel_to_plate")
                 r=self.recipes["gtceu:"+name]
                 eu=r["tickIn"][0]["eu"]
@@ -219,7 +290,7 @@ class Powered(World):
             view.update(tanks=[dict(fluid="minecraft:water",amount=b.water)],steam=b.steam,getCurrentTemperature=str(b.temp),
                         getStatus="WORKING" if b.burn else "IDLE",items=[dict(item="minecraft:coal",count=b.fuel,extractable=False)] if b.fuel else [])
         else:
-            view["items"]=[dict(item=k,count=n,nbt="",extractable=True) for k,n in (+self.stock[pos][side=="down"]).items()]
+            view["items"]=[dict(item=k,count=n,nbt="",extractable=True) for k,n in (+self.stock[pos][side=="down" and self.blocks[pos]!=lines.CRATE]).items()]
             view.update(circuit=self.settings.get(pos,0),getStatus="WORKING" if pos in self.work_left else "IDLE")
         return view
 
@@ -234,7 +305,7 @@ class Powered(World):
         return dict(moved=n)
 
     def slot(self,pos,block,side,action):
-        return self.stock[pos][side=="down"] if pos in self.stock else super().slot(pos,block,side,action)
+        return self.stock[pos][side=="down" and block!=lines.CRATE] if pos in self.stock else super().slot(pos,block,side,action)
 
     def fill(self,x,y,z,side,item):
         b=self.fires.get((x,y,z))
@@ -254,9 +325,9 @@ class Powered(World):
 
 KIT={"minecraft:iron_pickaxe":2,"minecraft:stone_pickaxe":1,"gtceu:iron_mining_hammer":1,"minecraft:iron_shovel":1,"gtceu:iron_axe":1,
      "gtceu:iron_hammer":1,"gtceu:iron_file":1,"gtceu:iron_wrench":1,"gtceu:iron_wire_cutter":1,"minecraft:coal":64,
-     "minecraft:bucket":4,TURBINE:1,HP_BOILER:3,CABLE:16,"gtceu:lv_bender":1,"gtceu:lv_macerator":1,"gtceu:lv_wiremill":1,"gtceu:lv_extractor":1,"gtceu:lv_assembler":1,"gtceu:lv_alloy_smelter":1,"gtceu:lv_compressor":1,"gtceu:lv_centrifuge":1,"gtceu:lv_polarizer":1,"gtceu:lv_lathe":1,"gtceu:iron_wrench":1,
+     "minecraft:bucket":4,TURBINE:1,HP_BOILER:3,CABLE:16,"gtceu:lv_bender":1,"gtceu:lv_macerator":1,"gtceu:lv_wiremill":1,"gtceu:lv_extractor":1,"gtceu:lv_assembler":1,"gtceu:lv_compressor":1,"gtceu:lv_centrifuge":1,"gtceu:lv_polarizer":1,"gtceu:lv_chemical_bath":1,"gtceu:lv_lathe":1,"gtceu:iron_wrench":1,
      "gtceu:steel_ingot":20,"minecraft:stick":4}
-POWER_STAGES=("platform","bridge","power","gtceu:lv_bender","gtceu:lv_macerator","gtceu:lv_wiremill","gtceu:lv_extractor","gtceu:lv_assembler","gtceu:lv_alloy_smelter","gtceu:lv_compressor","gtceu:lv_centrifuge","gtceu:lv_polarizer","gtceu:lv_lathe")
+POWER_STAGES=("platform","bridge","power","gtceu:lv_bender","gtceu:lv_macerator","gtceu:lv_wiremill","gtceu:lv_extractor","gtceu:lv_assembler","gtceu:lv_centrifuge","gtceu:lv_compressor","gtceu:lv_polarizer","gtceu:lv_chemical_bath","gtceu:lv_lathe")
 
 
 class TestPlant(TestCase):
@@ -304,7 +375,8 @@ class TestPlant(TestCase):
         """A finished plant without water or steam."""
         route=self.build(world)
         for fire in world.fires.values(): fire.water=fire.steam=fire.fuel=fire.burn=fire.temp=0
-        world.tank=world.energy=0
+        world.tanks.clear()
+        world.energy=0
         for place in (world.bag,*world.chests.values(),route.data.get("stored",{})):
             for item in ("minecraft:water_bucket","minecraft:bucket","gtceu:iron_plate"): place.pop(item,None)
         return route
@@ -361,6 +433,53 @@ class TestPlant(TestCase):
         self.assertEqual(planner.melted(coil,source)["melt"],dict(item="gtceu:tin_alloy_ingot",fluid="gtceu:tin_alloy",count=1,eu=30,ticks=87))
         coil["in"][-1]["count"]=100
         self.assertIsNone(planner.melted(coil,source))
+
+    def crated(self):
+        """The plant with an alloy smelter between two crates."""
+        world=Powered(self.clock,{**KIT,CABLE:30,lines.CRATE:2,lines.CONVEYOR:1,"gtceu:lv_alloy_smelter":1})
+        world.features=(*world.features,"covers")
+        r=parse("gtceu:alloy_smelter/rubber_bar <gtceu:alloy_smelter 0x0> 1 gtceu:sulfur_dust, 3 gtceu:raw_rubber_dust => 1 gtceu:rubber_ingot t100 eu7")
+        world.recipes[r["id"]]=r
+        early={k:b for k,b in lines.MACHINES.items() if k not in ("gtceu:compressor","gtceu:polarizer","gtceu:chemical_bath","gtceu:lathe")}
+        with patch.object(lines,"MACHINES",early): return world,self.build(world)
+
+    def test_an_alloy_smelter_between_crates_takes_many_stacks_at_once(self):
+        world,route=self.crated()
+        route.plant.add_machine("gtceu:alloy_smelter","gtceu:lv_alloy_smelter")
+        station=route.factory.stations["gtceu:alloy_smelter"]
+        self.assertEqual(station["pos"][1],66)
+        self.assertEqual([world.blocks[tuple(station[k])] for k in ("crate","out")],[lines.CRATE]*2)
+        world.bag.update({"gtceu:sulfur_dust":80,"gtceu:raw_rubber_dust":240,"minecraft:coal":64})
+        before=world.sent["insert"]
+        route.factory.ensure("gtceu:rubber_ingot",80)
+        self.assertEqual(world.bag["gtceu:rubber_ingot"],80)
+        self.assertLess(world.sent["insert"]-before,14)  # Six for the load, the rest is coal.
+        self.assertFalse(+world.stock[tuple(station["crate"])][0]+ +world.stock[tuple(station["pos"])][0])
+        # A load of something else that a restart left behind comes back first.
+        world.stock[tuple(station["crate"])][0]["gtceu:nickel_dust"]=70
+        world.stock[tuple(station["out"])][0]["gtceu:invar_ingot"]=70
+        world.bag.update({"gtceu:sulfur_dust":4,"gtceu:raw_rubber_dust":12})
+        route.factory.ensure("gtceu:rubber_ingot",84)
+        self.assertEqual((world.bag["gtceu:nickel_dust"],world.bag["gtceu:invar_ingot"],world.bag["gtceu:rubber_ingot"]),(70,70,84))
+
+    def test_crates_and_conveyor_survive_a_stop_after_every_step(self):
+        for stop in range(1,9):
+            with self.subTest(stop=stop):
+                world,route=self.crated()
+                sent=[0]
+                plain=route.driver.do
+                def do(action,**args):
+                    if action in ("place","connect","cover","output_items"):
+                        if sent[0]==stop: raise KeyboardInterrupt
+                        sent[0]+=1
+                    return plain(action,**args)
+                route.driver.do=do
+                try: route.plant.add_machine("gtceu:alloy_smelter","gtceu:lv_alloy_smelter")
+                except KeyboardInterrupt: pass
+                route=self.open(world)
+                route.plant.add_machine("gtceu:alloy_smelter","gtceu:lv_alloy_smelter")
+                self.assertEqual((len(world.covers),list(world.ejects.values()),world.bag[lines.CRATE]),(1,["down"],0))
+                self.setUp()
 
     def test_a_machine_and_its_cables_are_planned_together(self):
         world=Powered(self.clock,KIT)
@@ -435,7 +554,7 @@ class TestPlant(TestCase):
             if i>20: hot.append(min(f.temp for f in world.fires.values()))
         self.assertGreater(min(hot),400)
         self.assertGreater(route.owned()["minecraft:coal"],150)
-        route.electric=0  # They stay hot without electric work too (user rule), until coal gets short.
+        route.electric=0  # They stay hot without electric work too, until coal gets short.
         for _ in range(30):
             self.clock.now+=60
             world.tick()
@@ -447,6 +566,25 @@ class TestPlant(TestCase):
             world.tick()
             route.rounds()
         self.assertEqual(route.owned()["minecraft:coal"],20)
+
+    def test_a_recent_look_at_the_boilers_counts(self):
+        """Before almost every load the bot walked around three boilers that it had just seen full."""
+        route=self.build(Powered(self.clock,KIT))
+        plant=route.plant
+        plate=dict(tickIn=[dict(eu=24)],ticks=76)
+        looks=[]
+        def tend(b,coal=0):
+            looks.append(b["at"])
+            plant.readings[b["at"]],plant.heat[b["at"]],plant.looked[b["at"]]=(9000,5,5000),1000,lines.time.monotonic()
+            return 9000
+        with patch.object(plant,"tend",tend):
+            for _ in range(6): plant.raise_power(plate,1)
+            self.assertEqual(len(looks),3)  # 27,000 mB carry six plates of 4,000.
+            plant.raise_power(plate,1)
+            self.assertEqual(len(looks),6)
+            self.clock.now+=lines.TRUST+1
+            plant.raise_power(plate,1)
+            self.assertEqual(len(looks),9)
 
     def test_cold_boilers_start_with_a_few(self):
         """Full tanks take ten minutes. The steam for the first plates is there much sooner."""
@@ -460,6 +598,56 @@ class TestPlant(TestCase):
         self.assertEqual(plant.fits(plate),6)
         look(9000,900)
         self.assertEqual(plant.fits(plate),32)
+
+    def test_a_second_turbine_on_thicker_cable(self):
+        """One turbine carried one machine at a time, and the bot stood four minutes at the extractor while the bender had work for seven."""
+        second={HP_BOILER:3,TURBINE:1,WIDE:13,CABLE:4,lines.CRATE:2,lines.CONVEYOR:1,"gtceu:lv_alloy_smelter":1}
+        for stop in (None,*range(0,43,3)):
+            with self.subTest(stop=stop):
+                self.save.unlink(missing_ok=True)
+                world=Powered(self.clock,{**KIT,"minecraft:coal":400})
+                world.features=(*world.features,"covers")
+                early={k:b for k,b in lines.MACHINES.items() if k not in ("gtceu:compressor","gtceu:polarizer","gtceu:chemical_bath","gtceu:lathe")}
+                with patch.object(lines,"MACHINES",early): route=self.build(world)
+                world.bag.update(second)
+                route.plant.add_machine("gtceu:alloy_smelter","gtceu:lv_alloy_smelter")
+                for k in ("compressor","polarizer","lathe","chemical_bath"): route.plant.add_machine("gtceu:"+k,"gtceu:lv_"+k)
+                if stop is not None:
+                    left=[stop]
+                    plain=route.driver.do
+                    def do(action,**a):
+                        if action in ("place","connect","face","unbuild"):
+                            if not left[0]: raise KeyboardInterrupt
+                            left[0]-=1
+                        return plain(action,**a)
+                    route.driver.do=do
+                    with self.assertRaises(KeyboardInterrupt): route.plant.build_second()
+                    route=self.open(world)
+                route.plant.build_second()
+                self.assertEqual((world.joined(),world.bag[TURBINE],world.bag[HP_BOILER]),(2,0,0))
+                self.assertNotIn(CABLE,world.blocks.values())
+                self.assertFalse(route.plant.still_missing())
+                self.assertTrue(all(world.wired(p) for p,b in world.blocks.items() if b.startswith("gtceu:lv_") and b!=TURBINE))
+                self.assertEqual(len({p for p in world.fires if world.fronts[p]=="west"}),2)
+        plant=self.open(world).plant
+        from atlas import picture
+        for pos,block,area,why in picture(plant.route)[0]:  # The map of the base says what really stands there.
+            if tuple(pos) in world.blocks and pos[0]>=8: self.assertEqual(world.blocks[tuple(pos)],block,pos)
+        self.assertEqual(len(plant.boilers()),6)
+        def fire(b,heat):
+            f=world.fires[tuple(plant.spot(b["at"]))]
+            f.temp,f.water,f.dry=heat,9000,False
+        for i,b in enumerate(plant.boilers()):  # The new ones are still cold.
+            fire(b,1000 if i<3 else 90)
+            plant.look(b)
+        self.assertEqual((plant.cold(),plant.factory.both),(False,planner.BOTH))
+        for b in plant.boilers():
+            fire(b,1000)
+            plant.look(b)
+        self.assertEqual(plant.factory.both,2*planner.BOTH)
+        have=world.bag["gtceu:steel_plate"]
+        plant.factory.ensure("gtceu:steel_plate",have+8)
+        self.assertEqual(world.bag["gtceu:steel_plate"],have+8)
 
     def test_every_pause_resumes(self):
         for seed in range(4):

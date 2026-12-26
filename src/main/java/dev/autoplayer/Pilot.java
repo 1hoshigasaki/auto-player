@@ -50,8 +50,14 @@ final class Pilot {
     private Shaft shaft;
     private Climb climb;
     private Dive dive;
+    private Breath ashore;
+    private int landings;
     private Scoop scoop;
+    private Bore bore;
     private Vein vein;
+    /** Ores broken so far while Baritone looks for scattered ones, -1 before that, and ticks since the last. */
+    private int scraps = -1, barren;
+    private static final int ENOUGH = 8, BARREN = 400, HOPELESS = 900;
     private boolean single;
     private volatile long lastBreak;
     private BlockPos lastPos;
@@ -61,8 +67,29 @@ final class Pilot {
     Pilot(Consumer<String> log) { this.log = log; }
     private IBaritone bot() { return BaritoneAPI.getProvider().getPrimaryBaritone(); }
     /** A dive watches the air by itself. */
-    boolean diving() { return dive != null || scoop != null; }
+    boolean diving() { return dive != null || scoop != null || ashore != null; }
     boolean active() { return job != null; }
+    /** Nobody steers. In deep water the player sinks meanwhile, and Baritone finds no way from below the surface. */
+    boolean adrift() {
+        return !diving() && shaft==null && climb==null && bore==null && (vein==null || !vein.climbing()) && !bot().getPathingBehavior().isPathing();
+    }
+    /** In the water, or bobbing right above it. */
+    private static boolean afloat(LocalPlayer p) {
+        return p.isInWater() || !p.onGround() && !p.level().getFluidState(p.blockPosition().below()).isEmpty();
+    }
+    /** Whether it swims to the shore by itself from here. */
+    private boolean lands(LocalPlayer player,BlockPos pos) {
+        if (mining!=null || digs() || !afloat(player) || landings>=3) return false;
+        ashore = Breath.shore(Minecraft.getInstance(),pos,new BlockPos(job.x(),job.y(),job.z()),Set.of("scout","trek").contains(job.action()));
+        if (ashore==null) {
+            log.accept("No shore within reach of "+pos.toShortString());
+            return false;
+        }
+        landings++;
+        log.accept("Swimming "+ashore.length()+" blocks to the shore");
+        return true;
+    }
+    private boolean digs() { return !Set.of("walk","return","scout","trek").contains(job.action()); }
     boolean busy() {
         var b = bot();
         return b.getPathingBehavior().isPathing() || b.getPathingBehavior().getInProgress().isPresent()
@@ -92,6 +119,16 @@ final class Pilot {
             begun();
             set(s.assumeExternalAutoTool,true);  // Shaft picks the tool. A hammer would take out the walls.
             log.accept("Digging a shaft from "+pos.getY()+" to "+command.y());
+            return;
+        }
+        if (command.action().equals("dig")) {
+            bore = new Bore(mc,new BlockPos(command.x(),command.y(),command.z()));
+            job = command;
+            start = pos;
+            ticks = 0;
+            begun();
+            set(BaritoneAPI.getSettings().assumeExternalAutoTool,true);
+            log.accept("Digging out "+command.x()+" / "+command.y()+" / "+command.z());
             return;
         }
         if (command.action().equals("scoop")) {
@@ -205,7 +242,7 @@ final class Pilot {
         set(s.allowParkourPlace,false);
         set(s.allowWaterBucketFall,false);
         set(s.buildInLayers,true);
-        set(s.acceptableThrowawayItems,Floor.items());
+        set(s.acceptableThrowawayItems,area.items());
         bot().getBuilderProcess().build("platform",new Floor(area),new Vec3i(corner.getX(),corner.getY(),corner.getZ()));
         if (area.strip()) {  // Otherwise it would sooner swim than bridge the next gap.
             var avoid = new ArrayList<>(pipes());
@@ -227,6 +264,7 @@ final class Pilot {
     }
 
     private void begun() {
+        scraps = -1;
         lastPos = null;
         still = 0;
         settled = 0;
@@ -278,6 +316,11 @@ final class Pilot {
             if (done != null) stop(done,false);
             return;
         }
+        if (bore != null) {
+            String done = bore.tick(player);
+            if (done != null) stop(done,false);
+            return;
+        }
         if (scoop != null) {
             String done = scoop.tick(player);
             if (done != null) stop(done,false);
@@ -293,22 +336,42 @@ final class Pilot {
             if (done != null) stop(done,false);
             return;
         }
-        if (mining != null && pickupTicks == 0 || digging) chooseTool(player);
+        if ((mining != null && pickupTicks == 0 || digging) && (vein==null || !vein.climbing())) chooseTool(player);
         // Bobbing on a ladder is stuck too, so measure from where it last got away.
         boolean here = lastPos!=null && pos.closerThan(lastPos,3.5);
         still = here && System.nanoTime()-lastBreak>3_000_000_000L ? still+1 : 0;
         if (!here) lastPos = pos;
+        if (ashore!=null) {
+            String held = ashore.tick(player);
+            boolean landed = player.onGround() && !player.isInWater();
+            if (held==null && !landed) return;
+            ashore.stop();
+            ashore = null;
+            if (!landed) {
+                stop(held,false);
+                return;
+            }
+            bot().getCustomGoalProcess().setGoalAndPath(Set.of("scout","trek").contains(job.action()) ? new GoalXZ(job.x(),job.z())
+                    : new GoalBlock(job.x(),job.y(),job.z()));
+            settled = ticks+20;
+            return;
+        }
         if (job.action().equals("platform")) {
             laying(player);
             return;
         }
         if (ticks >= patience() || pos.distSqr(start)>320*320) {
             stop("Travel or time limit reached",false);
-        } else if (still >= 900) {
-            stop("Stuck for 45 seconds at "+pos.toShortString(),false);
+        } else if (still>=100 && still%100==0 && lands(player,pos)) {
+            // Baritone kept trying under hanging vines without getting anywhere.
+            bot().getPathingBehavior().cancelEverything();
+            bot().getInputOverrideHandler().clearAllKeys();
+            still = 0;
+        } else if (still >= (Set.of("scout","return","walk").contains(job.action()) && player.isInWater() ? 240 : 900)) {  // A bank too high to climb stays that way. Planning a tunnel takes longer.
+            stop("Stuck for "+still/20+" seconds at "+pos.toShortString(),false);
         } else if (job.action().equals("tunnel") && pos.closerThan(new BlockPos(job.x(),job.y(),job.z()),NEAR+1.5)) {
             stop("Destination reached",false);
-        } else if (mining != null && (mining.broken.size() >= job.count() || full(player))) {
+        } else if (mining != null && (mining.broken.size() >= job.count() || full(player) || used())) {
             if (vein != null) vein.stop();
             collect(player);
         } else if (mining != null && job.block().endsWith("_ore") && !Tools.breaks(player)) {
@@ -321,6 +384,8 @@ final class Pilot {
             vein.stop();
             vein = null;
             log.accept("Mining the scattered rest");
+            scraps = mining.broken.size();
+            barren = 0;
             bot().getMineProcess().mine(0,mining.targets.toArray(new Block[0]));
             ticks = Math.max(0,Math.min(ticks,patience()-1200));
             settled = ticks+20;
@@ -328,8 +393,21 @@ final class Pilot {
                 Set.of("scout","trek").contains(job.action()) ? pos.getY() : job.y(),job.z()))) {
             stop("Destination reached",false);
         } else if (ticks > Math.max(20,settled) && !busy()) {
+            if (lands(player,pos)) return;
             stop("Baritone stopped before reaching the target",false);
         }
+    }
+
+    /** The last few ores of a vein cost more time than a new vein. */
+    private boolean used() {
+        if (scraps<0) return false;
+        if (mining.broken.size()!=scraps) {
+            scraps = mining.broken.size();
+            barren = 0;
+        } else if (pickupTicks==0) barren++;
+        int patience = scraps>=ENOUGH ? BARREN : HOPELESS;
+        if (barren==patience) log.accept("Mining ends here, the vein is used up");
+        return barren>=patience;
     }
 
     private static boolean full(LocalPlayer player) {
@@ -362,7 +440,7 @@ final class Pilot {
      */
     boolean sneaks() {
         var mc = Minecraft.getInstance();
-        if (!active() || shaft!=null || climb!=null || diving() || mc.player==null || mc.gameMode==null
+        if (!active() || shaft!=null || climb!=null || vein!=null && vein.climbing() || diving() || mc.player==null || mc.gameMode==null
                 || !Tools.wide(mc.player.getMainHandItem())) return false;
         if (!mc.gameMode.isDestroying() && !bot().getInputOverrideHandler().isInputForcedDown(Input.CLICK_LEFT)) return false;
         return single || !(mc.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(aimed);
@@ -399,8 +477,13 @@ final class Pilot {
             climb = null;
             if (dive != null) dive.stop();
             dive = null;
+            if (ashore != null) ashore.stop();
+            ashore = null;
+            landings = 0;
             if (scoop != null) scoop.stop();
             scoop = null;
+            if (bore != null) bore.stop();
+            bore = null;
             if (vein != null) vein.stop();
             vein = null;
             single = false;
@@ -421,6 +504,7 @@ final class Pilot {
                 busy() ? "Working" : "Idle";
         String task = !active() ? "" : pickupTicks > 0 ? "Collecting nearby drops"
                 : shaft != null ? "Shaft down to "+job.y()
+                : bore != null ? "Dig out a block"
                 : scoop != null ? "Scoop "+job.block()
                 : dive != null ? "Dive to a grave"
                 : climb != null ? "Climb to "+job.y()

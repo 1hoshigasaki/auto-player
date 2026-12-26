@@ -45,6 +45,16 @@ final class Shaft {
         check(ladders()>=0,"Put ladders in the hotbar first");
     }
 
+    /** Nothing but air, water and trees above. A client only knows the height map that counts leaves. */
+    static boolean open(Level world,BlockPos pos) {
+        var cell = new BlockPos.MutableBlockPos(pos.getX(),world.getHeight(Heightmap.Types.WORLD_SURFACE,pos.getX(),pos.getZ()),pos.getZ());
+        while (cell.getY()>pos.getY()+1) {
+            var state = world.getBlockState(cell.move(Direction.DOWN));
+            if (!state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS) && !state.getCollisionShape(world,cell).isEmpty()) return false;
+        }
+        return true;
+    }
+
     /** Best column near a point, going no deeper than asked. Reads loaded client chunks only. */
     static Map<String,Object> probe(Level world,int x,int y,int z) {
         BlockPos best = null;
@@ -98,7 +108,18 @@ final class Shaft {
         }
         return y;
     }
-    private static boolean solid(Level world,BlockPos pos) {
+    /** The surface above a spot when a ladder can go down to it without leaning on the wall towards the tunnel, else null. */
+    static BlockPos column(Level world,BlockPos bottom,Direction tunnel) {
+        int x = bottom.getX(), z = bottom.getZ();
+        if (!world.hasChunk(x>>4,z>>4)) return null;
+        var top = new BlockPos(x,world.getHeight(Heightmap.Types.WORLD_SURFACE,x,z),z);
+        var soil = world.getBlockState(top.below());
+        if (top.getY()<=bottom.getY() || soil.is(BlockTags.LEAVES) || soil.is(BlockTags.LOGS)
+                || !soil.isFaceSturdy(world,top.below(),Direction.UP) || taken(world,top)) return null;
+        var wall = side(world,top,bottom.getY());
+        return wall==null || wall==tunnel ? null : top;
+    }
+    static boolean solid(Level world,BlockPos pos) {
         var state = world.getBlockState(pos);
         return !state.isAir() && state.getFluidState().isEmpty() && !state.hasBlockEntity()
                 && state.getDestroySpeed(world,pos)>=0 && !state.getCollisionShape(world,pos).isEmpty();

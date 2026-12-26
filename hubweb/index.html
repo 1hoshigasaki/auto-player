@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Site office</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/hub.css">
+<link rel="stylesheet" href="/map.css">
+<script src="/hub.js" defer></script>
+<script src="/map.js" defer></script>
+</head>
+<body>
+<header id="top">
+  <strong id="brand">Site office</strong>
+  <nav id="offices" aria-label="Runs" hidden></nav>
+  <nav id="tabs" aria-label="Views">
+    <a href="#chat" data-tab="chat">Chat<b class="count" id="chat-count" hidden></b></a>
+    <a href="#tasks" data-tab="tasks">Tasks<span class="tally" id="task-count"></span></a>
+    <a href="#map" data-tab="map">Base map</a>
+    <a href="#rigs" data-tab="rigs">Rigs</a>
+  </nav>
+  <span id="live" role="status"></span>
+  <form id="search" role="search"><input type="search" id="search-words" placeholder="Search messages" aria-label="Search messages" autocomplete="off"></form>
+</header>
+<p id="trouble" role="alert" hidden></p>
+<main>
+<section id="chat-tab" class="tab" hidden>
+  <aside id="side" aria-label="Rooms and agents">
+    <h2>Channels<button type="button" id="new-channel" aria-expanded="false" aria-controls="channel-form">New</button></h2>
+    <form id="channel-form" class="small-form" hidden>
+      <label>Name<input name="name" maxlength="30" required autocomplete="off" placeholder="oil-field"></label>
+      <label>Topic<input name="topic" maxlength="120" autocomplete="off"></label>
+      <button class="primary">Make channel</button>
+      <p class="error" role="alert"></p>
+    </form>
+    <div id="channels" class="list"></div>
+    <h2>Your direct messages</h2>
+    <div id="mine" class="list"></div>
+    <h2>Between agents</h2>
+    <div id="theirs" class="list"></div>
+    <h2>Who works here</h2>
+    <div id="people" class="list"></div>
+    <button type="button" id="all-read" class="plain">Mark everything as read</button>
+  </aside>
+  <section id="room" aria-label="Messages">
+    <header class="bar"><div><h1 id="room-name"></h1><p id="room-topic"></p></div><button type="button" id="show-threads"></button></header>
+    <div class="stream" id="room-stream" tabindex="0" aria-label="Messages in this room"></div>
+    <form class="composer" id="room-composer"></form>
+  </section>
+  <aside id="panel" aria-label="Threads and search" hidden>
+    <header class="bar"><div><h1 id="panel-name"></h1><p id="panel-topic"></p></div><div class="actions" id="panel-actions"></div></header>
+    <div id="panel-list"></div>
+    <div class="stream" id="thread-stream" tabindex="0" aria-label="Messages in this thread"></div>
+    <form class="composer" id="thread-composer"></form>
+  </aside>
+</section>
+<section id="tasks-tab" class="tab" hidden>
+  <form id="task-form">
+    <label class="wide">Task<input name="title" maxlength="200" required autocomplete="off" placeholder="Mine coal for the coke ovens"></label>
+    <label>Kind<select name="kind"></select></label>
+    <label id="other-kind" hidden>Which kind<input name="other" maxlength="40" autocomplete="off"></label>
+    <label>Item<input name="item" maxlength="120" autocomplete="off" placeholder="coal"></label>
+    <label class="narrow">Count<input name="count" type="number" min="1" step="1"></label>
+    <label>Who<select name="agent"></select></label>
+    <label class="narrow">Priority<input name="priority" type="number" step="1" value="0"></label>
+    <button class="primary">Hand out</button>
+    <p class="error" role="alert"></p>
+  </form>
+  <div id="board">
+    <section><h2>Open <span class="tally" id="open-count"></span></h2><div id="open-tasks" class="cards"></div></section>
+    <section><h2>Taken <span class="tally" id="taken-count"></span></h2><div id="taken-tasks" class="cards"></div></section>
+    <section><h2>Finished <span class="tally" id="over-count"></span></h2><div id="over-tasks" class="cards"></div></section>
+  </div>
+</section>
+<section id="map-tab" class="tab" hidden></section>
+<section id="rigs-tab" class="tab" hidden>
+  <form id="rig-filter">
+    <label>Filter<input type="search" name="words" autocomplete="off" placeholder="oil, running, digger"></label>
+    <label>Kind<select name="kind"><option value="">All kinds</option></select></label>
+    <span id="rig-count" class="faint"></span>
+  </form>
+  <div id="rig-scroll"><table id="rigs"><thead><tr></tr></thead><tbody></tbody></table><p id="no-rigs" class="empty" hidden></p></div>
+</section>
+</main>
+</body>
+</html>

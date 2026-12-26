@@ -19,6 +19,16 @@ final class Network {
         if (pending!=null) pending.plan.cancel(false);
         pending=null;
     }
+    /** What a crafting CPU makes in the end, or null. */
+    private static appeng.api.stacks.GenericStack job(ICraftingCPU cpu) {
+        return cpu instanceof appeng.me.cluster.implementations.CraftingCPUCluster c && c.isBusy() ? c.craftingLogic.getFinalJobOutput() : null;
+    }
+    /** Kinds of goods that machines still owe to this CPU. */
+    private static int waiting(ICraftingCPU cpu) {
+        var keys=new HashSet<appeng.api.stacks.AEKey>();
+        ((appeng.me.cluster.implementations.CraftingCPUCluster) cpu).craftingLogic.getAllWaitingFor(keys);
+        return keys.size();
+    }
     static Map<String,Object> run(ServerPlayer p,Command c,BlockPos pos,Direction side) {
         var node=GridHelper.getExposedNode(p.serverLevel(),pos,side);
         check(node!=null,"No exposed AE2 node on this face");
@@ -26,8 +36,7 @@ final class Network {
         var crafting=grid.getCraftingService();
         var energy=grid.getEnergyService();
         var storage=grid.getStorageService();
-        var type=item(c.block());
-        var key=AEItemKey.of(type);
+        var any=Wiring.key(c.block());  // Orders and questions may name a fluid.
         var source=IActionSource.ofPlayer(p);
         if (c.action().equals("ae_info")) {
             Map<String,Object> info=new LinkedHashMap<>();
@@ -37,8 +46,15 @@ final class Network {
             info.put("capacityAE",energy.getMaxStoredPower());
             info.put("channels",node.getUsedChannels());
             info.put("maxChannels",node.getMaxChannels());
-            info.put("cpus",crafting.getCpus().stream().map(cpu -> Map.of("busy",cpu.isBusy(),
-                    "bytes",cpu.getAvailableStorage(),"coprocessors",cpu.getCoProcessors())).toList());
+            info.put("cpus",crafting.getCpus().stream().map(cpu -> {
+                Map<String,Object> row=new LinkedHashMap<>(Map.of("busy",cpu.isBusy(),
+                        "bytes",cpu.getAvailableStorage(),"coprocessors",cpu.getCoProcessors()));
+                if (job(cpu)!=null) {
+                    row.put("job",job(cpu).what().getId().toString());
+                    row.put("waiting",waiting(cpu));
+                }
+                return row;
+            }).toList());
             long[] room = new long[4];
             for (var drive : grid.getMachines(appeng.blockentity.storage.DriveBlockEntity.class))
                 for (var stack : drive.getInternalInventory())
@@ -52,18 +68,49 @@ final class Network {
             info.put("totalBytes",room[1]);
             info.put("usedTypes",room[2]);
             info.put("totalTypes",room[3]);
+            if (c.block().equals("minecraft:stone")) {  // Whoever only asks how things go: what machines work on, and what the jobs still have to make after that.
+                Map<String,Long> asked=new LinkedHashMap<>(), open=new LinkedHashMap<>();
+                var jobs=crafting.getCpus().stream().filter(cpu -> job(cpu)!=null && cpu instanceof appeng.me.cluster.implementations.CraftingCPUCluster)
+                        .map(cpu -> ((appeng.me.cluster.implementations.CraftingCPUCluster) cpu).craftingLogic).toList();
+                if (!jobs.isEmpty()) for (var key:crafting.getCraftables(k -> true)) {
+                    long now=crafting.getRequestedAmount(key), later=0;
+                    for (var logic:jobs) later+=logic.getPendingOutputs(key);
+                    if (now>0 && asked.size()<500) asked.put(key.getId().toString(),now);
+                    if (later>0 && open.size()<500) open.put(key.getId().toString(),later);
+                }
+                info.put("asked",asked);
+                info.put("open",open);
+            }
             info.put("item",c.block());
-            info.put("stored",storage.getCachedInventory().get(key));
-            info.put("craftable",crafting.isCraftable(key));
-            info.put("requested",crafting.getRequestedAmount(key));
+            info.put("stored",storage.getCachedInventory().get(any));
+            info.put("craftable",crafting.isCraftable(any));
+            info.put("requested",crafting.getRequestedAmount(any));
             return info;
         }
         check(node.isActive() && energy.isNetworkPowered(),"AE2 node inactive or unpowered");
+        if (c.action().equals("ae_cancel") || c.action().equals("ae_abort")) {
+            // Only a job that no machine works for. An abort takes also one that waits, for when a machine lost its goods. What it holds goes back into the network. It says what it still wanted to make.
+            for (var cpu:crafting.getCpus()) {
+                if (job(cpu)==null || !job(cpu).what().equals(any) || waiting(cpu)>0 && !c.action().equals("ae_abort")) continue;
+                var logic=((appeng.me.cluster.implementations.CraftingCPUCluster) cpu).craftingLogic;
+                var open=new LinkedHashMap<String,Object>();
+                for (var key:crafting.getCraftables(k -> true))
+                    if (logic.getPendingOutputs(key)>0 && open.size()<200) open.put(key.getId().toString(),logic.getPendingOutputs(key));
+                cpu.cancelJob();
+                return Map.of("item",c.block(),"canceled",true,"open",open);
+            }
+            throw new IllegalArgumentException("No idle job for this item");
+        }
         if (c.action().equals("ae_request")) {
-            check(crafting.isCraftable(key),"No AE2 pattern for this item");
+            check(crafting.isCraftable(any),"No AE2 pattern for this item");
             if (pending==null) {
-                pending=new Calculation(grid,crafting.beginCraftingCalculation(p.serverLevel(),() -> source,
-                        key,c.count(),CalculationStrategy.REPORT_MISSING_ITEMS));
+                // Without a node AE2 finds no pattern at all and calls the product itself missing.
+                var requester=new appeng.api.networking.crafting.ICraftingSimulationRequester() {
+                    @Override public IActionSource getActionSource() { return source; }
+                    @Override public appeng.api.networking.IGridNode getGridNode() { return node; }
+                };
+                pending=new Calculation(grid,crafting.beginCraftingCalculation(p.serverLevel(),requester,
+                        any,c.count(),CalculationStrategy.REPORT_MISSING_ITEMS));
                 return null;
             }
             check(pending.grid==grid,"Grid changed while calculating");
@@ -82,6 +129,8 @@ final class Network {
             check(result.successful(),"AE2 refused job "+result.errorCode());
             return Map.of("submitted",true,"item",c.block(),"count",c.count(),"bytes",plan.bytes());
         }
+        var type=item(c.block());
+        var key=AEItemKey.of(type);
         long moved;
         if (c.action().equals("ae_store")) {
             var stack=p.getInventory().getItem(find(p,type));

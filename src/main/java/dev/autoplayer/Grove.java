@@ -47,7 +47,7 @@ final class Grove {
                     .sorted(Comparator.comparingDouble(p -> flat(p,first))).toList(),List.of(),count);
             if (found.size()>best.size()) best = found;
         }
-        return Map.of("logs",logs,"saplings",saplings,"spots",rows(world,here),"site",rows(world,best));
+        return Map.of("logs",logs,"saplings",saplings,"taken",taken.stream().map(Workshop::xyz).toList(),"spots",rows(world,here),"site",rows(world,best));
     }
     private static double flat(BlockPos a,BlockPos b) {
         double x = a.getX()-b.getX(), z = a.getZ()-b.getZ();

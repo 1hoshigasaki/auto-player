@@ -1,0 +1,87 @@
+{
+ "id": "community-modern",
+ "name": "GregTech Community Pack Modern",
+ "minecraft": "1.20.1",
+ "version": "1.14.5",
+ "tiers": {
+  "ULV": 8,
+  "LV": 32,
+  "MV": 128,
+  "HV": 512,
+  "EV": 2048,
+  "IV": 8192,
+  "LuV": 32768,
+  "ZPM": 131072,
+  "UV": 524288
+ },
+ "ages": ["stone", "steam", "lv", "mv", "hv"],
+ "bridge": 8787,
+ "quests": {
+  "format": "ftb",
+  "folder": "config/ftbquests/quests/chapters",
+  "game": "%APPDATA%/PrismLauncher/instances/GregTech Community Pack Modern/minecraft"
+ },
+ "sources": [
+  {"repo": "https://github.com/GregTechCEu/GregTech-Modern", "what": "GTCEu Modern: machines, recipes, ore veins. Use the tag of 7.5.1"},
+  {"repo": "https://github.com/GregTechCEu/GregTech-Modern-Community-Pack", "what": "Configs, scripts and quests"}
+ ],
+ "blocks": {
+  "miner": {"gtceu:lv_miner": "LV miner", "gtceu:mv_miner": "MV miner", "gtceu:hv_miner": "HV miner", "gtceu:ev_large_miner": "EV large miner", "gtceu:iv_large_miner": "IV large miner", "gtceu:luv_large_miner": "LUV large miner"},
+  "fluid rig": {"gtceu:mv_fluid_drilling_rig": "MV fluid drilling rig", "gtceu:hv_fluid_drilling_rig": "HV fluid drilling rig", "gtceu:ev_fluid_drilling_rig": "EV fluid drilling rig"},
+  "pump": {"gtceu:lv_pump": "LV pump", "gtceu:mv_pump": "MV pump", "gtceu:hv_pump": "HV pump", "gtceu:ev_pump": "EV pump", "gtceu:primitive_pump": "primitive water pump"}
+ },
+ "reading": {
+  "steam": {"chapter": "steam_age"},
+  "lv": {"chapter": "lv__low_voltage"},
+  "mv": {"chapter": "mv__medium_voltage"},
+  "hv": {"chapter": "hv__high_voltage"}
+ },
+ "infrastructure": {
+  "stone": [
+   {"id": "furnaces", "group": "metal", "what": "Row of furnaces", "how": "Twelve smelt ore side by side. More than one keeps the bot busy elsewhere", "amount": 4, "unit": "furnaces", "links": ["repo:smelting.py"], "check": true, "test": [{"name": "minecraft:furnace", "least": 4}]},
+   {"id": "storage", "group": "storage", "what": "Chests at home", "how": "Surplus ore stays there and is fetched when a recipe needs it", "links": ["repo:depot.py"]},
+   {"id": "tools", "group": "ore", "what": "Iron hammer and spade", "how": "Three by three blocks at a time. Never diamond tools", "links": ["repo:planner.py"]},
+   {"id": "trees", "group": "automation", "what": "Tree farm of rubber and other trees", "how": "Logs, resin and saplings close to home", "links": ["repo:grove.py"], "test": [{"name": "gtceu:rubber_sapling", "least": 1}]}
+  ],
+  "steam": [
+   {"id": "water", "group": "water", "what": "Primitive pump and wooden pipes to the boilers", "how": "It makes at least 100 mB a second from nothing in any biome. Build it before the second boiler, so nobody carries buckets", "amount": 100, "unit": "mB of water a second", "links": ["repo:works.py"], "test": [{"name": "gtceu:primitive_pump", "least": 1}]},
+   {"id": "power", "group": "power", "what": "High pressure boilers in one power house", "how": "15 mB of steam a tick each. A steam oven or grinder takes 57", "amount": 60, "unit": "mB of steam a tick", "sum": "Four boilers for one steam multiblock", "links": ["repo:works.py"], "test": [{"name": "gtceu:hp_steam_solid_boiler", "least": 4}]},
+   {"id": "coke", "group": "fuel", "what": "Coke ovens", "how": "Coke for steel, creosote for boilers. One is not enough for a longer run", "amount": 2, "unit": "ovens", "links": ["repo:oven.py", "repo:planner.py"], "check": true, "test": [{"name": "gtceu:coke_oven", "least": 2}]},
+   {"id": "steel", "group": "metal", "what": "Four primitive blast furnaces", "how": "1.5 minutes an ingot each", "amount": 4, "unit": "furnaces", "links": ["repo:foundry.py", "repo:chief.py"], "test": [{"name": "gtceu:primitive_blast_furnace", "least": 4}]},
+   {"id": "smelting", "group": "metal", "what": "Steam oven", "how": "Eight items in 15 seconds", "links": ["repo:works.py"], "test": [{"name": "gtceu:steam_oven", "least": 1}]},
+   {"id": "grinding", "group": "ore", "what": "Steam grinder", "how": "Eight ores at once", "links": ["repo:works.py"], "test": [{"name": "gtceu:steam_grinder", "least": 1}]},
+   {"id": "storage", "group": "storage", "what": "Drawers and crates on one floor", "how": "Sorted by material, near the machines", "links": ["repo:depot.py"], "test": [{"name": ["gtceu:bronze_crate", "gtstoragedrawers:gtceu_rubber_full_drawers_2"], "least": 4}]},
+   {"id": "food", "group": "food", "what": "Crop fields in squares of 5 by 5", "how": "Not built by the code yet", "links": ["repo:planner.py"]}
+  ],
+  "lv": [
+   {"id": "power", "group": "power", "what": "128 EU/t for the electric blast furnace, right beside it", "how": "Four generators of 32 EU/t. Tin cable loses 1 V for each block", "amount": 128, "unit": "EU/t", "links": ["repo:works.py"], "test": [{"name": "blast furnace line power", "least": 120, "kind": "gauge"}]},
+   {"id": "row", "group": "power", "what": "Own power for the machine row", "how": "Two generators on naphtha, or two turbines with three boilers each", "amount": 45, "unit": "EU/t", "links": ["repo:lines.py", "repo:planner.py"], "test": [{"name": "machine row power", "least": 45, "kind": "gauge"}]},
+   {"id": "fuel", "group": "fluids", "what": "Oil pump, distillery and washer", "how": "Clean naphtha gives 320 EU for each mB. Steam from coal used 420 coal an hour", "links": ["repo:oil.py", "repo:planner.py"], "test": [{"name": "gtceu:lv_distillery", "least": 1}, {"name": ["gtceu:lv_combustion", "gtceu:lv_gas_turbine"], "least": 4}]},
+   {"id": "refill", "group": "fuel", "what": "Fuel reaches the generators by pipe", "how": "The drum of the machine row is still filled by hand", "links": ["repo:planner.py"]},
+   {"id": "ebf", "group": "metal", "what": "Electric blast furnace", "how": "Two LV hatches take the 120 EU/t of steel and aluminium", "links": ["repo:works.py"], "test": [{"name": "gtceu:electric_blast_furnace", "least": 1}]},
+   {"id": "shop", "group": "automation", "what": "Machine row", "how": "Bender, wiremill, assembler and lathe first", "links": ["repo:lines.py"], "test": [{"name": "gtceu:lv_bender", "least": 1}, {"name": "gtceu:lv_wiremill", "least": 1}, {"name": "gtceu:lv_assembler", "least": 1}, {"name": "gtceu:lv_lathe", "least": 1}]},
+   {"id": "ore", "group": "ore", "what": "Macerator, washing and centrifuge", "how": "By-products such as gallium come from here", "links": ["repo:lines.py"], "test": [{"name": "gtceu:lv_macerator", "least": 1}, {"name": "gtceu:lv_centrifuge", "least": 1}, {"name": "gtceu:lv_thermal_centrifuge", "least": 1}]},
+   {"id": "chunks", "group": "base", "what": "Chunks of the base stay loaded", "how": "Machines stop when nobody is near", "links": ["repo:agenda.py"], "test": [{"name": "chunks that stay loaded", "least": 1, "kind": "gauge"}]},
+   {"id": "miner", "group": "miners", "what": "First miner on a vein", "how": "The quest book has a single block miner from MV on, which works for this check too", "links": ["questbook:mv__medium_voltage/5C94CF50090D7DA0"], "check": true, "test": [{"name": ["gtceu:lv_miner", "gtceu:mv_miner", "gtceu:hv_miner"], "least": 1}]}
+  ],
+  "mv": [
+   {"id": "power", "group": "power", "what": "480 EU/t for the blast furnace", "how": "Four MV generators on clean naphtha and two MV hatches", "amount": 480, "unit": "EU/t", "links": ["repo:planner.py"], "test": [{"name": ["gtceu:mv_combustion", "gtceu:mv_gas_turbine"], "least": 4}, {"name": "gtceu:mv_energy_input_hatch", "least": 2}]},
+   {"id": "row", "group": "automation", "what": "128 V machine row", "how": "Mixer, electrolyzer, assembler, cutter, engraver", "links": ["repo:works.py"], "test": [{"name": "gtceu:mv_mixer", "least": 1}, {"name": "gtceu:mv_electrolyzer", "least": 1}, {"name": "gtceu:mv_assembler", "least": 1}, {"name": "gtceu:mv_cutter", "least": 1}, {"name": "gtceu:mv_laser_engraver", "least": 1}]},
+   {"id": "rig", "group": "fluids", "what": "Fluid drilling rig on oil", "how": "The quest book calls it the best source of oil. Surface pools run dry", "links": ["questbook:mv__medium_voltage/05ADBAE5B6F38956"], "test": [{"name": ["gtceu:mv_fluid_drilling_rig", "gtceu:hv_fluid_drilling_rig", "gtceu:ev_fluid_drilling_rig"], "least": 1}]},
+   {"id": "miners", "group": "miners", "what": "HV miner, or an MV one meanwhile", "how": "The MV range may be too small for a whole vein, as the quest book says", "links": ["questbook:mv__medium_voltage/5C94CF50090D7DA0"], "test": [{"name": ["gtceu:mv_miner", "gtceu:hv_miner"], "least": 1}]},
+   {"id": "chrome", "group": "metal", "what": "Stainless steel line", "how": "Chromium from rubies, manganese from pyrolusite", "links": ["repo:planner.py", "repo:planner.py"]},
+   {"id": "plastic", "group": "automation", "what": "Polyethylene line", "how": "Boards and hatches need it in bulk", "links": ["repo:lines.py"], "check": true}
+  ],
+  "hv": [
+   {"id": "power", "group": "power", "what": "Four amps of HV", "how": "Generators or a large combustion engine, with fuel by pipe", "amount": 2048, "unit": "EU/t", "sum": "Two HV hatches take 4 x 512", "links": ["questbook:mv__medium_voltage/583D0CC4FAA4FC98"], "check": true, "test": [{"name": "power made", "least": 2048, "kind": "gauge"}]},
+   {"id": "battery", "group": "power", "what": "Power substation", "how": "One store for the whole base, and atlas.py can read it", "links": ["repo:atlas.py"], "check": true, "test": [{"name": "gtceu:power_substation", "least": 1}]},
+   {"id": "cleanroom", "group": "automation", "what": "Cleanroom", "how": "Has its own quests in the HV chapter", "links": ["questbook:hv__high_voltage"], "check": true, "test": [{"name": "gtceu:cleanroom", "least": 1}]},
+   {"id": "cooling", "group": "metal", "what": "Vacuum freezer", "how": "Cools hot ingots", "links": ["questbook:hv__high_voltage"], "check": true, "test": [{"name": "gtceu:vacuum_freezer", "least": 1}]},
+   {"id": "tower", "group": "fluids", "what": "Distillation tower", "how": "All fractions of the oil at once", "links": ["questbook:hv__high_voltage"], "check": true, "test": [{"name": "gtceu:distillation_tower", "least": 1}]},
+   {"id": "me", "group": "storage", "what": "AE2 with channels", "how": "Channels stay on", "links": ["repo:planner.py"], "test": [{"name": "ae2:controller", "least": 1}, {"name": "ae2:drive", "least": 1}]}
+  ]
+ },
+ "facts": [
+  {"subject": "LV steam turbine", "claim": "steam", "value": "2 mB for 1 EU", "source": "questbook", "link": "questbook:lv__low_voltage/6E186F9C57155BFA", "version": "1.14.5"}
+ ]
+}

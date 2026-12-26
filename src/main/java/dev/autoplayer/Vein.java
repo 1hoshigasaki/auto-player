@@ -40,6 +40,7 @@ final class Vein {
     private boolean driving;
     private int waited, off, fails, slice, dug;
     private BlockPos aim;
+    private Climb rise;
 
     Vein(Minecraft mc,Set<Block> ores,Consumer<String> log) {
         this.mc = mc;
@@ -106,6 +107,9 @@ final class Vein {
         return Lane.best(rock,middle.getX(),middle.getY(),middle.getZ(),REACH,HEIGHT,wanted,banned);
     }
 
+    private void go() { bot.getCustomGoalProcess().setGoalAndPath(new GoalBlock(lane.x(),lane.y(),lane.z())); }
+    /** Going straight up. It chooses its own tools meanwhile. */
+    boolean climbing() { return rise!=null; }
     private void walk(boolean on) { mc.options.keyUp.setDown(on); }
     private void dig(boolean on) { bot.getInputOverrideHandler().setInputForceState(Input.CLICK_LEFT,on); }
     private void drop(boolean failed) {
@@ -133,8 +137,20 @@ final class Vein {
             waited = off = 0;
             slice = -1;
             skipped.clear();
-            bot.getCustomGoalProcess().setGoalAndPath(new GoalBlock(lane.x(),lane.y(),lane.z()));
+            // Stairs do not work here. The hammer takes nine blocks at a time, and so the steps with them.
+            if (lane.y()>p.getBlockY() && p.onGround()) try { rise = new Climb(mc,p.blockPosition(),lane.y()); }
+            catch (IllegalArgumentException e) { rise = null; }  // No blocks to stand on.
+            if (rise==null) go();
             log.accept("Mining a tunnel of "+lane.length()+" with "+lane.ores()+" ores from "+lane.x()+" / "+lane.y()+" / "+lane.z());
+            return true;
+        }
+        if (rise!=null) {
+            String done = rise.tick(p);
+            if (done==null) return true;
+            rise.stop();
+            rise = null;
+            log.accept(done);
+            go();
             return true;
         }
         waited++;
@@ -244,5 +260,9 @@ final class Vein {
         p.setYRot((float) Math.toDegrees(Math.atan2(-way.x,way.z)));
         p.setXRot((float) -Math.toDegrees(Math.atan2(way.y,Math.hypot(way.x,way.z))));
     }
-    void stop() { still(); }
+    void stop() {
+        if (rise!=null) rise.stop();
+        rise = null;
+        still();
+    }
 }

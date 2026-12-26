@@ -54,7 +54,7 @@ final class Link {
     private static Order read(FriendlyByteBuf b) {
         String action = b.readUtf(32), dimension = b.readUtf(200);
         int x = b.readInt(), y = b.readInt(), z = b.readInt();
-        return new Order(new Command(action,"",x,y,z,b.readUtf(200),b.readVarInt(),b.readUtf(8)),dimension);
+        return new Order(new Command(action,"",x,y,z,b.readUtf(2000),b.readVarInt(),b.readUtf(8)),dimension);
     }
     static void toServer(Command command,String dimension) { CHANNEL.sendToServer(new Order(command,dimension)); }
     static void toBot(ServerPlayer bot,String kind,Map<String,Object> data) {

@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.pipenet.IPipeNode;
 import com.gregtechceu.gtceu.api.machine.steam.SimpleSteamMachine;
 import com.gregtechceu.gtceu.common.machine.steam.SteamSolidBoilerMachine;
 import com.gregtechceu.gtceu.common.machine.steam.SteamMinerMachine;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.ItemBusPartMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.primitive.PrimitiveWorkableMachine;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +48,9 @@ final class Machines {
             inv = side==Direction.UP ? electric.importItems.storage : electric.exportItems.storage;
             fluids = side==Direction.UP ? electric.importFluids : electric.exportFluids;
         }
+        // The screen of an input bus gives things back too. Pipes cannot take them, and 60 loads that nobody wanted kept a furnace busy.
+        if (machine!=null && machine.getClass()==ItemBusPartMachine.class && side==Direction.UP)
+            inv=((ItemBusPartMachine)machine).getInventory().storage;
         if (machine instanceof SimpleSteamMachine steam && cmd.action().equals("inspect"))
             fluids=steam.steamTank;
         if (machine instanceof SteamMinerMachine miner && side==Direction.DOWN) {
